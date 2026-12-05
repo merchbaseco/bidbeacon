@@ -34,7 +34,6 @@
     "lint": "ultracite check",
     "lint:fix": "ultracite fix",
     "peek-dlq": "varlock run -- tsx scripts/peek-dlq.ts",
-    "prepublishOnly": "node -e \"console.error('Root package publish is blocked. Publish from packages/bidbeacon-api-client or packages/bidbeacon-cli instead.'); process.exit(1)\"",
     "preview:dashboard": "varlock run -- vite preview --config vite.config.dashboard.ts",
     "skill:package": "bun scripts/package-account-management-skill.ts",
     "skill:validate": "bun scripts/validate-account-management-skill.ts",
@@ -49,7 +48,6 @@
   "dependencies": {
     "@aws-sdk/client-cloudwatch": "3.971.0",
     "@aws-sdk/client-sqs": "3.971.0",
-    "@bidbeacon/http-client": "4.0.0",
     "@fastify/cors": "11.2.0",
     "@fastify/helmet": "13.0.2",
     "@fastify/websocket": "11.2.0",

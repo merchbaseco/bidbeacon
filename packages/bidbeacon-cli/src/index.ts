@@ -2,7 +2,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { type BidBeaconClient, createBidBeaconClient, type RouterInputs } from '@bidbeacon/http-client';
+import { type BidBeaconClient, createBidBeaconClient, type RouterInputs } from '../../bidbeacon-api-client/src/index';
 import { clearStoredApiKey, getMissingApiKeyMessage, loadAuthState, setStoredApiKey } from './auth';
 import { normalizeApiBaseUrl, withTransportHint } from './base-url';
 import { renderHelp, resolveHelpTopicKey } from './help';

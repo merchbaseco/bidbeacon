@@ -99,38 +99,21 @@ npx skills add merchbaseco/bidbeacon --skill bidbeacon-amazon-ads -g
 
 The skill complements the self-sufficient MCP with progressively disclosed recipes for account reviews, Campaign and ASIN investigation, optimization, launch, negative targeting, lifecycle changes, and partial-failure recovery. Its source remains at `skills/bidbeacon-amazon-ads`; the MCP does not require it for correct tool calls.
 
-## API Client (npm)
+## API Client
 
-The typed client package lives in `packages/bidbeacon-api-client`. Deploy Stack publishes it, then `@bidbeacon/cli`, when that version is not on npm yet.
-
-Build the package:
+The typed client lives in `packages/bidbeacon-api-client` and the CLI in `packages/bidbeacon-cli`. Both are private: nothing publishes them to npm any more. The CLI imports the client from source, and `bun run bb` runs it from this checkout. Rebuild the client and CLI with:
 
 ```bash
 bun run api-client:build
-```
-
-Publish (public scope):
-
-```bash
-cd packages/bidbeacon-api-client
-# The suite publish token, resolved from the Tooling vault behind the release
-# switch. (This block previously read RankWrangler's Keychain item.)
-MERCHBASE_NPM_PUBLISH_TOKEN="$(BIDBEACON_RESOLVE_RELEASE_TOKENS=true bunx varlock printenv MERCHBASE_NPM_PUBLISH_TOKEN)" \
-  npm publish --access public --provenance
-```
-
-Check current package version:
-
-```bash
-cat packages/bidbeacon-api-client/package.json | rg '\"version\"'
+bun run cli:build
 ```
 
 ## Releases
 
 Release policy and step-by-step instructions live in `docs/release-process.md`.
 
-- One shared version (`vX.Y.Z`) is used across app, CLI, and `@bidbeacon/http-client`.
-- Changing a published package means bumping its version in the same PR. Deploy Stack publishes a version that is not on npm yet and pushes the `vX.Y.Z` tag. A GitHub Release with changelog notes is still created by hand.
+- One shared version (`vX.Y.Z`) is used across app, CLI, and the typed client.
+- Nothing is published to npm. Tag `vX.Y.Z` and create the GitHub Release by hand.
 
 ## Docker Services
 

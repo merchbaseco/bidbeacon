@@ -2,11 +2,9 @@
 
 Typed HTTP client for BidBeacon’s canonical operation contract.
 
-## Install and use
+## Use
 
-```bash
-npm install @bidbeacon/http-client
-```
+This package is private and is no longer published to npm. Inside this repo, import it from `packages/bidbeacon-api-client/src`. The last npm release, `@bidbeacon/http-client@4.0.0`, stays installable but gets no updates.
 
 ```ts
 import { createBidBeaconClient } from '@bidbeacon/http-client';

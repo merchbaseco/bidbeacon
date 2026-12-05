@@ -24,7 +24,7 @@ Names follow ownership. Credentials issued to this project are `BIDBEACON_*`;
 credentials shared across the suite keep the issuing owner's prefix
 (`MERCHBASE_*`) and resolve from the shared 1Password item rather than a copy.
 `VITE_` prefixes are a platform requirement and carry the owner prefix after
-them. Three names stay outside the schema entirely because the published
+them. Three names stay outside the schema entirely because
 `@bidbeacon/cli` reads them on end users' machines: `MERCHBASE_API_KEY`,
 `BB_BASE_URL`, and `BB_STORAGE_DIR`.
 
@@ -43,17 +43,15 @@ It cannot download another repository's GitHub Package unless that package
 grants this repository access, so it is not a substitute for
 `MERCHBASE_GITHUB_NPM_TOKEN`. The deploy command unsets the token the shared
 workflow injects, and `scripts/deploy-with-varlock.ts` resolves the GitHub
-Packages token and the HugeIcons license from the Development vault. The
-publish install does the same through `scripts/install-tokens`, with
-`CI_OP_TOKEN` set from the deploy identity. Quality uses that script too.
+Packages token and the HugeIcons license from the Development vault. Quality
+does the same through `scripts/install-tokens`, with `CI_OP_TOKEN` set from the
+deploy identity.
 
 ## Identities
 
 - `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` reads the Production and Development
   vaults. It fills the production deploy slot and, in CI and on the deploy
   command, the development slot used to resolve install credentials.
-- `GH_RELEASE_AGENT_TOOLING_OP_TOKEN` reads the Tooling vault. The Deploy Stack
-  publish job injects it as `RELEASE_AGENT_TOOLING_OP_TOKEN`.
 - `CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN` is the fleet-wide cloud-agent identity,
   set in each cloud agent platform's own store (a Cursor account Runtime Secret,
   the Claude cloud environment), not per repo.

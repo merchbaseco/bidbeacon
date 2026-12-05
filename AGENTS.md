@@ -363,57 +363,20 @@ docker logs bidbeacon-worker --tail 50
 
 ---
 
-## Published packages
+## Client and CLI packages
 
-- `@bidbeacon/http-client` (`packages/bidbeacon-api-client`), then `@bidbeacon/cli` (`packages/bidbeacon-cli`).
-- Changing a package means bumping its version in the same PR.
+- `packages/bidbeacon-api-client` (typed client) and `packages/bidbeacon-cli` are private and are not published to npm. The CLI imports the client from source.
+- Spec doc: `docs/api-client-spec.md`. Release runbook: `docs/release-process.md`.
 
-## API Client Publishing (npm)
+### Update Policy (CLI/Router Changes)
 
-Typed client package: `packages/bidbeacon-api-client`.
-Published npm package: `@bidbeacon/http-client`.
-
-Spec doc: `docs/api-client-spec.md`.
-Release runbook: `docs/release-process.md`.
-
-Build:
+Any change to the public API surface (for example files under `src/api/public/`, `src/api/public/client.ts`, or schemas in `src/api/public/schemas.ts`) requires regenerating the client types:
 
 ```bash
 bun run api-client:build
 ```
 
-Publish (public):
-
-```bash
-cd packages/bidbeacon-api-client
-# The publish token is an @internal schema item gated behind the release
-# switch, resolved from the Tooling vault. It never touches a file.
-MERCHBASE_NPM_PUBLISH_TOKEN="$(BIDBEACON_RESOLVE_RELEASE_TOKENS=true bunx varlock printenv MERCHBASE_NPM_PUBLISH_TOKEN)" \
-  npm publish --access public --provenance
-```
-
-Deploy Stack publishes a listed version that is not on npm yet, after that commit is in production. Update the package version in the same PR. The http client has to be on npm before `bun.lock` can pin it.
-
-### Update Policy (CLI/Router Changes)
-
-Any change to the public API surface (for example files under `src/api/public/`, `src/api/public/client.ts`, or schemas in `src/api/public/schemas.ts`) requires updating the API client package in **all** of these places:
-
-1. Regenerate types and build the package:
-   ```bash
-   bun run api-client:build
-   ```
-   This updates `packages/bidbeacon-api-client/src/app-router.d.ts` and `packages/bidbeacon-api-client/dist/`.
-2. Bump the version in `packages/bidbeacon-api-client/package.json`.
-3. Publish the new version to npm:
-   ```bash
-   cd packages/bidbeacon-api-client
-   npm publish --access public
-   ```
-
-Quick verify:
-```bash
-npm view @bidbeacon/http-client version
-```
+This updates `packages/bidbeacon-api-client/src/app-router.d.ts`. Breaking changes still follow the shared SemVer policy in `docs/release-process.md`.
 
 ---
 

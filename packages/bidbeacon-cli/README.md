@@ -4,9 +4,7 @@ BidBeacon’s canonical operation CLI.
 
 ## Install
 
-```bash
-npm install -g @bidbeacon/cli
-```
+The CLI is no longer published to npm. Run it from a BidBeacon checkout with `bun run bb -- <command>`, or build `dist/index.js` with `bun run cli:build`. Earlier `@bidbeacon/cli` releases stay on npm but get no updates.
 
 ## Contract
 
