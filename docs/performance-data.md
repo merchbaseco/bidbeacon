@@ -34,7 +34,7 @@ The refresh covers today and the two most recent closed dates. It runs after eve
 
 - **Today** has no daily report, so it is the Stream sum.
 - **Yesterday** follows Stream and the three-hourly hourly-grain reconciliation; the T+1 daily report was requested at local midnight, before most late attribution.
-- **Two days ago** compares the T+2 daily report with the +24-hour hourly report, which run at about the same time.
+- **Two days ago** usually follows the hourly-grain reconciliation: its +24-hour report is newer than the T+1 daily report, and there is no T+2 daily report (daily milestones are T+1, T+3, T+15, T+43; see `report-state-machine.md`).
 - **Older dates** keep the daily report (T+3 and later), which Amazon settles with attribution.
 
 Hourly-grain reports are in Amazon's hourly pipeline, so derived day totals can differ slightly from Amazon's later daily report for the same date. The next daily report for that date replaces the derived rows.

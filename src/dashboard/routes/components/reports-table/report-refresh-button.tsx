@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowReloadHorizontalIcon } from '@hugeicons-pro/core-solid-rounded';
 import { Button } from '@/dashboard/components/ui/button.js';
+import type { EntityType } from '@/types/reports';
 import { api } from '../../../lib/trpc.js';
 import type { ReportDatasetMetadata } from '../../hooks/use-reports';
 
@@ -22,7 +23,7 @@ export function ReportRefreshButton({ row, accountId }: ReportRefreshButtonProps
             countryCode: row.countryCode,
             timestamp: row.periodStart,
             aggregation: row.aggregation as 'hourly' | 'daily',
-            entityType: 'target',
+            entityType: row.entityType as EntityType,
         });
         apiUtils.reports.get.setData({ uid: row.uid }, prev => {
             if (!prev) {

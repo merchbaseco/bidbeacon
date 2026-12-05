@@ -7,7 +7,8 @@ import type { z } from 'zod';
 export const AGGREGATION_TYPES = ['hourly', 'daily'] as const;
 export type AggregationType = (typeof AGGREGATION_TYPES)[number];
 
-export const ENTITY_TYPES = ['target'] as const;
+/** Report sources. `target` feeds the performance archive; `search_term` feeds search_term_daily (daily only). */
+export const ENTITY_TYPES = ['target', 'search_term'] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
 /**
@@ -31,6 +32,7 @@ export interface ReportConfig {
 }
 
 /**
- * Map of aggregation -> entityType -> report configuration.
+ * Map of aggregation -> entityType -> report configuration. Not every source exists at every
+ * aggregation (search terms are daily only), so lookups go through getReportConfig.
  */
-export type ReportConfigMap = Record<AggregationType, Record<EntityType, ReportConfig>>;
+export type ReportConfigMap = Record<AggregationType, Partial<Record<EntityType, ReportConfig>>>;

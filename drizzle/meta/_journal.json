@@ -463,6 +463,13 @@
       "when": 1794118985179,
       "tag": "0065_ams_received_at",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796436102781,
+      "tag": "0066_search_term_daily",
+      "breakpoints": true
     }
   ]
 }

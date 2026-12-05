@@ -11,7 +11,7 @@ describe('canonical typed client HTTP serialization', () => {
     });
 
     it('retains the shared Search resource and Field vocabulary in generated inputs', () => {
-        expectTypeOf<RouterInputs['search']['resource']>().toEqualTypeOf<'campaign' | 'ad_group' | 'ad' | 'target' | 'product' | 'change_event'>();
+        expectTypeOf<RouterInputs['search']['resource']>().toEqualTypeOf<'campaign' | 'ad_group' | 'ad' | 'target' | 'product' | 'change_event' | 'search_term'>();
         expectTypeOf<NonNullable<RouterInputs['search']['fields']>[number]>().not.toEqualTypeOf<string>();
         expectTypeOf<NonNullable<RouterInputs['search']['filters']>[number]['field']>().not.toEqualTypeOf<string>();
         expectTypeOf<NonNullable<RouterInputs['search']['orderBy']>[number]['field']>().not.toEqualTypeOf<string>();

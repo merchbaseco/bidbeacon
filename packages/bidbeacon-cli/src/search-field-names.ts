@@ -41,6 +41,8 @@ export const SEARCH_FIELD_NAMES = new Set([
     'changeEvent.newValue',
     'changeEvent.changedAt',
     'changeEvent.source',
+    'searchTerm.text',
+    'searchTerm.type',
     'metrics.impressions',
     'metrics.clicks',
     'metrics.spend',

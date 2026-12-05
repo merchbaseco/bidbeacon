@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## v4.1.0 - 2026-12-05
+
+### Added
+
+- Added the `search_term` Search resource: one Sponsored Products customer search term under one ad and one target, with metrics summed over the date range. Fields are `searchTerm.text` and `searchTerm.type` (`KEYWORD`, `ASIN`, `OTHER`, `UNKNOWN`), plus the ad, target, ad-group, and campaign fields it was matched under. `OTHER` is Amazon's `(Other)` bucket for impressions on unnamed, unclicked terms; `UNKNOWN` is a clicked row Amazon returned without a term. Coverage comes from the search-term report archive, rows are scoped to the account's marketplace, and the date range may span at most 90 dates. The CLI command is `bb search search-term`.
+- BidBeacon now downloads the daily search-term report for every date in Amazon's 65-day window and keeps 13 months. Search-term reports yield to target reports and have a per-account off switch on the dashboard Reports table, which also gains a source filter.
+
+### Changed
+
+- Daily target reports now refresh at T+1, T+3, T+15, and T+43 days, aligned to Amazon's click-validation and conversion-restatement windows. Hourly target reports are unchanged.
+
 ## v4.0.0 - 2026-10-29
 
 ### Changed

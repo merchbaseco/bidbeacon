@@ -69,7 +69,7 @@ const TOPICS: Record<HelpTopicKey, HelpTopic> = {
     },
     search: {
         key: 'search',
-        usage: 'bb search <campaign|ad-group|ad|target|product|change-event> [options]',
+        usage: 'bb search <campaign|ad-group|ad|target|product|change-event|search-term> [options]',
         summary: 'Search canonical resource rows.',
         options: [
             { left: '--account <uuid>', right: 'Required advertiser account UUID' },
@@ -88,6 +88,7 @@ const TOPICS: Record<HelpTopicKey, HelpTopic> = {
             'Search metrics use canonical names such as `metrics.orders` and `metrics.cvr`.',
             'Performance responses include a full filtered-result summary before pagination.',
             'Product summarizes an ASIN across the account; use Ad for its campaign and ad-group topology.',
+            'Search-term rows are one customer search term under one ad and target; `(Other)` rows carry only impressions for terms Amazon does not name.',
         ],
     },
     performance: {

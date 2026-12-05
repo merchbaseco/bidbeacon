@@ -1,10 +1,14 @@
-import { and, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { advertiserAccount, reportDatasetMetadata } from '@/db/schema';
 import { gateAccountWork } from '@/jobs/account-access-gate';
 import { boss } from '@/jobs/boss';
+import { getSearchTermReportWindow } from '@/lib/report-retention';
+import { isReportSourceEnabled } from '@/lib/report-source-control';
+import type { EntityType } from '@/types/reports';
 import { emitEvent } from '@/utils/events';
 import { withJobMetrics } from '@/utils/job-metrics';
+import { getTimezoneForCountry } from '@/utils/timezones';
 import { updateReportStatusJob } from './update-report-status';
 
 const MAX_NEW_REPORT_JOBS_PER_ACCOUNT = 1;
@@ -67,7 +71,14 @@ export const dispatchDueReportsJob = boss
         );
     });
 
-const dispatchAccountDueReports = async (accountId: string, countryCode: string): Promise<{ claimedCount: number }> => {
+export const dispatchAccountDueReports = async (accountId: string, countryCode: string): Promise<{ claimedCount: number }> => {
+    const target = await dispatchAccountDueTargetReports(accountId, countryCode);
+    const searchTerm = await dispatchAccountDueSearchTermReports(accountId, countryCode, target.newReportBusy);
+    return { claimedCount: target.claimedCount + searchTerm.claimedCount };
+};
+
+// Target reports: unchanged from before search terms existed. They always dispatch first.
+const dispatchAccountDueTargetReports = async (accountId: string, countryCode: string): Promise<{ claimedCount: number; newReportBusy: boolean }> => {
     const now = new Date();
     const baseConditions = [
         eq(reportDatasetMetadata.accountId, accountId),
@@ -99,7 +110,83 @@ const dispatchAccountDueReports = async (accountId: string, countryCode: string)
               .limit(MAX_NEW_REPORT_JOBS_PER_ACCOUNT);
 
     const claimed = await Promise.all([...activeReports, ...newReports].map(claimAndEnqueue));
+    return { claimedCount: claimed.filter(Boolean).length, newReportBusy: Boolean(newReportInProgress) || newReports.length > 0 };
+};
+
+/**
+ * Search-term reports have the lowest priority. In-flight reports are always polled. A new
+ * search-term report is offered only when no target report is due, about to come due, or being
+ * created for any enabled account in the region (the report-create governor is first-come, so
+ * this is what keeps target creates first across accounts), when this account has no other
+ * search-term report being created, when its source is switched on, and only for dates inside
+ * Amazon's 65-day search-term window.
+ */
+const dispatchAccountDueSearchTermReports = async (accountId: string, countryCode: string, targetNewReportBusy: boolean): Promise<{ claimedCount: number }> => {
+    const now = new Date();
+    const baseConditions = [
+        eq(reportDatasetMetadata.accountId, accountId),
+        eq(reportDatasetMetadata.countryCode, countryCode),
+        eq(reportDatasetMetadata.entityType, 'search_term'),
+        eq(reportDatasetMetadata.refreshing, false),
+        lte(reportDatasetMetadata.nextRefreshAt, now),
+    ];
+
+    const activeReports = await db
+        .select()
+        .from(reportDatasetMetadata)
+        .where(and(...baseConditions, isNotNull(reportDatasetMetadata.reportId)))
+        .orderBy(desc(reportDatasetMetadata.periodStart));
+
+    const offerNewReport =
+        !targetNewReportBusy && (await isReportSourceEnabled(accountId, 'search_term')) && !(await hasNewReportInProgress(accountId, 'search_term')) && !(await isAnyTargetCreateWaiting(now));
+
+    const { earliestPeriodStart } = getSearchTermReportWindow(now, getTimezoneForCountry(countryCode));
+    const newReports = offerNewReport
+        ? await db
+              .select()
+              .from(reportDatasetMetadata)
+              .where(and(...baseConditions, isNull(reportDatasetMetadata.reportId), gte(reportDatasetMetadata.periodStart, earliestPeriodStart)))
+              .orderBy(desc(reportDatasetMetadata.periodStart))
+              .limit(MAX_NEW_REPORT_JOBS_PER_ACCOUNT)
+        : [];
+
+    const claimed = await Promise.all([...activeReports, ...newReports].map(claimAndEnqueue));
     return { claimedCount: claimed.filter(Boolean).length };
+};
+
+const hasNewReportInProgress = async (accountId: string, entityType: EntityType): Promise<boolean> => {
+    const [row] = await db
+        .select({ uid: reportDatasetMetadata.uid })
+        .from(reportDatasetMetadata)
+        .where(
+            and(eq(reportDatasetMetadata.accountId, accountId), eq(reportDatasetMetadata.entityType, entityType), eq(reportDatasetMetadata.refreshing, true), isNull(reportDatasetMetadata.reportId))
+        )
+        .limit(1);
+    return Boolean(row);
+};
+
+// One report-create slot plus a minute of dispatcher granularity. A target row deferred by the
+// governor to its next slot (or to the end of a 429 pause) counts as waiting from this far out.
+const TARGET_CREATE_LOOKAHEAD_MS = 6 * 60 * 1000;
+
+/** Whether any enabled account in the region has a target report create due, imminent, or claimed. */
+const isAnyTargetCreateWaiting = async (now: Date): Promise<boolean> => {
+    const [row] = await db
+        .select({ uid: reportDatasetMetadata.uid })
+        .from(reportDatasetMetadata)
+        .innerJoin(
+            advertiserAccount,
+            and(eq(advertiserAccount.adsAccountId, reportDatasetMetadata.accountId), eq(advertiserAccount.countryCode, reportDatasetMetadata.countryCode), eq(advertiserAccount.enabled, true))
+        )
+        .where(
+            and(
+                eq(reportDatasetMetadata.entityType, 'target'),
+                isNull(reportDatasetMetadata.reportId),
+                or(eq(reportDatasetMetadata.refreshing, true), lte(reportDatasetMetadata.nextRefreshAt, new Date(now.getTime() + TARGET_CREATE_LOOKAHEAD_MS)))
+            )
+        )
+        .limit(1);
+    return Boolean(row);
 };
 
 const claimAndEnqueue = async (row: typeof reportDatasetMetadata.$inferSelect): Promise<boolean> => {
@@ -121,7 +208,7 @@ const claimAndEnqueue = async (row: typeof reportDatasetMetadata.$inferSelect): 
             countryCode: claimedRow.countryCode,
             timestamp: claimedRow.periodStart.toISOString(),
             aggregation: claimedRow.aggregation as 'hourly' | 'daily',
-            entityType: 'target',
+            entityType: claimedRow.entityType as EntityType,
             claimed: true,
         });
 

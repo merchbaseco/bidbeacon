@@ -15,7 +15,7 @@ import type { NextAction } from './types';
  *
  * @param timestamp - Report timestamp
  * @param aggregation - Report aggregation type
- * @param entityType - Canonical report source (`target`)
+ * @param entityType - Canonical report source (`target` or `search_term`)
  * @param lastReportCreatedAt - Last time a report was created for this datum
  * @param reportId - Report ID if a report exists, null otherwise
  * @param countryCode - Country code for timezone calculations
@@ -65,7 +65,7 @@ export async function getNextAction(
         }
     }
 
-    if (isEligibleForReport(timestamp, aggregation, lastReportCreatedAt, countryCode, now)) {
+    if (isEligibleForReport(timestamp, aggregation, entityType, lastReportCreatedAt, countryCode, now)) {
         return 'create';
     }
 

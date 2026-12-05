@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { SecondBracketSquareIcon } from '@hugeicons-pro/core-solid-rounded';
 import { useState } from 'react';
+import type { EntityType } from '@/types/reports';
 import { Button } from '../../../components/ui/button';
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '../../../components/ui/dialog';
 import { api } from '../../../lib/trpc.js';
@@ -24,7 +25,7 @@ export function ReportIdDialog({ row, accountId }: ReportIdDialogProps) {
                 accountId,
                 timestamp: row.periodStart,
                 aggregation: row.aggregation as 'hourly' | 'daily',
-                entityType: 'target',
+                entityType: row.entityType as EntityType,
             });
         }
     };

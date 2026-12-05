@@ -338,6 +338,64 @@ export const performanceDaily = pgTable(
     ]
 );
 
+/**
+ * Daily Sponsored Products search terms, one row per ad, target and customer search term
+ * for one account-local date (ADR 0015). Separate from performance_daily, which keeps its
+ * target-only meaning. Amazon names only terms that received clicks; unnamed impressions
+ * arrive as the `(Other)` term, and the rare clicked row with no term is stored as `(Unknown)`.
+ * Kept 13 months (cleanup-ams-metrics); report metadata uses entity_type 'search_term'.
+ */
+export const searchTermDaily = pgTable(
+    'search_term_daily',
+    {
+        accountId: text('account_id').notNull(),
+        countryCode: text('country_code').notNull(), // marketplace of the report-dataset row that produced it
+        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(), // UTC start-of-day
+        bucketDate: date('bucket_date').notNull(), // account-local day label
+
+        campaignId: text('campaign_id').notNull(),
+        adGroupId: text('ad_group_id').notNull(),
+        adId: text('ad_id').notNull(),
+        asin: text('asin'), // advertised ASIN of ad_id at parse time
+        targetId: text('target_id').notNull(),
+        keywordText: text('keyword_text'), // raw target.value from the report
+        matchType: text('match_type'), // raw target.matchType from the report
+        searchTerm: text('search_term').notNull(),
+
+        impressions: integer('impressions').notNull(),
+        clicks: integer('clicks').notNull(),
+        spend: numeric('spend', { precision: 10, scale: 2 }).notNull(),
+        sales: numeric('sales', { precision: 10, scale: 2 }).notNull(),
+        purchases: integer('purchases').notNull(),
+    },
+    table => [
+        primaryKey({
+            name: 'search_term_daily_pkey',
+            columns: [table.accountId, table.countryCode, table.bucketDate, table.adGroupId, table.adId, table.targetId, table.searchTerm],
+        }),
+        index('idx_search_term_daily_campaign_date').on(table.campaignId, table.bucketDate),
+        index('idx_search_term_daily_adgroup_date').on(table.adGroupId, table.bucketDate),
+        index('idx_search_term_daily_asin_date').on(table.asin, table.bucketDate),
+        index('idx_search_term_daily_account_term').on(table.accountId, table.countryCode, table.searchTerm),
+    ]
+);
+
+/**
+ * Per-account switch for an optional report source (today only `search_term`). A missing row
+ * means the source is enabled. Off stops new planning and report creation for that account's
+ * source; in-flight reports still finish. Target reports never consult it.
+ */
+export const reportSourceControl = pgTable(
+    'report_source_control',
+    {
+        accountId: text('account_id').notNull(), // Amazon ads account id, like report_dataset_metadata.account_id
+        entityType: text('entity_type').notNull(),
+        enabled: boolean('enabled').notNull().default(true),
+        updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    },
+    table => [primaryKey({ name: 'report_source_control_pkey', columns: [table.accountId, table.entityType] })]
+);
+
 export const performanceMonthly = pgTable(
     'performance_monthly',
     {

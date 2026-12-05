@@ -177,12 +177,12 @@ Discovery resolves the caller's shared-access principal to marketplace-specific 
 `resource` is one of:
 
 ```text
-campaign | ad_group | ad | target | product | change_event
+campaign | ad_group | ad | target | product | change_event | search_term
 ```
 
-The resource determines row grain. A row may select fields from that resource and its ancestors, never its children. `product` is a read-only ASIN-grain view aggregated across matching ads.
+The resource determines row grain. A row may select fields from that resource and its ancestors, never its children. `product` is a read-only ASIN-grain view aggregated across matching ads. `search_term` is a read-only view of one customer search term under one ad and one target (CLI command `bb search search-term`).
 
-The delivered Search slice supports `resource: campaign`, `resource: ad_group`, `resource: ad`, `resource: target`, `resource: product`, and `resource: change_event`. Each resource accepts its own fields, compatible ancestry where applicable, and standard metrics where applicable. Search metrics aggregate over the resolved date range; temporal buckets belong to Performance. Change-event Search is settings/history-only and accepts no performance fields.
+The delivered Search slice supports `resource: campaign`, `resource: ad_group`, `resource: ad`, `resource: target`, `resource: product`, `resource: change_event`, and `resource: search_term`. Each resource accepts its own fields, compatible ancestry where applicable, and standard metrics where applicable. Search metrics aggregate over the resolved date range; temporal buckets belong to Performance. Change-event Search is settings/history-only and accepts no performance fields.
 
 ### Filters
 
@@ -214,7 +214,7 @@ The complete field vocabulary lives in [search-field-catalog.md](search-field-ca
 - `product.title` and `ad.productTitle` are resolved through RankWrangler for only the final page; missing resolution returns `null` without failing Search.
 - A validation error names incompatible fields and the fields permitted for that resource.
 
-Every performance-bearing Search resource reads the canonical Target-grain daily archive (`entity_type = target`). Campaign, Ad-group, Ad, and Target group those observations by their topology identifiers. Product joins each observation's Ad to its advertised ASIN and groups by that ASIN across Ads and Campaigns. Rows are aggregated once at the selected resource grain. Coverage uses Target report metadata, including valid completed zero-record reports. Change-event Search reads account- and marketplace-scoped entity history and does not report performance coverage.
+Every performance-bearing Search resource reads the canonical Target-grain daily archive (`entity_type = target`). Campaign, Ad-group, Ad, and Target group those observations by their topology identifiers. Product joins each observation's Ad to its advertised ASIN and groups by that ASIN across Ads and Campaigns. Rows are aggregated once at the selected resource grain. Coverage uses Target report metadata, including valid completed zero-record reports. Change-event Search reads account- and marketplace-scoped entity history and does not report performance coverage. Search-term Search reads the separate search-term archive and reports coverage from search-term report metadata; it is always a Metric Search.
 
 The Default fields for `campaign`, `ad_group`, `ad`, `target`, and `product` include the ten Standard performance metrics, including CVR. A default campaign Search therefore behaves like the campaign table in the Amazon Ads dashboard: it returns campaign settings and recent performance together.
 
@@ -235,6 +235,8 @@ The Default fields for `campaign`, `ad_group`, `ad`, `target`, and `product` inc
 - settings-only Ad and Target searches order by ID ascending;
 - settings-only Product searches order by ASIN ascending;
 - `change_event` searches order by `changeEvent.changedAt desc`.
+
+`search_term` rows use Search term text, Ad ID, and Target ID together as continuation keys.
 
 BidBeacon preserves requested ordering and ensures the selected segment Fields plus Campaign ID, Ad-group ID, Ad ID, Target ID, Product ASIN, or Change-event ID are present as deterministic continuation keys.
 

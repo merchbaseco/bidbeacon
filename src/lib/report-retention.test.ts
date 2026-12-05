@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getHourlyReportRetentionWindow } from '@/lib/report-retention';
+import { getHourlyReportRetentionWindow, getSearchTermReportWindow } from '@/lib/report-retention';
 
 describe('hourly report retention', () => {
     it('keeps exactly 14 account-local dates including today', () => {
@@ -14,5 +14,14 @@ describe('hourly report retention', () => {
 
         expect(window.latestPeriodStart.toISOString()).toBe('2026-03-10T07:00:00.000Z');
         expect(window.earliestPeriodStart.toISOString()).toBe('2026-02-25T08:00:00.000Z');
+    });
+});
+
+describe('search-term report window', () => {
+    it("covers Amazon's 65 account-local dates including today", () => {
+        const window = getSearchTermReportWindow(new Date('2026-12-05T18:00:00.000Z'), 'America/Los_Angeles');
+
+        expect(window.latestPeriodStart.toISOString()).toBe('2026-12-05T08:00:00.000Z');
+        expect(window.earliestPeriodStart.toISOString()).toBe('2026-10-02T07:00:00.000Z');
     });
 });

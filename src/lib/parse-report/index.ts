@@ -1,8 +1,9 @@
 import { eq, type InferSelectModel } from 'drizzle-orm';
-import { reportConfigs } from '@/config/reports/configs';
+import { getReportConfig } from '@/config/reports/configs';
 import { db } from '@/db';
 import { reportDatasetMetadata } from '@/db/schema';
 import type { EntityType } from '@/types/reports';
+import { handleDailySearchTerm } from './handlers/daily-search-term';
 import { handleDailyTarget } from './handlers/daily-target';
 import { handleHourlyTarget } from './handlers/hourly-target';
 import type { ParseReportInput, ParseReportOutput } from './handlers/input';
@@ -27,7 +28,7 @@ export async function parseReport(reportUid: InferSelectModel<typeof reportDatas
     // Farm out processing to the appropriate handler
     const aggregation = reportMetadata.aggregation as 'hourly' | 'daily';
     const entityType = reportMetadata.entityType as EntityType;
-    const reportConfig = reportConfigs[aggregation][entityType];
+    const reportConfig = getReportConfig(aggregation, entityType);
 
     const input: ParseReportInput = {
         reportUid: reportMetadata.uid,
@@ -43,6 +44,8 @@ export async function parseReport(reportUid: InferSelectModel<typeof reportDatas
             return handleHourlyTarget(input);
         case 'daily-target':
             return handleDailyTarget(input);
+        case 'daily-search_term':
+            return handleDailySearchTerm(input);
         default:
             throw new Error(`No handler found for aggregation: ${aggregation}, entityType: ${entityType}`);
     }
