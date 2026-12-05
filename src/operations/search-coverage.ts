@@ -2,6 +2,7 @@ import { addDays } from 'date-fns';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { and, eq, gte, lt } from 'drizzle-orm';
 import { reportDatasetMetadata } from '@/db/schema';
+import type { EntityType } from '@/types/reports';
 import type { OperationContext } from './operation-context';
 import type { SearchDateRange } from './search-planner';
 
@@ -26,12 +27,20 @@ export const queryTargetSearchCoverage = async (
     timezone: string
 ): Promise<SearchCoverage> => queryPerformanceCoverage(context, account, dateRange, timezone, 'daily');
 
+export const querySearchTermSearchCoverage = async (
+    context: OperationContext,
+    account: { adsAccountId: string; countryCode: string },
+    dateRange: SearchDateRange,
+    timezone: string
+): Promise<SearchCoverage> => queryPerformanceCoverage(context, account, dateRange, timezone, 'daily', 'search_term');
+
 export const queryPerformanceCoverage = async (
     context: OperationContext,
     account: { adsAccountId: string; countryCode: string },
     dateRange: Pick<SearchDateRange, 'startDate' | 'endDate'>,
     timezone: string,
-    aggregation: 'daily' | 'hourly'
+    aggregation: 'daily' | 'hourly',
+    entityType: EntityType = 'target'
 ): Promise<SearchCoverage> => {
     const start = fromZonedTime(`${dateRange.startDate}T00:00:00`, timezone);
     const endExclusive = fromZonedTime(
@@ -48,7 +57,7 @@ export const queryPerformanceCoverage = async (
                 eq(reportDatasetMetadata.accountId, account.adsAccountId),
                 eq(reportDatasetMetadata.countryCode, account.countryCode),
                 eq(reportDatasetMetadata.aggregation, aggregation),
-                eq(reportDatasetMetadata.entityType, 'target'),
+                eq(reportDatasetMetadata.entityType, entityType),
                 gte(reportDatasetMetadata.periodStart, start),
                 lt(reportDatasetMetadata.periodStart, endExclusive)
             )
@@ -76,6 +85,11 @@ export const queryPerformanceCoverage = async (
         }
         if (status === 'completed' && metadata.errorRecords > 0) {
             issues.push({ date, status: 'PARSE_ERRORS', errorCount: metadata.errorRecords });
+            continue;
+        }
+        if (status === 'expired') {
+            // Aged out of Amazon's window before any report was created: the data cannot be known.
+            issues.push({ date, status: 'UNKNOWN' });
             continue;
         }
         if (status === 'failed') {

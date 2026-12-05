@@ -3,7 +3,7 @@ import { useAtomValue } from 'jotai';
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { api, type RouterOutputs } from '../../lib/trpc';
-import { aggregationAtom, limitAtom, offsetAtom, statusFilterAtom } from '../components/reports-table/atoms';
+import { aggregationAtom, limitAtom, offsetAtom, sourceAtom, statusFilterAtom } from '../components/reports-table/atoms';
 import { roundUpToNearestMinute } from '../utils';
 import { useSelectedAccountId } from './use-selected-accountid';
 import { useSelectedCountryCode } from './use-selected-country-code';
@@ -15,7 +15,10 @@ export const useReports = () => {
     const [searchParams] = useSearchParams();
     const accountId = useSelectedAccountId();
     const countryCode = useSelectedCountryCode();
-    const aggregation = useAtomValue(aggregationAtom);
+    const source = useAtomValue(sourceAtom);
+    // Search-term reports exist only at daily grain.
+    const selectedAggregation = useAtomValue(aggregationAtom);
+    const aggregation = source === 'search_term' ? 'daily' : selectedAggregation;
     const statusFilter = useAtomValue(statusFilterAtom);
     const limit = useAtomValue(limitAtom);
     const offset = useAtomValue(offsetAtom);
@@ -37,6 +40,7 @@ export const useReports = () => {
             accountId: accountId ?? '',
             countryCode,
             aggregation,
+            entityType: source,
             statusFilter,
             from: dateRange.from,
             to: dateRange.to,

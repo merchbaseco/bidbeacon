@@ -5,16 +5,19 @@ import { Frame, FrameFooter } from '../../../components/ui/frame.js';
 import { Spinner } from '../../../components/ui/spinner.js';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table.js';
 import { useReports } from '../../hooks/use-reports.js';
-import { limitAtom, offsetAtom } from './atoms.js';
+import { limitAtom, offsetAtom, sourceAtom } from './atoms.js';
 import { EntityAggregationFilter } from './entity-aggregation-filter.js';
 import { RefreshButton } from './refresh-button.js';
 import { ReportRow } from './report-row.js';
+import { ReportSourceFilter } from './report-source-filter.js';
+import { SearchTermSourceSwitch } from './search-term-source-switch.js';
 import { StatusFilter } from './status-filter.js';
 import { TablePagination } from './table-pagination.js';
 import { TableResultsRange } from './table-results-range.js';
 
 export const ReportsTable = ({ className }: { className?: string }) => {
     const limit = useAtomValue(limitAtom);
+    const source = useAtomValue(sourceAtom);
     const [offset, setOffset] = useAtom(offsetAtom);
     const { data: rows = [], total, isLoading, isFetching } = useReports();
 
@@ -29,9 +32,11 @@ export const ReportsTable = ({ className }: { className?: string }) => {
     return (
         <div className={cn('w-full', className)}>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-                <EntityAggregationFilter />
+                <ReportSourceFilter />
+                {source === 'target' && <EntityAggregationFilter />}
                 <StatusFilter />
                 <RefreshButton />
+                {source === 'search_term' && <SearchTermSourceSwitch />}
             </div>
             <Frame className="w-full">
                 <Table>

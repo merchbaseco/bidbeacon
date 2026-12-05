@@ -4,8 +4,10 @@ import { db } from '@/db/index';
 import { reportDatasetMetadata } from '@/db/schema';
 import { gateAccountWork } from '@/jobs/account-access-gate';
 import { boss } from '@/jobs/boss';
-import { getHourlyReportRetentionWindow } from '@/lib/report-retention';
+import { getHourlyReportRetentionWindow, getSearchTermReportWindow, SEARCH_TERM_RETENTION_MONTHS } from '@/lib/report-retention';
+import { isReportSourceEnabled } from '@/lib/report-source-control';
 import { getNextRefreshTime } from '@/lib/report-status-state-machine/eligibility';
+import { parkExpiredSearchTermRows } from '@/lib/search-terms/park-expired-search-term-rows';
 import type { AggregationType, EntityType } from '@/types/reports';
 import { zonedNow, zonedStartOfDay, zonedSubtractDays, zonedSubtractMonths } from '@/utils/date';
 import { emitEvent } from '@/utils/events';
@@ -57,6 +59,14 @@ export const updateReportDatasetForAccountJob = boss
                         const dailyInsert = await insertMissingMetadataRecords(accountId, countryCode, now, 'daily', 'target', timezone);
                         const hourlyInsert = await insertMissingMetadataRecords(accountId, countryCode, now, 'hourly', 'target', timezone);
 
+                        // Search terms: rows are created inside Amazon's 65-day window (a backfill is just rows
+                        // starting at missing) and kept 13 months as coverage evidence. The off switch stops new rows.
+                        const searchTermCleanup = await cleanupOutOfBoundsMetadataRecords(accountId, countryCode, now, 'daily', 'search_term', timezone);
+                        const searchTermParkedCount = await parkExpiredSearchTermRows(accountId, countryCode, now, timezone);
+                        const searchTermInsert = (await isReportSourceEnabled(accountId, 'search_term'))
+                            ? await insertMissingMetadataRecords(accountId, countryCode, now, 'daily', 'search_term', timezone)
+                            : null;
+
                         emitEvent({
                             type: 'reports:refreshed',
                             accountId,
@@ -76,6 +86,11 @@ export const updateReportDatasetForAccountJob = boss
                                         deletedCount: hourlyCleanup.deletedCount,
                                         cutoff: hourlyCleanup.cutoff.toISOString(),
                                     },
+                                    searchTerm: {
+                                        deletedCount: searchTermCleanup.deletedCount,
+                                        cutoff: searchTermCleanup.cutoff.toISOString(),
+                                        parkedCount: searchTermParkedCount,
+                                    },
                                 },
                                 backfill: {
                                     daily: {
@@ -90,6 +105,14 @@ export const updateReportDatasetForAccountJob = boss
                                         windowStart: hourlyInsert.earliestPeriodStart.toISOString(),
                                         windowEnd: hourlyInsert.latestPeriodStart.toISOString(),
                                     },
+                                    searchTerm: searchTermInsert
+                                        ? {
+                                              insertedCount: searchTermInsert.insertedCount,
+                                              totalPeriods: searchTermInsert.totalPeriods,
+                                              windowStart: searchTermInsert.earliestPeriodStart.toISOString(),
+                                              windowEnd: searchTermInsert.latestPeriodStart.toISOString(),
+                                          }
+                                        : { disabled: true },
                                 },
                             },
                         });
@@ -115,7 +138,7 @@ async function insertMissingMetadataRecords(
     entityType: EntityType,
     timezone: string
 ): Promise<{ insertedCount: number; totalPeriods: number; earliestPeriodStart: Date; latestPeriodStart: Date }> {
-    const { earliestPeriodStart, latestPeriodStart } = getReportRetentionWindow(now, aggregation, entityType, timezone);
+    const { earliestPeriodStart, latestPeriodStart } = getReportCreationWindow(now, aggregation, entityType, timezone);
     let insertedCount = 0;
     let totalPeriods = 0;
 
@@ -198,7 +221,7 @@ async function insertMetadata(args: {
             aggregation,
             entityType,
             status,
-            nextRefreshAt: getNextRefreshTime({ reportId: null, periodStart, aggregation, lastReportCreatedAt: null, countryCode }),
+            nextRefreshAt: getNextRefreshTime({ reportId: null, periodStart, aggregation, entityType, lastReportCreatedAt: null, countryCode }),
             reportId: null,
             error: error ?? null,
         })
@@ -208,7 +231,23 @@ async function insertMetadata(args: {
     return inserted.length > 0;
 }
 
+/** Dates that get a metadata row: the history Amazon can still serve for this source. */
+const getReportCreationWindow = (now: Date, aggregation: AggregationType, entityType: EntityType, timezone: string) => {
+    if (entityType === 'search_term') {
+        return getSearchTermReportWindow(now, timezone);
+    }
+    return getReportRetentionWindow(now, aggregation, entityType, timezone);
+};
+
+/** Dates whose metadata rows are kept. Search terms keep completed rows 13 months as coverage evidence. */
 const getReportRetentionWindow = (now: Date, aggregation: AggregationType, entityType: EntityType, timezone: string) => {
+    if (entityType === 'search_term') {
+        const latestPeriodStart = zonedStartOfDay(now, timezone);
+        return {
+            earliestPeriodStart: zonedSubtractMonths(latestPeriodStart, SEARCH_TERM_RETENTION_MONTHS, timezone),
+            latestPeriodStart,
+        };
+    }
     if (aggregation === 'hourly') {
         return getHourlyReportRetentionWindow(now, timezone);
     }

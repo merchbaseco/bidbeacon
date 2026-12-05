@@ -19,6 +19,7 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
                     accountId: z.string(),
                     countryCode: z.string().optional(),
                     aggregation: z.enum(['hourly', 'daily']).default('daily'),
+                    entityType: z.enum(ENTITY_TYPES).default('target'),
                     statusFilter: z.string().optional(),
                     from: z.string().datetime().optional(),
                     to: z.string().datetime().optional(),
@@ -42,7 +43,7 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
                     conditions.push(eq(reportDatasetMetadata.countryCode, input.countryCode));
                 }
 
-                conditions.push(eq(reportDatasetMetadata.entityType, 'target'));
+                conditions.push(eq(reportDatasetMetadata.entityType, input.entityType));
 
                 if (input.statusFilter && input.statusFilter !== 'all') {
                     conditions.push(eq(reportDatasetMetadata.status, input.statusFilter));

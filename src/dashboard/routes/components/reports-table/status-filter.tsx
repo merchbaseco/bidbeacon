@@ -10,6 +10,7 @@ const STATUS_OPTIONS = [
     { icon: Loader2Icon, label: 'Fetching', value: 'fetching' },
     { icon: Loader2Icon, label: 'Parsing', value: 'parsing' },
     { icon: AlertTriangleIcon, label: 'Missing', value: 'missing' },
+    { icon: AlertTriangleIcon, label: 'Expired', value: 'expired' },
 ] as const;
 
 export const StatusFilter = () => {

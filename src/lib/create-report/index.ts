@@ -1,9 +1,10 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { eq } from 'drizzle-orm';
 import { createReport } from '@/amazon-ads/create-report.js';
-import { reportConfigs } from '@/config/reports/configs.js';
+import { getReportConfig } from '@/config/reports/configs.js';
 import { db } from '@/db/index.js';
 import { advertiserAccount } from '@/db/schema.js';
+import { isReportSourceEnabled } from '@/lib/report-source-control.js';
 import type { AggregationType, EntityType } from '@/types/reports.js';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
@@ -20,7 +21,12 @@ export type CreateReportForDatasetInput = {
  * Returns the reportId if successful, throws an error otherwise.
  */
 export async function createReportForDataset(input: CreateReportForDatasetInput): Promise<string> {
-    const reportConfig = reportConfigs[input.aggregation][input.entityType];
+    const reportConfig = getReportConfig(input.aggregation, input.entityType);
+
+    // Every creation path (dispatcher, manual refresh, reports.create) honors the source's off switch.
+    if (!(await isReportSourceEnabled(input.accountId, input.entityType))) {
+        throw new Error(`${input.entityType} reports are switched off for account ${input.accountId}.`);
+    }
     const date = new Date(input.timestamp);
 
     // Find the advertiser account
@@ -72,7 +78,7 @@ export async function createReportForDataset(input: CreateReportForDatasetInput)
                 ],
             },
             'na',
-            getReportPriority(date)
+            getReportPriority(date, input.entityType)
         );
 
         if (!response.success || response.success.length === 0) {
@@ -99,7 +105,16 @@ export async function createReportForDataset(input: CreateReportForDatasetInput)
     return reportId;
 }
 
-const getReportPriority = (periodStart: Date): number => {
+// Lower numbers run first when creates are queued in the governor at the same moment. The
+// governor itself is first-come at slot time, so cross-account target-first ordering is
+// enforced by the dispatcher (it offers no search-term create while any target create is
+// due or waiting in the region); this priority only breaks same-instant ties.
+const SEARCH_TERM_REPORT_PRIORITY = 9;
+
+const getReportPriority = (periodStart: Date, entityType: EntityType): number => {
+    if (entityType === 'search_term') {
+        return SEARCH_TERM_REPORT_PRIORITY;
+    }
     const ageMs = Math.max(0, Date.now() - periodStart.getTime());
     const ageDays = ageMs / (24 * 60 * 60 * 1000);
     if (ageDays <= 3) {

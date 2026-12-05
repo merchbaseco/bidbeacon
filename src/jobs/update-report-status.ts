@@ -12,6 +12,7 @@ import { reportDatasetMetadata } from '@/db/schema';
 import { gateAccountWork } from '@/jobs/account-access-gate';
 import { createReportForDataset } from '@/lib/create-report/index';
 import { parseReport } from '@/lib/parse-report/index';
+import { isReportSourceEnabled } from '@/lib/report-source-control';
 import { getNextRefreshTime } from '@/lib/report-status-state-machine/eligibility';
 import { getNextAction } from '@/lib/report-status-state-machine/state-machine';
 import { AGGREGATION_TYPES, ENTITY_TYPES, type EntityType } from '@/types/reports';
@@ -138,6 +139,17 @@ export const updateReportStatusJob = boss
                                 }
 
                                 case 'create': {
+                                    // The off switch is authoritative for new search-term reports, including manual refreshes.
+                                    if (!(await isReportSourceEnabled(accountId, entityType))) {
+                                        await setNextRefreshAt(reportDatum, getNextRefreshTime(reportDatum));
+                                        await setRefreshing(reportDatum, false);
+                                        recorder.addEvent({
+                                            message: 'Report {{badges}} skipped: the source is switched off.',
+                                            badges: buildBadges(null),
+                                            payload: { accountId, countryCode, aggregation, entityType, periodStart: date.toISOString() },
+                                        });
+                                        break;
+                                    }
                                     const reportId = await createReportForDataset({ accountId, countryCode, timestamp, aggregation, entityType });
                                     const updatedRow = await setReport(reportDatum, reportId);
                                     await setNextRefreshAt(updatedRow, getNextRefreshTime(updatedRow));
@@ -173,9 +185,12 @@ export const updateReportStatusJob = boss
                                     // Re-apply source precedence: a new hourly report may outrank the daily report,
                                     // and a daily report created before the latest Stream rollup must not stick.
                                     // The report is already processed; a failed enqueue must not mark it as errored.
-                                    await summarizeDailyTargetStreamForAccountJob.emit({ accountId, countryCode }).catch(error => {
-                                        console.error('Failed to enqueue daily target refresh after report processing', error);
-                                    });
+                                    // Search-term reports never touch the target archive, so they skip this step.
+                                    if (entityType === 'target') {
+                                        await summarizeDailyTargetStreamForAccountJob.emit({ accountId, countryCode }).catch(error => {
+                                            console.error('Failed to enqueue daily target refresh after report processing', error);
+                                        });
+                                    }
 
                                     recorder.addEvent({
                                         message: `Report {{badges}} processed. ${parseResult.rowsProcessed} rows, ${parseResult.changedCount} changed, ${parseResult.errorCount} errors.`,
@@ -508,5 +523,5 @@ const formatReportBadge = (reportId?: string | null) => {
 
 const formatDatasetBadge = (periodStart: Date, aggregation: string, entityType: string, timezone: string) => {
     const dateLabel = formatInTimeZone(periodStart, timezone, 'MMM d');
-    return `${aggregation} ${entityType} · ${dateLabel}`;
+    return `${aggregation} ${entityType.replaceAll('_', ' ')} · ${dateLabel}`;
 };

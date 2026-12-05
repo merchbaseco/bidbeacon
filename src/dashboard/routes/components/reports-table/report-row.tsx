@@ -86,7 +86,7 @@ export const ReportRow = ({ summary }: ReportRowProps) => {
                         {report.aggregation}
                     </Badge>
                     <Badge className="uppercase" variant="info">
-                        {report.entityType}
+                        {report.entityType.replaceAll('_', ' ')}
                     </Badge>
                     <span className="font-medium">{reportDate}</span>
                 </div>

@@ -155,6 +155,14 @@ _Avoid_: Advertised product, product ad
 A read-only Search resource with one performance row per advertised ASIN aggregated across the account's ads. `product.asin` is the drill-down key: filtering an Ad Search by the same `ad.asin` returns the controllable ads and their ad-group and campaign ancestry. Product rows do not embed child ID arrays or decorative relationship counts.
 _Avoid_: Treating a Product as an Ad, embedded ad IDs
 
+**Search term**:
+A read-only Search resource with one performance row per customer search term under one ad and one target, aggregated over the date range. Amazon names only terms that received clicks; the `(Other)` term carries impressions for the rest, and `(Unknown)` marks a clicked row Amazon returned without a term. It is a data primitive: harvesting and negative-targeting decisions belong to the caller.
+_Avoid_: Keyword (a keyword is a Target), customer query report, matched target
+
+**Report source**:
+The kind of Amazon report a report-dataset row tracks: `target`, which feeds the canonical Target-grain archive, or `search_term`, which feeds the search-term archive. Sources share one planner, dispatcher, and report job; search terms take the lowest priority and have their own off switch.
+_Avoid_: Report type, job type
+
 **ASIN**:
 Amazon's identifier for a catalog product. In BidBeacon it anchors Merch-oriented searches and workflows across the ads that promote that product.
 _Avoid_: Ad ID

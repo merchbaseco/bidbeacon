@@ -277,7 +277,7 @@ const toTargetMetricTotals = (row: Pick<TargetSearchDatabaseRow, 'impressions' |
     sales: toNumber(row.sales),
 });
 
-const normalizeTargetType = (value: string, keyword: string | null, asin: string | null) => {
+export const normalizeTargetType = (value: string, keyword: string | null, asin: string | null) => {
     const upper = value.toUpperCase();
     if (upper === 'AUTO' || upper.startsWith('AUTO')) {
         return 'AUTO';
@@ -291,7 +291,7 @@ const normalizeTargetType = (value: string, keyword: string | null, asin: string
     return 'KEYWORD';
 };
 
-const normalizeTargetingMode = (value: string, type: 'AUTO' | 'KEYWORD' | 'PRODUCT') => {
+export const normalizeTargetingMode = (value: string, type: 'AUTO' | 'KEYWORD' | 'PRODUCT') => {
     switch (value.toUpperCase()) {
         case 'AUTO':
             return 'AUTO';

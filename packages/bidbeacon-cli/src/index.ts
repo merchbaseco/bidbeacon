@@ -878,6 +878,7 @@ const SEARCH_RESOURCE_BY_COMMAND = {
     target: 'target',
     product: 'product',
     'change-event': 'change_event',
+    'search-term': 'search_term',
 } as const;
 const UPDATE_RESOURCE_NAMES = ['campaign', 'ad-group', 'ad', 'target'] as const;
 

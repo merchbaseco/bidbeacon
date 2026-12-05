@@ -2,7 +2,7 @@
 
 Turn evidence and account policy into one bounded proposal.
 
-1. Search the resource's current setting and the evidence relevant to the requested outcome.
+1. Search the resource's current setting and the evidence relevant to the requested outcome. Search terms show which queries and shirts drove clicks and orders; converting queries are keyword-target candidates.
 2. State the observed value, policy or objective, proposed absolute value, expected effect, and observation window. Narrow the claim when coverage or denominators are weak.
 3. When profitability or seasonality matters, include aligned actual sales and royalties for affected ASINs; call royalties minus ad spend contribution, not profit.
 4. For a recommendation, stop here.

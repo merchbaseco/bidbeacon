@@ -230,11 +230,43 @@ describe('canonical bb public contract', () => {
         }
     });
 
+    it('maps the search-term command to the search_term resource with term and metric filters', async () => {
+        const requests: RecordedRequest[] = [];
+        const server = await startFixtureServer(requests);
+        try {
+            const result = await runCli(server, [
+                'search',
+                'search-term',
+                '--account',
+                accountId,
+                '--fields',
+                'searchTerm.text,searchTerm.type,ad.asin,metrics.orders',
+                '--where',
+                'metrics.orders>=2',
+                '--where',
+                'searchTerm.type in ["KEYWORD", "ASIN"]',
+            ]);
+
+            expect(result.code).toBe(0);
+            expect(requests[0]?.input).toMatchObject({
+                accountId,
+                resource: 'search_term',
+                fields: ['searchTerm.text', 'searchTerm.type', 'ad.asin', 'metrics.orders'],
+                filters: [
+                    { field: 'metrics.orders', operator: 'gte', value: 2 },
+                    { field: 'searchTerm.type', operator: 'in', value: ['KEYWORD', 'ASIN'] },
+                ],
+            });
+        } finally {
+            await closeFixtureServer(server);
+        }
+    });
+
     it('rejects underscore resource aliases locally', async () => {
         const requests: RecordedRequest[] = [];
         const server = await startFixtureServer(requests);
         try {
-            for (const resource of ['ad_group', 'change_event']) {
+            for (const resource of ['ad_group', 'change_event', 'search_term']) {
                 const result = await runCli(server, ['search', resource, '--account', accountId]);
                 expect(result.code).not.toBe(0);
                 expect(result.stdout).toBe('');

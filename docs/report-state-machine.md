@@ -16,14 +16,16 @@ The `reportDatasetMetadata` table tracks the state of each report dataset:
 - **`lastReportCreatedAt`**: When the last report was created (used for eligibility calculations)
 - **`periodStart`**: The UTC instant for the account-local report date's midnight
 - **`aggregation`**: Report type (`hourly` or `daily`)
-- **`entityType`**: Canonical report source (`target`)
+- **`entityType`**: Canonical report source: `target` (feeds the performance archive) or `search_term` (daily only, feeds `search_term_daily`; see ADR 0015)
 
 ## Scheduled Job and Polling
 
 The scheduler uses two intentionally separate jobs:
 
-1. **`update-report-datasets` every 5 minutes** creates and cleans up metadata rows within each report retention window (via `update-report-dataset-for-account`).
+1. **`update-report-datasets` every 5 minutes** creates and cleans up metadata rows within each report retention window (via `update-report-dataset-for-account`). Target rows cover 15 months (daily) and 14 dates (hourly). Search-term rows are created for Amazon's 65-day search-term window and kept 13 months as coverage evidence; a backfill is simply those rows starting at `missing`. A search-term report is never created or retried for a date outside the 65-day window: the planner clears `nextRefreshAt` on such rows and marks a date that never produced a report `expired`.
 2. **`dispatch-due-reports` every minute** only queries `nextRefreshAt <= now AND refreshing = false`, atomically claims rows, and enqueues `update-report-status`. In-flight reports go first; new reports are newest-first and limited to one in progress per account so report creation cannot build a queue behind Amazon's endpoint-wide cooldown.
+
+   Target dispatch runs first and is unchanged by search terms. A separate, lower search-term branch then polls in-flight search-term reports and offers at most one new search-term report per account, only for a date inside the 65-day window, only when the account's `search_term` source is switched on, and only when no enabled account in the region has a target create due, due within the next six minutes, or claimed and waiting.
 
 This polling mechanism ensures:
 - Due work begins within about one minute; pending Amazon reports are checked every ~5 minutes until they complete
@@ -58,7 +60,7 @@ The `getNextAction` function determines what action to take:
 - Sets `status = 'completed'`
 - Clears `reportId`, sets `lastProcessedReportId` to the old `reportId`
 - Recalculates `nextRefreshAt` to the next eligibility offset
-- Enqueues `summarize-daily-target-stream-for-account`, which re-applies daily/hourly source precedence for today and the two most recent closed dates
+- For target reports, enqueues `summarize-daily-target-stream-for-account`, which re-applies daily/hourly source precedence for today and the two most recent closed dates. Search-term reports skip this step; they never touch the target archive
 
 ### `'none'` Action
 
@@ -69,7 +71,7 @@ The `getNextAction` function determines what action to take:
 
 Reports are eligible for refresh at specific time offsets after the dataset timestamp:
 
-- **Daily reports**: local-calendar T+1, T+2, T+3, T+5, T+7, T+14, T+30, T+60 days. Amazon keeps attributing conversions to a date for 14 days, so T+2 keeps `performance_daily` from freezing at the first post-close snapshot for two days. Cost: one extra daily report per account per date; no other cadence changes.
+- **Daily reports (target and search term)**: local-calendar T+1, T+3, T+15, T+43 days, aligned to Amazon's revision windows. T+1 gives first numbers; Amazon finishes validating clicks within 3 days; the 14-day attribution window (7 days for sellers) has closed by T+15; and Amazon restates each conversion 1, 7 and 28 days after it happens, so the last restatement for a date lands by T+43. Temporary: the one sample date `2026-11-10` also refreshes at T+60, so its T+60 parse (the event's changed-row count) shows whether anything moves after T+43. Remove `DAILY_VERIFICATION_SAMPLE_DATE` once that is confirmed.
 - **Hourly-grain reports**: every 3 hours during the first day after the local date closes, then local-calendar T+3 days, T+7 days, and T+13 days 21 hours
 
 All milestones are constructed in the account timezone and stored as UTC instants. They therefore remain on the intended local clock across daylight-saving transitions.
@@ -128,3 +130,5 @@ flowchart TD
 6. **Bounded parse diagnostics**: Report processing records counts and up to five distinct error messages with the job event. Raw failed report rows are not retained.
 
 7. **Regional report creation gate**: Accounts in one Amazon API region share a single report-creation gate. A 429 pauses creation for that region, but status polling, downloads, Marketing Stream processing, summaries, and other Amazon API operations continue.
+
+8. **Search terms yield to targets**: The report-create gate is first-come at slot time, so the dispatcher enforces target-first across accounts: no new search-term create is offered while any enabled account in the region has a target create due, due within the next slot, or claimed. A search-term create already holding a slot is not preempted, so a target create waits at most one slot. Search terms also use the lowest gate priority (9; target reports use 0, 4, or 8 by age) for same-instant ties. Each account has a search-term off switch (`report_source_control`, the switch on the dashboard Reports table's Search terms view, authorized by account access). Off stops new search-term planning and report creation on every path, including manual refresh and `reports.create`; in-flight reports still finish. Target reports never consult the switch.

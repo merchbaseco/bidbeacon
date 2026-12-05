@@ -19,6 +19,9 @@ import {
 } from './search-field-registry';
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+// Bounds the per-page aggregation over the search-term archive. Amazon serves 65 days and BidBeacon keeps 13 months.
+const SEARCH_TERM_MAX_DATE_COUNT = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const searchFilterInputSchema = z
     .object({
@@ -149,7 +152,8 @@ export const planSearch = (input: unknown, options: { timezone: string; now?: Da
     const filters = resolveFilters(resource, parsedInput.data.filters ?? []);
     const requestedOrder = resolveOrder(resource, parsedInput.data.orderBy ?? []);
     const usedFields = [...fields, ...filters.map(filter => filter.field), ...requestedOrder.map(order => order.field)];
-    const performance = usedFields.some(isSearchPerformanceField);
+    // A search term exists only as performance, so the search_term resource always reads a date range.
+    const performance = resource === 'search_term' || usedFields.some(isSearchPerformanceField);
     const segmentFields: SearchField[] = [];
     const segmented = false;
     const hourly = false;
@@ -158,6 +162,9 @@ export const planSearch = (input: unknown, options: { timezone: string; now?: Da
     }
 
     const dateRange = performance || resource === 'change_event' ? resolveDateRange(parsedInput.data.dateRange, options) : undefined;
+    if (resource === 'search_term' && dateRange && countDates(dateRange) > SEARCH_TERM_MAX_DATE_COUNT) {
+        throw invalidInput(`Search-term dateRange may span at most ${SEARCH_TERM_MAX_DATE_COUNT} account-local dates.`, { maxDates: SEARCH_TERM_MAX_DATE_COUNT });
+    }
     const orderBy = appendTieBreakers(resource, requestedOrder.length > 0 ? requestedOrder : getDefaultOrder(resource, performance, segmented, segmentFields), segmentFields);
     const fingerprint = createSearchQueryFingerprint({
         accountId: parsedInput.data.accountId,
@@ -372,6 +379,15 @@ const appendTieBreakers = (resource: SearchResource, orderBy: readonly SearchOrd
             resolved.push({ field, direction: 'asc' });
         }
     }
+    if (resource === 'search_term') {
+        // A search-term row is unique by term, ad and target.
+        for (const field of ['searchTerm.text', 'ad.id', 'target.id'] as const) {
+            if (!resolved.some(order => order.field === field)) {
+                resolved.push({ field, direction: 'asc' });
+            }
+        }
+        return resolved;
+    }
     const tieBreaker =
         resource === 'campaign'
             ? 'campaign.id'
@@ -389,6 +405,8 @@ const appendTieBreakers = (resource: SearchResource, orderBy: readonly SearchOrd
     }
     return resolved;
 };
+
+const countDates = (range: { startDate: string; endDate: string }) => Math.round((Date.parse(`${range.endDate}T00:00:00.000Z`) - Date.parse(`${range.startDate}T00:00:00.000Z`)) / DAY_MS) + 1;
 
 const fieldsForResource = (resource: SearchResource) => SEARCH_FIELDS.filter(field => isSearchFieldCompatible(resource, field));
 
