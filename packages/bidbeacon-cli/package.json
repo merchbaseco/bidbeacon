@@ -1,6 +1,7 @@
 {
   "name": "@bidbeacon/cli",
   "version": "4.1.0",
+  "private": true,
   "description": "BidBeacon CLI",
   "repository": {
     "type": "git",
@@ -16,15 +17,8 @@
     "build:changelog": "cp ../../CHANGELOG.md CHANGELOG.md",
     "build": "bun run build:changelog && rm -rf dist && bun build ../../packages/bidbeacon-cli/src/index.ts --target=node --format=esm --packages=external --outfile dist/index.js"
   },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "dependencies": {
-    "@bidbeacon/http-client": "4.1.0"
   },
   "files": [
     "dist",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sourced by Quality and by Deploy Stack's publish install. Exports the
+# Sourced by Quality before install. Exports the
 # Development-vault install tokens. CI_OP_TOKEN is already set by the caller.
 # varlock is pinned because this runs before node_modules exists.
 

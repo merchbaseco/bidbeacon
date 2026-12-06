@@ -33,9 +33,9 @@ const nonSpacePattern = /\S/u;
 // server, so they are exempt from the reverse check.
 const postgresImageNames = new Set(['POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD']);
 
-// Read on end users' machines by the published @bidbeacon/cli, and by the
-// runtime image for its own purposes. Out of the schema by design: renaming one
-// would break a published contract or the container itself.
+// Read on end users' machines by @bidbeacon/cli (still installed from its last
+// npm release), and by the runtime image for its own purposes. Out of the schema
+// by design: renaming one would break the CLI contract or the container itself.
 // `DEV` is Vite's own build-time constant, replaced by a literal at bundle
 // time. It is a property of how the dashboard is built, not a value anyone
 // delivers, so it can never be a schema item.

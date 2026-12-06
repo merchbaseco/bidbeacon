@@ -1,6 +1,7 @@
 {
   "name": "@bidbeacon/http-client",
   "version": "4.1.0",
+  "private": true,
   "description": "Typed tRPC client for BidBeacon",
   "repository": {
     "type": "git",
@@ -10,10 +11,6 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

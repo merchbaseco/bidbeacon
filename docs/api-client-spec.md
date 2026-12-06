@@ -1,17 +1,17 @@
 ---
-summary: Documents the typed npm client for the canonical BidBeacon operation contract.
+summary: Documents the typed HTTP client for the canonical BidBeacon operation contract.
 read_when:
-  - changing the public operation router, generated client types, package version, or publishing workflow
+  - changing the public operation router, generated client types, or package version
 ---
 
-# API Client Spec (Typed npm)
+# API Client Spec
 
-The typed npm package is the HTTP projection of the same operation contract used by the CLI and MCP server. It is generated from `src/api/router-public.ts`; it does not define a second business-logic path.
+The typed client package is the HTTP projection of the same operation contract used by the CLI and MCP server. It is generated from `src/api/router-public.ts`; it does not define a second business-logic path.
 
 ## Package
 
 - Name: `@bidbeacon/http-client`
-- Location: `packages/bidbeacon-api-client`
+- Location: `packages/bidbeacon-api-client` (private; no longer published to npm, last release 4.0.0)
 - Output: `dist/` (ESM + `.d.ts`)
 - Entry point: `createBidBeaconClient({ baseUrl, credential, accessToken, headers, batch, batchMaxItems, batchMaxURLLength })`
 
@@ -93,4 +93,4 @@ Batching defaults to enabled with 20 items and a 2,000-character URL limit. Disa
 bun run api-client:build
 ```
 
-The generated `src/app-router.d.ts` and `dist/` files must be clean after a second build. Public procedure removals or incompatible input/output changes are a breaking client release under the repository’s SemVer policy. Update the shared app, CLI, and client versions plus `CHANGELOG.md`; follow [release-process.md](release-process.md). Deploy Stack publishes a version that is not on npm yet after that commit is in production.
+The generated `src/app-router.d.ts` and `dist/` files must be clean after a second build. Public procedure removals or incompatible input/output changes are a breaking client release under the repository’s SemVer policy. Update the shared app, CLI, and client versions plus `CHANGELOG.md`; follow [release-process.md](release-process.md).
