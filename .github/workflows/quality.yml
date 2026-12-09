@@ -31,19 +31,16 @@ jobs:
       # The private @merchbaseco/* scope needs a real GitHub Packages read
       # token: Actions' own `github.token` cannot download another repository's
       # package unless that package grants this repository access, so it is not
-      # a substitute. Both install keys are plain repository secrets. This job
-      # runs for pull requests, so it never gets a 1Password token: the
-      # production token lives only in the `production` environment (SEC-51).
+      # a substitute. The token is an @internal schema item, resolved here from
+      # the CI vault through the CI identity, which reads that vault and nothing
+      # else; the production token never reaches pull-request CI (SEC-51). The
+      # plugin version is pinned in .env.schema, so this works before
+      # node_modules exists.
       - name: Install dependencies
         timeout-minutes: 5
         env:
-          MERCHBASE_GITHUB_NPM_TOKEN: ${{ secrets.MERCHBASE_GITHUB_NPM_TOKEN }}
-          MERCHBASE_HUGEICONS_LICENSE_KEY: ${{ secrets.MERCHBASE_HUGEICONS_LICENSE_KEY }}
-        run: |
-          set -euo pipefail
-          : "${MERCHBASE_GITHUB_NPM_TOKEN:?the MERCHBASE_GITHUB_NPM_TOKEN repository secret is not set}"
-          : "${MERCHBASE_HUGEICONS_LICENSE_KEY:?the MERCHBASE_HUGEICONS_LICENSE_KEY repository secret is not set}"
-          bun install --frozen-lockfile
+          GH_CI_OP_TOKEN: ${{ secrets.GH_CI_OP_TOKEN }}
+        run: . ./scripts/install-tokens && bun install --frozen-lockfile
 
       # `check:fast` pins the schema's `test` lifecycle itself, so the gates run
       # fully offline with no 1Password access of their own.
