@@ -1,0 +1,13 @@
+name: SEC-51 canary
+on: pull_request
+jobs:
+  plain:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { T: "${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}" }
+        run: if [ -n "$T" ]; then echo "token PRESENT"; exit 1; else echo "token absent"; fi
+  env-from-pr:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: echo "should never start"
