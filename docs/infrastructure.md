@@ -44,17 +44,18 @@ grants this repository access, so it is not a substitute for
 `MERCHBASE_GITHUB_NPM_TOKEN`. The deploy command unsets the token the shared
 workflow injects, and `scripts/deploy-with-varlock.ts` resolves the GitHub
 Packages token and the HugeIcons license from the Development vault. Quality
-runs for pull requests, so it never holds a 1Password token: it reads the same
-two keys from the `MERCHBASE_GITHUB_NPM_TOKEN` and
-`MERCHBASE_HUGEICONS_LICENSE_KEY` repository secrets.
+does the same through `scripts/install-tokens`, but with `GH_CI_OP_TOKEN`, so
+both keys resolve from the CI vault.
 
 ## Identities
 
 - `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` reads the Production and Development
   vaults. It is a secret of the `production` environment, which only `main`
-  can deploy from, and never a repository secret, so pull-request jobs cannot
-  read it. It fills the production deploy slot and, on the deploy command, the
-  development slot used to resolve install credentials.
+  can deploy from, so pull-request jobs cannot read it. It fills the production
+  deploy slot and, on the deploy command, the development slot used to resolve
+  install credentials.
+- `GH_CI_OP_TOKEN` (repository secret) reads only the `CI` vault, which holds
+  copies of the two install keys. Quality uses it.
 - `CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN` is the fleet-wide cloud-agent identity,
   set in each cloud agent platform's own store (a Cursor account Runtime Secret,
   the Claude cloud environment), not per repo.
