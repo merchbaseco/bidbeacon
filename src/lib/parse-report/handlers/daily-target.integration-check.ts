@@ -92,6 +92,7 @@ const input = () => ({
     reportUid: REPORT_UID,
     accountId: ACCOUNT_ID,
     periodStart: PERIOD_START,
+    reportCreatedAt: null,
     reportConfig: dailyTargetReportConfig,
     countryCode: 'US',
     reportUrl: 'https://reports.example.test/daily.json.gz',

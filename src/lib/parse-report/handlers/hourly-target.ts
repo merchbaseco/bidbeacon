@@ -1,6 +1,6 @@
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { hourlyReportRowSchema } from '@/config/reports/hourly-target';
 import { db } from '@/db/index';
@@ -9,6 +9,7 @@ import { performanceHourly, reportDatasetMetadata } from '@/db/schema';
 import { getHourlyStreamOwnershipStart } from '@/utils/date';
 import { emitEvent } from '@/utils/events';
 import { getTimezoneForCountry } from '@/utils/timezones';
+import { findHeldHours, isFinalHourlyReport } from '../utils/interim-hour-guard';
 import { normalizeHourlyValue, parseHourlyTimestamp } from '../utils/parse-period-start-timestamp';
 import { TargetCache } from '../utils/target-cache';
 import type { ParseReportInput, ParseReportOutput } from './input';
@@ -38,7 +39,7 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
     const targetCache = await TargetCache.build(uniqueAdGroupIds);
 
     // Build insert values, tracking any target lookup errors
-    const valuesToInsert: (typeof performanceHourly.$inferInsert)[] = [];
+    let valuesToInsert: (typeof performanceHourly.$inferInsert)[] = [];
     const errors: { error: string }[] = [];
     let streamOwnedRows = 0;
 
@@ -75,6 +76,23 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
             });
         }
     }
+
+    // An interim report may not lower an hour below what is stored; a final one is mirrored exactly.
+    const heldHours = isFinalHourlyReport(input.periodStart, input.reportCreatedAt, timezone) ? [] : findHeldHours(valuesToInsert, await loadStoredHours(input, valuesToInsert));
+    let heldRowCount = 0;
+    if (heldHours.length > 0) {
+        const heldBuckets = new Set(heldHours.map(hour => hour.bucketStart));
+        heldRowCount = valuesToInsert.filter(value => heldBuckets.has(value.bucketStart.toISOString())).length;
+        valuesToInsert = valuesToInsert.filter(value => !heldBuckets.has(value.bucketStart.toISOString()));
+        console.warn(
+            `[hourly-target] Held ${heldHours.length} interim report hour(s) below stored clicks or spend`,
+            JSON.stringify({ accountId: input.accountId, periodStart: input.periodStart.toISOString(), reportUid: input.reportUid, heldRowCount, heldHours })
+        );
+    }
+
+    // Stream-owned and held rows parsed cleanly; the stored values stand for them.
+    const keptRows = streamOwnedRows + heldRowCount;
+
     // Batch insert performance data with progress updates
     const BATCH_SIZE = 1000;
     let insertedCount = 0;
@@ -122,22 +140,48 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
         );
         changedCount += changedRows.length;
         insertedCount += batch.length;
-        await updateProgress(input.reportUid, rows.length, insertedCount + streamOwnedRows, errors.length);
+        await updateProgress(input.reportUid, rows.length, insertedCount + keptRows, errors.length);
     }
 
     // Final progress update (in case there were no values to insert)
     if (valuesToInsert.length === 0) {
-        await updateProgress(input.reportUid, rows.length, streamOwnedRows, errors.length);
+        await updateProgress(input.reportUid, rows.length, keptRows, errors.length);
     }
 
     return {
-        successCount: valuesToInsert.length + streamOwnedRows,
+        successCount: valuesToInsert.length + keptRows,
         changedCount,
         errorCount: errors.length,
         rowsProcessed: rows.length,
         errorSamples: [...new Set(errors.map(error => error.error))].slice(0, 5),
+        heldHours,
     };
 }
+
+const loadStoredHours = async (input: ParseReportInput, values: (typeof performanceHourly.$inferInsert)[]) => {
+    if (values.length === 0) {
+        return [];
+    }
+    let first = values[0].bucketStart;
+    let last = values[0].bucketStart;
+    for (const value of values) {
+        first = value.bucketStart < first ? value.bucketStart : first;
+        last = value.bucketStart > last ? value.bucketStart : last;
+    }
+    return withDatabaseRetry(() =>
+        db
+            .select({ bucketStart: performanceHourly.bucketStart, clicks: performanceHourly.clicks, spend: performanceHourly.spend })
+            .from(performanceHourly)
+            .where(
+                and(
+                    eq(performanceHourly.accountId, input.accountId),
+                    eq(performanceHourly.entityType, input.reportConfig.entityType),
+                    gte(performanceHourly.bucketStart, first),
+                    lte(performanceHourly.bucketStart, last)
+                )
+            )
+    );
+};
 
 async function updateProgress(reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ totalRecords, successRecords, errorRecords }).where(eq(reportDatasetMetadata.uid, reportUid)).returning();

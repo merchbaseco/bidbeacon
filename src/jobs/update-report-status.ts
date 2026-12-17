@@ -193,7 +193,7 @@ export const updateReportStatusJob = boss
                                     }
 
                                     recorder.addEvent({
-                                        message: `Report {{badges}} processed. ${parseResult.rowsProcessed} rows, ${parseResult.changedCount} changed, ${parseResult.errorCount} errors.`,
+                                        message: `Report {{badges}} processed. ${parseResult.rowsProcessed} rows, ${parseResult.changedCount} changed, ${parseResult.errorCount} errors.${formatHeldHours(parseResult.heldHours)}`,
                                         badges: buildBadges(reportDatum.reportId ?? null),
                                         payload: {
                                             accountId,
@@ -208,6 +208,7 @@ export const updateReportStatusJob = boss
                                             removedCount: parseResult.removedCount ?? 0,
                                             errorCount: parseResult.errorCount,
                                             errorSamples: parseResult.errorSamples,
+                                            heldHours: parseResult.heldHours ?? [],
                                             ...buildFreshnessMetrics(reportDatum),
                                         },
                                     });
@@ -525,3 +526,6 @@ const formatDatasetBadge = (periodStart: Date, aggregation: string, entityType: 
     const dateLabel = formatInTimeZone(periodStart, timezone, 'MMM d');
     return `${aggregation} ${entityType.replaceAll('_', ' ')} · ${dateLabel}`;
 };
+
+const formatHeldHours = (heldHours: { bucketStart: string }[] | undefined) =>
+    heldHours && heldHours.length > 0 ? ` ${heldHours.length} interim ${heldHours.length === 1 ? 'hour' : 'hours'} held below stored clicks or spend.` : '';
