@@ -34,6 +34,7 @@ export async function parseReport(reportUid: InferSelectModel<typeof reportDatas
         reportUid: reportMetadata.uid,
         accountId: reportMetadata.accountId,
         periodStart: reportMetadata.periodStart,
+        reportCreatedAt: reportMetadata.lastReportCreatedAt,
         countryCode: reportMetadata.countryCode,
         reportConfig,
         reportUrl,
