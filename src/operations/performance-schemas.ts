@@ -4,6 +4,8 @@ import { accountIdSchema } from './operation-schema';
 export const PERFORMANCE_METRICS = ['impressions', 'clicks', 'spend', 'orders', 'sales', 'acos', 'cpc', 'ctr', 'roas', 'cvr'] as const;
 export const PERFORMANCE_INTERVALS = ['hour', 'day', 'month'] as const;
 export const PERFORMANCE_DIMENSIONS = ['account', 'product', 'ad', 'target', 'campaign'] as const;
+const DAY_STATUSES = ['ESTIMATE', 'SETTLED'] as const;
+const DAY_ESTIMATE_REASONS = ['FINAL_HOURLY_REPORT_NOT_LOADED', 'DAILY_HOURLY_MISMATCH'] as const;
 
 const dateRangeSchema = z
     .object({
@@ -58,7 +60,14 @@ const contextSchema = z
     .strict();
 
 const hourlyPointSchema = z.object({ start: z.string(), end: z.string(), metrics: metricValuesSchema }).strict();
-const dailyPointSchema = z.object({ date: z.string(), metrics: metricValuesSchema }).strict();
+const dailyPointSchema = z
+    .object({
+        date: z.string(),
+        status: z.enum(DAY_STATUSES),
+        reason: z.enum(DAY_ESTIMATE_REASONS).optional(),
+        metrics: metricValuesSchema,
+    })
+    .strict();
 const monthlyPointSchema = z.object({ month: z.string(), metrics: metricValuesSchema }).strict();
 const pointSchema = z.union([hourlyPointSchema, dailyPointSchema, monthlyPointSchema]);
 
@@ -114,3 +123,4 @@ export type PerformanceInput = z.infer<typeof performanceInputSchema>;
 export type PerformanceMetric = (typeof PERFORMANCE_METRICS)[number];
 export type PerformanceInterval = (typeof PERFORMANCE_INTERVALS)[number];
 export type PerformanceDimension = (typeof PERFORMANCE_DIMENSIONS)[number];
+export type DayEstimateReason = (typeof DAY_ESTIMATE_REASONS)[number];

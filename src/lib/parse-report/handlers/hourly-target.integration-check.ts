@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hourlyTargetReportConfig } from '@/config/reports/hourly-target';
-import { performanceHourly, reportDatasetMetadata, target } from '@/db/schema';
+import { finalHourlyReport, performanceHourly, reportDatasetMetadata, target } from '@/db/schema';
 import { buildPerformanceHourly, buildReportDatasetMetadata, buildTarget } from '@/operations/testing/fixtures';
 import { handleHourlyTarget } from './hourly-target';
 
@@ -21,7 +21,8 @@ const REPORT_UID = '00000000-0000-4000-8000-0000000000e1';
 // Dec 14, 2026 in America/Los_Angeles, the date the interim report emptied.
 const PERIOD_START = new Date('2026-12-14T08:00:00.000Z');
 const INTERIM_CREATED_AT = new Date('2026-12-16T05:00:27.421Z');
-const FINAL_CREATED_AT = new Date('2026-12-17T08:22:08.218Z');
+const DAY_3_CREATED_AT = new Date('2026-12-17T08:22:08.218Z');
+const FINAL_CREATED_AT = new Date('2026-12-21T08:22:08.218Z');
 
 // Dec 14 17:00, 18:00 and 19:00 PT, with the production Stream totals for those hours.
 const STREAM_HOURS = [
@@ -36,6 +37,7 @@ describe('handleHourlyTarget interim hours', () => {
         vi.setSystemTime(INTERIM_CREATED_AT);
         const db = getDb();
         await db.delete(performanceHourly);
+        await db.delete(finalHourlyReport);
         await db.delete(reportDatasetMetadata);
         await db.delete(target);
         await db
@@ -75,7 +77,22 @@ describe('handleHourlyTarget interim hours', () => {
         ]);
     });
 
-    it('mirrors the day-3 report exactly, including a drop Amazon still reports', async () => {
+    it('still holds hours the day-3 report would lower, and records no final report', async () => {
+        vi.setSystemTime(DAY_3_CREATED_AT);
+        stubReport([
+            reportRow({ hour: 17, impressions: 21_300, clicks: 128, spend: 44.19 }),
+            reportRow({ hour: 18, impressions: 24_593, clicks: 160, spend: 53.83 }),
+            reportRow({ hour: 19, impressions: 22_700, clicks: 0, spend: 0 }),
+        ]);
+
+        const result = await handleHourlyTarget(input(DAY_3_CREATED_AT));
+
+        expect(result.heldHours).toEqual([{ bucketStart: '2026-12-15T03:00:00.000Z', report: { clicks: 0, spend: 0 }, stored: { clicks: 145, spend: 50.46 } }]);
+        expect(await hours()).toContainEqual([19, 22_835, 145, '50.46']);
+        expect(await finalReports()).toEqual([]);
+    });
+
+    it('mirrors the day-7 report exactly, including a drop Amazon still reports, and records it as final', async () => {
         vi.setSystemTime(FINAL_CREATED_AT);
         stubReport([
             reportRow({ hour: 17, impressions: 21_300, clicks: 127, spend: 43.81 }),
@@ -91,6 +108,17 @@ describe('handleHourlyTarget interim hours', () => {
             [18, 24_593, 160, '53.83'],
             [19, 22_700, 0, '0.00'],
         ]);
+        expect(await finalReports()).toEqual([{ bucketDate: '2026-12-14', reportCreatedAt: FINAL_CREATED_AT }]);
+    });
+
+    it('does not record a final report that had rows it could not parse', async () => {
+        vi.setSystemTime(FINAL_CREATED_AT);
+        stubReport([reportRow({ hour: 17, impressions: 21_300, clicks: 127, spend: 43.81 }), { ...reportRow({ hour: 18, impressions: 1, clicks: 0, spend: 0 }), 'target.value': 'unknown target' }]);
+
+        const result = await handleHourlyTarget(input(FINAL_CREATED_AT));
+
+        expect(result.errorCount).toBe(1);
+        expect(await finalReports()).toEqual([]);
     });
 
     it('lets a later interim report fill the hour once Amazon has the clicks', async () => {
@@ -180,3 +208,6 @@ const hours = async () =>
             .where(and(eq(performanceHourly.accountId, ACCOUNT_ID), eq(performanceHourly.bucketDate, '2026-12-14')))
             .orderBy(asc(performanceHourly.bucketStart))
     ).map(row => [row.bucketHour, row.impressions, row.clicks, row.spend]);
+
+const finalReports = async () =>
+    getDb().select({ bucketDate: finalHourlyReport.bucketDate, reportCreatedAt: finalHourlyReport.reportCreatedAt }).from(finalHourlyReport).where(eq(finalHourlyReport.accountId, ACCOUNT_ID));

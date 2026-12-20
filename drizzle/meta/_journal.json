@@ -470,6 +470,13 @@
       "when": 1796436102781,
       "tag": "0066_search_term_daily",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797759257453,
+      "tag": "0067_final_hourly_report",
+      "breakpoints": true
     }
   ]
 }

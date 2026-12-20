@@ -219,6 +219,23 @@ export const reportDatasetMetadata = pgTable(
 );
 
 /**
+ * One row per account-local date whose final hourly-grain report (created at or after T+7, see
+ * `isFinalHourlyReport`) loaded with no parse errors. Hourly report metadata is kept only 14 dates,
+ * so this durable record is what lets Performance call older days settled. Settlement also needs the
+ * day's daily total to match its hourly sum, which is checked when the day is read.
+ */
+export const finalHourlyReport = pgTable(
+    'final_hourly_report',
+    {
+        accountId: text('account_id').notNull(),
+        bucketDate: date('bucket_date').notNull(), // account-local date
+        reportCreatedAt: timestamp('report_created_at', { withTimezone: true, mode: 'date' }).notNull(),
+        loadedAt: timestamp('loaded_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    },
+    table => [primaryKey({ columns: [table.accountId, table.bucketDate] })]
+);
+
+/**
  * =====================================================================================
  * Performance Tables
  * =====================================================================================

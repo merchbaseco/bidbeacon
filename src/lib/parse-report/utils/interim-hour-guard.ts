@@ -1,11 +1,12 @@
 import { zonedAddDays } from '@/utils/date';
 
 /**
- * Amazon finishes click validation by T+3 (the same boundary as the T+3 daily milestone in
- * `eligibility.ts`). An hourly-grain report created before then is interim: Amazon has been seen
- * to return hours with impressions but almost no clicks or spend that a later report restores.
+ * Amazon's hourly pipeline is final from the T+7 hourly report. An hourly-grain report created
+ * before then is interim: Amazon has been seen to return hours with impressions but almost no
+ * clicks or spend that a later report restores (Dec 14, 2026 at T+1, restored at T+3; Dec 13,
+ * 2026 still short 21:00-24:00 PT at T+3, restored at T+7).
  */
-const FINAL_REPORT_AGE_DAYS = 3;
+const FINAL_REPORT_AGE_DAYS = 7;
 
 type HourTotals = { clicks: number; spendCents: number };
 
@@ -16,7 +17,7 @@ export type HeldHour = {
 };
 
 /**
- * A report created on or after T+3 local days is final, and its hours are mirrored exactly.
+ * A report created on or after T+7 local days is final, and its hours are mirrored exactly.
  * A report without a known creation time is treated as interim.
  */
 export const isFinalHourlyReport = (periodStart: Date, reportCreatedAt: Date | null, timezone: string): boolean =>

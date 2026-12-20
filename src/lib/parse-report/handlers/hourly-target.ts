@@ -1,11 +1,12 @@
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
+import { formatInTimeZone } from 'date-fns-tz';
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { hourlyReportRowSchema } from '@/config/reports/hourly-target';
 import { db } from '@/db/index';
 import { withDatabaseRetry } from '@/db/retry';
-import { performanceHourly, reportDatasetMetadata } from '@/db/schema';
+import { finalHourlyReport, performanceHourly, reportDatasetMetadata } from '@/db/schema';
 import { getHourlyStreamOwnershipStart } from '@/utils/date';
 import { emitEvent } from '@/utils/events';
 import { getTimezoneForCountry } from '@/utils/timezones';
@@ -78,7 +79,8 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
     }
 
     // An interim report may not lower an hour below what is stored; a final one is mirrored exactly.
-    const heldHours = isFinalHourlyReport(input.periodStart, input.reportCreatedAt, timezone) ? [] : findHeldHours(valuesToInsert, await loadStoredHours(input, valuesToInsert));
+    const isFinal = isFinalHourlyReport(input.periodStart, input.reportCreatedAt, timezone);
+    const heldHours = isFinal ? [] : findHeldHours(valuesToInsert, await loadStoredHours(input, valuesToInsert));
     let heldRowCount = 0;
     if (heldHours.length > 0) {
         const heldBuckets = new Set(heldHours.map(hour => hour.bucketStart));
@@ -148,6 +150,11 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
         await updateProgress(input.reportUid, rows.length, keptRows, errors.length);
     }
 
+    // A final report mirrored with no parse errors is the hourly half of a settled day.
+    if (isFinal && input.reportCreatedAt && errors.length === 0) {
+        await recordFinalHourlyReport(input.accountId, formatInTimeZone(input.periodStart, timezone, 'yyyy-MM-dd'), input.reportCreatedAt);
+    }
+
     return {
         successCount: valuesToInsert.length + keptRows,
         changedCount,
@@ -182,6 +189,18 @@ const loadStoredHours = async (input: ParseReportInput, values: (typeof performa
             )
     );
 };
+
+const recordFinalHourlyReport = (accountId: string, bucketDate: string, reportCreatedAt: Date) =>
+    withDatabaseRetry(() =>
+        db
+            .insert(finalHourlyReport)
+            .values({ accountId, bucketDate, reportCreatedAt })
+            .onConflictDoUpdate({
+                target: [finalHourlyReport.accountId, finalHourlyReport.bucketDate],
+                set: { reportCreatedAt: sql`excluded.report_created_at`, loadedAt: sql`now()` },
+                setWhere: sql`${finalHourlyReport.reportCreatedAt} <= excluded.report_created_at`,
+            })
+    );
 
 async function updateProgress(reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ totalRecords, successRecords, errorRecords }).where(eq(reportDatasetMetadata.uid, reportUid)).returning();

@@ -6,8 +6,10 @@
 // `vitest.integration.config.ts`. `bun run check` runs both lanes; the Quality
 // workflow runs `check:fast`, the fast lane only. Add new database-backed
 // suites with the same suffix — the lane is structural, with no list to keep.
+
+import { and, eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ad, advertiserAccount, campaign, performanceDaily, performanceHourly, reportDatasetMetadata } from '@/db/schema';
+import { ad, advertiserAccount, campaign, finalHourlyReport, performanceDaily, performanceHourly, reportDatasetMetadata } from '@/db/schema';
 import { createFakeAmazonAdsGateway } from './amazon-ads-gateway';
 import { createOperationContext } from './operation-context';
 import { performance } from './performance';
@@ -62,9 +64,9 @@ describe('Performance operation', () => {
             },
             totals: { impressions: 150, spend: 15, sales: 60, roas: 4 },
             points: [
-                { date: '2026-08-05', metrics: { impressions: 100, spend: 12.5, sales: 50, roas: 4 } },
-                { date: '2026-08-06', metrics: { impressions: 0, spend: 0, sales: 0, roas: null } },
-                { date: '2026-08-07', metrics: { impressions: 50, spend: 2.5, sales: 10, roas: 4 } },
+                { date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 100, spend: 12.5, sales: 50, roas: 4 } },
+                { date: '2026-08-06', status: 'SETTLED', metrics: { impressions: 0, spend: 0, sales: 0, roas: null } },
+                { date: '2026-08-07', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 50, spend: 2.5, sales: 10, roas: 4 } },
             ],
             activity: { impressionDays: 2, firstImpressionDate: '2026-08-05', lastImpressionDate: '2026-08-07' },
         });
@@ -98,8 +100,8 @@ describe('Performance operation', () => {
                 entityId: 'B0MISSING01',
                 totals: { orders: 0, cvr: null },
                 points: [
-                    { date: '2026-08-05', metrics: { orders: 0, cvr: null } },
-                    { date: '2026-08-06', metrics: { orders: 0, cvr: null } },
+                    { date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { orders: 0, cvr: null } },
+                    { date: '2026-08-06', status: 'SETTLED', metrics: { orders: 0, cvr: null } },
                 ],
                 activity: { impressionDays: 0, firstImpressionDate: null, lastImpressionDate: null },
             },
@@ -107,8 +109,8 @@ describe('Performance operation', () => {
                 entityId: 'B0PRODUCT01',
                 totals: { orders: 2, cvr: 20 },
                 points: [
-                    { date: '2026-08-05', metrics: { orders: 2, cvr: 20 } },
-                    { date: '2026-08-06', metrics: { orders: 0, cvr: null } },
+                    { date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { orders: 2, cvr: 20 } },
+                    { date: '2026-08-06', status: 'SETTLED', metrics: { orders: 0, cvr: null } },
                 ],
                 activity: { impressionDays: 1, firstImpressionDate: '2026-08-05', lastImpressionDate: '2026-08-05' },
             },
@@ -150,8 +152,8 @@ describe('Performance operation', () => {
         expect(adResult.series[0]).toMatchObject({
             totals: { impressions: 20, clicks: 2, spend: 4, orders: 0, sales: 0, cvr: 0, roas: 0 },
             points: [
-                { date: '2026-08-05', metrics: { impressions: 20, clicks: 2, spend: 4, orders: 0, sales: 0, cvr: 0, roas: 0 } },
-                { date: '2026-08-06', metrics: { impressions: 0, clicks: 0, spend: 0, orders: 0, sales: 0, cvr: null, roas: null } },
+                { date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 20, clicks: 2, spend: 4, orders: 0, sales: 0, cvr: 0, roas: 0 } },
+                { date: '2026-08-06', status: 'SETTLED', metrics: { impressions: 0, clicks: 0, spend: 0, orders: 0, sales: 0, cvr: null, roas: null } },
             ],
         });
         expect(adResult.series[1]?.totals).toEqual({ impressions: 0, clicks: 0, spend: 0, orders: 0, sales: 0, cvr: null, roas: null });
@@ -172,15 +174,120 @@ describe('Performance operation', () => {
             {
                 entityId: 'target-2',
                 totals: { impressions: 50, spend: 2.5, orders: 1, cvr: 20 },
-                points: [{ date: '2026-08-05', metrics: { impressions: 50, spend: 2.5, orders: 1, cvr: 20 } }],
+                points: [{ date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 50, spend: 2.5, orders: 1, cvr: 20 } }],
                 activity: { impressionDays: 1, firstImpressionDate: '2026-08-05', lastImpressionDate: '2026-08-05' },
             },
             {
                 entityId: 'target-1',
                 totals: { impressions: 100, spend: 12.5, orders: 2, cvr: 20 },
-                points: [{ date: '2026-08-05', metrics: { impressions: 100, spend: 12.5, orders: 2, cvr: 20 } }],
+                points: [{ date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 100, spend: 12.5, orders: 2, cvr: 20 } }],
                 activity: { impressionDays: 1, firstImpressionDate: '2026-08-05', lastImpressionDate: '2026-08-05' },
             },
+        ]);
+    });
+
+    it('keeps a day an estimate until its final daily report matches the final hourly report, then settles it', async () => {
+        database = await createTestDatabase();
+        await seedAccount(database);
+        // Dec 13, 2026 (PT): the day-7 hourly report loaded and summed to $831.06 and 2,335 clicks,
+        // while the day-3 daily report still showed $761.85 and 2,133 clicks.
+        await database.db
+            .insert(performanceHourly)
+            .values([
+                buildPerformanceHourly({ bucketStart: new Date('2026-12-13T20:00:00.000Z'), bucketDate: '2026-12-13', bucketHour: 12, entityId: 'target-1', clicks: 1500, spend: '531.06' }),
+                buildPerformanceHourly({ bucketStart: new Date('2026-12-14T06:00:00.000Z'), bucketDate: '2026-12-13', bucketHour: 22, entityId: 'target-2', clicks: 835, spend: '300.00' }),
+            ]);
+        await database.db
+            .insert(performanceDaily)
+            .values([
+                buildPerformanceDaily({ bucketStart: new Date('2026-12-12T08:00:00.000Z'), bucketDate: '2026-12-12', entityType: 'target', entityId: 'target-1', clicks: 100, spend: '50.00' }),
+                buildPerformanceDaily({ bucketStart: new Date('2026-12-13T08:00:00.000Z'), bucketDate: '2026-12-13', entityType: 'target', entityId: 'target-1', clicks: 1500, spend: '531.06' }),
+                buildPerformanceDaily({ bucketStart: new Date('2026-12-13T08:00:00.000Z'), bucketDate: '2026-12-13', entityType: 'target', entityId: 'target-2', clicks: 633, spend: '230.79' }),
+            ]);
+        await database.db.insert(finalHourlyReport).values({ accountId: 'ads-account-1', bucketDate: '2026-12-13', reportCreatedAt: new Date('2026-12-20T08:34:00.000Z') });
+        const accountInput = {
+            accountId: ACCOUNT_ID,
+            dimension: 'account',
+            interval: 'day',
+            dateRange: { startDate: '2026-12-12', endDate: '2026-12-13' },
+            comparisonDateRange: { startDate: '2026-12-13', endDate: '2026-12-13' },
+            metrics: ['clicks', 'spend'],
+        } as const;
+
+        const beforeDaily = await performance(createContext(database), accountInput);
+
+        if (!('points' in beforeDaily)) {
+            throw new Error('Expected Account Performance result.');
+        }
+        expect(beforeDaily.points).toEqual([
+            { date: '2026-12-12', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { clicks: 100, spend: 50 } },
+            { date: '2026-12-13', status: 'ESTIMATE', reason: 'DAILY_HOURLY_MISMATCH', metrics: { clicks: 2335, spend: 831.06 } },
+        ]);
+        expect(beforeDaily.totals.clicks).toBe(2435);
+        expect(beforeDaily.totals.spend).toBeCloseTo(881.06, 2);
+        expect(beforeDaily.comparison?.points).toEqual([{ date: '2026-12-13', status: 'ESTIMATE', reason: 'DAILY_HOURLY_MISMATCH', metrics: { clicks: 2335, spend: 831.06 } }]);
+
+        const targetBeforeDaily = await performance(createContext(database), {
+            accountId: ACCOUNT_ID,
+            dimension: 'target',
+            entityIds: ['target-2'],
+            interval: 'day',
+            dateRange: { startDate: '2026-12-13', endDate: '2026-12-13' },
+            metrics: ['clicks', 'spend'],
+        });
+        if (!('series' in targetBeforeDaily)) {
+            throw new Error('Expected Target Performance result.');
+        }
+        expect(targetBeforeDaily.series[0]?.points).toEqual([{ date: '2026-12-13', status: 'ESTIMATE', reason: 'DAILY_HOURLY_MISMATCH', metrics: { clicks: 835, spend: 300 } }]);
+
+        // A later daily report for Dec 13 lands and agrees with the hourly report.
+        await database.db
+            .update(performanceDaily)
+            .set({ clicks: 835, spend: '300.00' })
+            .where(and(eq(performanceDaily.bucketDate, '2026-12-13'), eq(performanceDaily.entityId, 'target-2')));
+
+        const afterDaily = await performance(createContext(database), accountInput);
+
+        if (!('points' in afterDaily)) {
+            throw new Error('Expected Account Performance result.');
+        }
+        expect(afterDaily.points).toEqual([
+            { date: '2026-12-12', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { clicks: 100, spend: 50 } },
+            { date: '2026-12-13', status: 'SETTLED', metrics: { clicks: 2335, spend: 831.06 } },
+        ]);
+        expect(afterDaily.comparison?.points).toEqual([{ date: '2026-12-13', status: 'SETTLED', metrics: { clicks: 2335, spend: 831.06 } }]);
+    });
+
+    it('settles days before the final-report horizon on the daily-vs-hourly match alone', async () => {
+        database = await createTestDatabase();
+        await seedAccount(database);
+        await database.db
+            .insert(performanceHourly)
+            .values([
+                buildPerformanceHourly({ bucketStart: new Date('2026-11-20T20:00:00.000Z'), bucketDate: '2026-11-20', bucketHour: 12, clicks: 1800, spend: '640.12' }),
+                buildPerformanceHourly({ bucketStart: new Date('2026-11-21T20:00:00.000Z'), bucketDate: '2026-11-21', bucketHour: 12, clicks: 1702, spend: '581.40' }),
+            ]);
+        await database.db
+            .insert(performanceDaily)
+            .values([
+                buildPerformanceDaily({ bucketStart: new Date('2026-11-20T08:00:00.000Z'), bucketDate: '2026-11-20', entityType: 'target', entityId: 'target-1', clicks: 1800, spend: '640.12' }),
+                buildPerformanceDaily({ bucketStart: new Date('2026-11-21T08:00:00.000Z'), bucketDate: '2026-11-21', entityType: 'target', entityId: 'target-1', clicks: 1750, spend: '600.00' }),
+            ]);
+
+        const result = await performance(createContext(database), {
+            accountId: ACCOUNT_ID,
+            dimension: 'account',
+            interval: 'day',
+            dateRange: { startDate: '2026-11-20', endDate: '2026-11-21' },
+            metrics: ['clicks', 'spend'],
+        });
+
+        if (!('points' in result)) {
+            throw new Error('Expected Account Performance result.');
+        }
+        expect(result.points).toEqual([
+            { date: '2026-11-20', status: 'SETTLED', metrics: { clicks: 1800, spend: 640.12 } },
+            { date: '2026-11-21', status: 'ESTIMATE', reason: 'DAILY_HOURLY_MISMATCH', metrics: { clicks: 1702, spend: 581.4 } },
         ]);
     });
 
@@ -412,8 +519,8 @@ describe('Performance operation', () => {
                 entityId: 'campaign-missing',
                 totals: { impressions: 0, clicks: 0, spend: 0 },
                 points: [
-                    { date: '2026-08-05', metrics: { impressions: 0, clicks: 0, spend: 0 } },
-                    { date: '2026-08-06', metrics: { impressions: 0, clicks: 0, spend: 0 } },
+                    { date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 0, clicks: 0, spend: 0 } },
+                    { date: '2026-08-06', status: 'SETTLED', metrics: { impressions: 0, clicks: 0, spend: 0 } },
                 ],
                 activity: { impressionDays: 0, firstImpressionDate: null, lastImpressionDate: null },
             },
@@ -421,8 +528,8 @@ describe('Performance operation', () => {
                 entityId: 'campaign-1',
                 totals: { impressions: 50, clicks: 5, spend: 1.5 },
                 points: [
-                    { date: '2026-08-05', metrics: { impressions: 50, clicks: 5, spend: 1.5 } },
-                    { date: '2026-08-06', metrics: { impressions: 0, clicks: 0, spend: 0 } },
+                    { date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 50, clicks: 5, spend: 1.5 } },
+                    { date: '2026-08-06', status: 'SETTLED', metrics: { impressions: 0, clicks: 0, spend: 0 } },
                 ],
                 activity: { impressionDays: 1, firstImpressionDate: '2026-08-05', lastImpressionDate: '2026-08-05' },
             },
@@ -460,11 +567,11 @@ describe('Performance operation', () => {
         if (!('comparison' in result && result.comparison)) {
             throw new Error('Expected a comparison window.');
         }
-        expect(result.points).toEqual([{ date: '2026-08-05', metrics: { impressions: 8 } }]);
+        expect(result.points).toEqual([{ date: '2026-08-05', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 8 } }]);
         expect(result.activity).toEqual({ impressionDays: 1, firstImpressionDate: '2026-08-05', lastImpressionDate: '2026-08-05' });
         expect(result.comparison.points).toEqual([
-            { date: '2025-08-05', metrics: { impressions: 0 } },
-            { date: '2025-08-06', metrics: { impressions: 0 } },
+            { date: '2025-08-05', status: 'SETTLED', metrics: { impressions: 0 } },
+            { date: '2025-08-06', status: 'SETTLED', metrics: { impressions: 0 } },
         ]);
         expect(result.comparison.activity).toEqual({ impressionDays: 0, firstImpressionDate: null, lastImpressionDate: null });
         expect(result.comparison.totals).toEqual({ impressions: 0 });
@@ -543,8 +650,8 @@ describe('Performance operation', () => {
         }
         expect(result.points.map(point => ('date' in point ? point.date : ''))).toEqual(['2024-02-28', '2024-02-29', '2024-03-01']);
         expect(result.comparison.points.map(point => ('date' in point ? point.date : ''))).toEqual(['2023-02-28', '2023-03-01']);
-        expect(result.points[1]).toEqual({ date: '2024-02-29', metrics: { impressions: 4 } });
-        expect(result.comparison.points[0]).toEqual({ date: '2023-02-28', metrics: { impressions: 2 } });
+        expect(result.points[1]).toEqual({ date: '2024-02-29', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 4 } });
+        expect(result.comparison.points[0]).toEqual({ date: '2023-02-28', status: 'ESTIMATE', reason: 'FINAL_HOURLY_REPORT_NOT_LOADED', metrics: { impressions: 2 } });
         expect(result.activity).toEqual({ impressionDays: 1, firstImpressionDate: '2024-02-29', lastImpressionDate: '2024-02-29' });
         expect(result.comparison.activity).toEqual({ impressionDays: 1, firstImpressionDate: '2023-02-28', lastImpressionDate: '2023-02-28' });
     });

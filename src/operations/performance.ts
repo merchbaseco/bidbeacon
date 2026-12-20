@@ -1,9 +1,10 @@
 import { addDays, addHours } from 'date-fns';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
-import { and, asc, eq, gte, inArray, isNotNull, lt, lte, type SQLWrapper, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lt, lte, type SQL, type SQLWrapper, sql } from 'drizzle-orm';
 import { ad, campaign, performanceDaily, performanceHourly } from '@/db/schema';
 import { getAdvertiserAccountMetadata } from '@/utils/advertiser-account-metadata';
 import { resolveAdvertiserAccount } from './advertiser-accounts';
+import { type DaySettlement, queryDaySettlement } from './day-settlement';
 import type { OperationContext } from './operation-context';
 import { OperationError } from './operation-errors';
 import { type PerformanceInput, type PerformanceInterval, type PerformanceMetric, performanceInputSchema, performanceOutputSchema } from './performance-schemas';
@@ -40,6 +41,7 @@ type SeriesWindow = {
     activity: { impressionDays: number; firstImpressionDate: string | null; lastImpressionDate: string | null };
 };
 type EntityColumn = 'ad' | 'target' | 'campaign';
+type PerformanceWindow = { rows: MetricRow[]; settlement?: Map<string, DaySettlement> };
 
 export const performance = async (context: OperationContext, input: unknown, options: PerformanceExecutionOptions = {}) => {
     const parsed = performanceInputSchema.safeParse(input);
@@ -65,10 +67,10 @@ export const performance = async (context: OperationContext, input: unknown, opt
         const aggregation = parsed.data.interval === 'hour' ? 'hourly' : 'daily';
         const comparisonInput = comparisonRange ? { ...parsed.data, dateRange: comparisonRange } : undefined;
         const read = <T>(run: (db: OperationContext['db']) => Promise<T>) => withStatementTimeout(context.db, timeoutMs, run);
-        const [rows, coverage, comparisonRows, comparisonCoverage] = await Promise.all([
-            read(db => queryPerformanceRows({ ...context, db }, account, parsed.data, metadata.timezone)),
+        const [window, coverage, comparisonWindow, comparisonCoverage] = await Promise.all([
+            read(db => queryPerformanceWindow({ ...context, db }, account, parsed.data, metadata.timezone)),
             read(db => queryPerformanceCoverage({ ...context, db }, account, parsed.data.dateRange, metadata.timezone, aggregation)),
-            comparisonInput ? read(db => queryPerformanceRows({ ...context, db }, account, comparisonInput, metadata.timezone)) : undefined,
+            comparisonInput ? read(db => queryPerformanceWindow({ ...context, db }, account, comparisonInput, metadata.timezone)) : undefined,
             comparisonInput ? read(db => queryPerformanceCoverage({ ...context, db }, account, comparisonInput.dateRange, metadata.timezone, aggregation)) : undefined,
         ]).catch(error => {
             if (isStatementTimeout(error)) {
@@ -79,7 +81,7 @@ export const performance = async (context: OperationContext, input: unknown, opt
             }
             throw error;
         });
-        const result = buildResult(parsed.data, rows, buckets, coverage, comparisonRows, comparisonBuckets, comparisonCoverage, metadata.timezone, {
+        const result = buildResult(parsed.data, window, buckets, coverage, comparisonWindow, comparisonBuckets, comparisonCoverage, metadata.timezone, {
             id: account.id,
             timezone: metadata.timezone,
             currency: metadata.currency,
@@ -149,52 +151,31 @@ const assertRangeWithinIntervalCap = (input: PerformanceInput, dateRange: DateRa
     }
 };
 
+/**
+ * One window's rows plus, for daily points, each day's settlement. A day whose final hourly report
+ * disagrees with its daily total reports the hourly-derived figure (see `queryDaySettlement`).
+ */
+const queryPerformanceWindow = async (context: OperationContext, account: { adsAccountId: string; countryCode: string }, input: PerformanceInput, timezone: string): Promise<PerformanceWindow> => {
+    const rows = await queryPerformanceRows(context, account, input, timezone);
+    if (input.interval !== 'day') {
+        return { rows };
+    }
+    const settlement = await queryDaySettlement(context.db, account, input.dateRange, timezone);
+    const mismatchDates = [...settlement].filter(([, day]) => day.status === 'ESTIMATE' && day.reason === 'DAILY_HOURLY_MISMATCH').map(([date]) => date);
+    if (mismatchDates.length === 0) {
+        return { rows, settlement };
+    }
+    const mismatched = new Set(mismatchDates);
+    const hourlyRows = await queryHourlyRows(context, account, input, timezone, performanceHourly.bucketDate, [inArray(performanceHourly.bucketDate, mismatchDates)]);
+    return { rows: [...rows.filter(row => !mismatched.has(bucketKey(row.bucket))), ...hourlyRows], settlement };
+};
+
 const queryPerformanceRows = async (context: OperationContext, account: { adsAccountId: string; countryCode: string }, input: PerformanceInput, timezone: string): Promise<MetricRow[]> => {
     if (input.interval === 'month') {
         return queryMonthlyRows(context, account, input);
     }
     if (input.interval === 'hour') {
-        const start = fromZonedTime(`${input.dateRange.startDate}T00:00:00`, timezone);
-        const endExclusive = fromZonedTime(`${nextDate(input.dateRange.endDate)}T00:00:00`, timezone);
-        const conditions = [
-            eq(performanceHourly.accountId, account.adsAccountId),
-            eq(performanceHourly.entityType, 'target'),
-            gte(performanceHourly.bucketStart, start),
-            lt(performanceHourly.bucketStart, endExclusive),
-        ];
-        if (input.dimension === 'account') {
-            return context.db
-                .select({ bucket: performanceHourly.bucketStart, ...metricSelect(performanceHourly) })
-                .from(performanceHourly)
-                .where(and(...conditions))
-                .groupBy(performanceHourly.bucketStart)
-                .orderBy(asc(performanceHourly.bucketStart)) as Promise<MetricRow[]>;
-        }
-        if (input.dimension !== 'product') {
-            const entityColumn = performanceEntityColumn(input.dimension, performanceHourly);
-            return context.db
-                .select({ entityId: entityColumn, bucket: performanceHourly.bucketStart, ...metricSelect(performanceHourly) })
-                .from(performanceHourly)
-                .where(and(...conditions, inArray(entityColumn, getEntityIds(input))))
-                .groupBy(entityColumn, performanceHourly.bucketStart)
-                .orderBy(asc(entityColumn), asc(performanceHourly.bucketStart)) as Promise<MetricRow[]>;
-        }
-        return context.db
-            .select({ entityId: sql<string>`${ad.productAsin}`.as('entity_id'), bucket: performanceHourly.bucketStart, ...metricSelect(performanceHourly) })
-            .from(performanceHourly)
-            .innerJoin(ad, and(eq(ad.adId, performanceHourly.adId), eq(ad.campaignId, performanceHourly.campaignId), eq(ad.adProduct, 'SPONSORED_PRODUCTS')))
-            .innerJoin(
-                campaign,
-                and(
-                    eq(campaign.campaignId, performanceHourly.campaignId),
-                    eq(campaign.accountId, account.adsAccountId),
-                    eq(campaign.countryCode, account.countryCode),
-                    eq(campaign.adProduct, 'SPONSORED_PRODUCTS')
-                )
-            )
-            .where(and(...conditions, isNotNull(ad.productAsin), inArray(ad.productAsin, getEntityIds(input))))
-            .groupBy(ad.productAsin, performanceHourly.bucketStart)
-            .orderBy(asc(ad.productAsin), asc(performanceHourly.bucketStart)) as Promise<MetricRow[]>;
+        return queryHourlyRows(context, account, input, timezone, performanceHourly.bucketStart, []);
     }
 
     const bucket = performanceDaily.bucketDate;
@@ -229,6 +210,59 @@ const queryPerformanceRows = async (context: OperationContext, account: { adsAcc
             campaign,
             and(
                 eq(campaign.campaignId, performanceDaily.campaignId),
+                eq(campaign.accountId, account.adsAccountId),
+                eq(campaign.countryCode, account.countryCode),
+                eq(campaign.adProduct, 'SPONSORED_PRODUCTS')
+            )
+        )
+        .where(and(...conditions, isNotNull(ad.productAsin), inArray(ad.productAsin, getEntityIds(input))))
+        .groupBy(ad.productAsin, bucket)
+        .orderBy(asc(ad.productAsin), asc(bucket)) as Promise<MetricRow[]>;
+};
+
+/** Hourly-table rows for the window, grouped by `bucket`: the UTC hour, or the account-local date. */
+const queryHourlyRows = async (
+    context: OperationContext,
+    account: { adsAccountId: string; countryCode: string },
+    input: PerformanceInput,
+    timezone: string,
+    bucket: typeof performanceHourly.bucketStart | typeof performanceHourly.bucketDate,
+    extraConditions: SQL[]
+): Promise<MetricRow[]> => {
+    const start = fromZonedTime(`${input.dateRange.startDate}T00:00:00`, timezone);
+    const endExclusive = fromZonedTime(`${nextDate(input.dateRange.endDate)}T00:00:00`, timezone);
+    const conditions = [
+        eq(performanceHourly.accountId, account.adsAccountId),
+        eq(performanceHourly.entityType, 'target'),
+        gte(performanceHourly.bucketStart, start),
+        lt(performanceHourly.bucketStart, endExclusive),
+        ...extraConditions,
+    ];
+    if (input.dimension === 'account') {
+        return context.db
+            .select({ bucket, ...metricSelect(performanceHourly) })
+            .from(performanceHourly)
+            .where(and(...conditions))
+            .groupBy(bucket)
+            .orderBy(asc(bucket)) as Promise<MetricRow[]>;
+    }
+    if (input.dimension !== 'product') {
+        const entityColumn = performanceEntityColumn(input.dimension, performanceHourly);
+        return context.db
+            .select({ entityId: entityColumn, bucket, ...metricSelect(performanceHourly) })
+            .from(performanceHourly)
+            .where(and(...conditions, inArray(entityColumn, getEntityIds(input))))
+            .groupBy(entityColumn, bucket)
+            .orderBy(asc(entityColumn), asc(bucket)) as Promise<MetricRow[]>;
+    }
+    return context.db
+        .select({ entityId: sql<string>`${ad.productAsin}`.as('entity_id'), bucket, ...metricSelect(performanceHourly) })
+        .from(performanceHourly)
+        .innerJoin(ad, and(eq(ad.adId, performanceHourly.adId), eq(ad.campaignId, performanceHourly.campaignId), eq(ad.adProduct, 'SPONSORED_PRODUCTS')))
+        .innerJoin(
+            campaign,
+            and(
+                eq(campaign.campaignId, performanceHourly.campaignId),
                 eq(campaign.accountId, account.adsAccountId),
                 eq(campaign.countryCode, account.countryCode),
                 eq(campaign.adProduct, 'SPONSORED_PRODUCTS')
@@ -330,10 +364,10 @@ const monthMetricSelect = (days: { impressions: SQLWrapper; clicks: SQLWrapper; 
 
 const buildResult = (
     input: PerformanceInput,
-    rows: MetricRow[],
+    window: PerformanceWindow,
     buckets: Bucket[],
     coverage: Awaited<ReturnType<typeof queryPerformanceCoverage>>,
-    comparisonRows: MetricRow[] | undefined,
+    comparisonWindow: PerformanceWindow | undefined,
     comparisonBuckets: Bucket[],
     comparisonCoverage: Awaited<ReturnType<typeof queryPerformanceCoverage>> | undefined,
     timezone: string,
@@ -352,23 +386,25 @@ const buildResult = (
     if (input.dimension === 'account') {
         return {
             context,
-            ...buildSeriesValues(input, rows, buckets, timezone),
-            ...(comparisonInput && comparisonRows ? { comparison: buildSeriesValues(comparisonInput, comparisonRows, comparisonBuckets, timezone) } : {}),
+            ...buildSeriesValues(input, window.rows, buckets, timezone, window.settlement),
+            ...(comparisonInput && comparisonWindow ? { comparison: buildSeriesValues(comparisonInput, comparisonWindow.rows, comparisonBuckets, timezone, comparisonWindow.settlement) } : {}),
         };
     }
-    const rowsByEntity = groupRowsByEntity(rows);
-    const comparisonRowsByEntity = comparisonRows ? groupRowsByEntity(comparisonRows) : undefined;
+    const rowsByEntity = groupRowsByEntity(window.rows);
+    const comparisonRowsByEntity = comparisonWindow ? groupRowsByEntity(comparisonWindow.rows) : undefined;
     return {
         context,
         series: getEntityIds(input).map(entityId => ({
             entityId,
-            ...buildSeriesValues(input, rowsByEntity.get(entityId) ?? [], buckets, timezone),
-            ...(comparisonInput && comparisonRowsByEntity ? { comparison: buildSeriesValues(comparisonInput, comparisonRowsByEntity.get(entityId) ?? [], comparisonBuckets, timezone) } : {}),
+            ...buildSeriesValues(input, rowsByEntity.get(entityId) ?? [], buckets, timezone, window.settlement),
+            ...(comparisonInput && comparisonWindow && comparisonRowsByEntity
+                ? { comparison: buildSeriesValues(comparisonInput, comparisonRowsByEntity.get(entityId) ?? [], comparisonBuckets, timezone, comparisonWindow.settlement) }
+                : {}),
         })),
     };
 };
 
-const buildSeriesValues = (input: PerformanceInput, rows: MetricRow[], buckets: Bucket[], timezone: string): SeriesWindow => {
+const buildSeriesValues = (input: PerformanceInput, rows: MetricRow[], buckets: Bucket[], timezone: string, settlement?: Map<string, DaySettlement>): SeriesWindow => {
     const rowsByBucket = new Map(rows.map(row => [bucketKey(row.bucket), row]));
     const totals = rows.reduce<SearchMetricTotals>(
         (sum, row) => ({
@@ -382,7 +418,11 @@ const buildSeriesValues = (input: PerformanceInput, rows: MetricRow[], buckets: 
     );
     return {
         totals: selectMetrics(input.metrics, totals),
-        points: buckets.map(bucket => ({ ...bucket.point, metrics: selectMetrics(input.metrics, rowsByBucket.get(bucket.key) ?? emptySearchMetrics()) })),
+        points: buckets.map(bucket => ({
+            ...bucket.point,
+            ...settlement?.get(bucket.key),
+            metrics: selectMetrics(input.metrics, rowsByBucket.get(bucket.key) ?? emptySearchMetrics()),
+        })),
         activity: buildActivity(input, rows, buckets, rowsByBucket, timezone),
     };
 };

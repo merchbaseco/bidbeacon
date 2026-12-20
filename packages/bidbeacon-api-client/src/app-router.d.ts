@@ -155,7 +155,9 @@ export declare const publicAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 				start: string;
 			} | {
 				date: string;
+				status: "ESTIMATE" | "SETTLED";
 				metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+				reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 			} | {
 				month: string;
 				metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -215,7 +217,9 @@ export declare const publicAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 					start: string;
 				} | {
 					date: string;
+					status: "ESTIMATE" | "SETTLED";
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+					reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 				} | {
 					month: string;
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -278,7 +282,9 @@ export declare const publicAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 					start: string;
 				} | {
 					date: string;
+					status: "ESTIMATE" | "SETTLED";
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+					reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 				} | {
 					month: string;
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -296,7 +302,9 @@ export declare const publicAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 						start: string;
 					} | {
 						date: string;
+						status: "ESTIMATE" | "SETTLED";
 						metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+						reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 					} | {
 						month: string;
 						metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -817,7 +825,9 @@ export declare const cliAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 				start: string;
 			} | {
 				date: string;
+				status: "ESTIMATE" | "SETTLED";
 				metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+				reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 			} | {
 				month: string;
 				metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -877,7 +887,9 @@ export declare const cliAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 					start: string;
 				} | {
 					date: string;
+					status: "ESTIMATE" | "SETTLED";
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+					reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 				} | {
 					month: string;
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -940,7 +952,9 @@ export declare const cliAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 					start: string;
 				} | {
 					date: string;
+					status: "ESTIMATE" | "SETTLED";
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+					reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 				} | {
 					month: string;
 					metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
@@ -958,7 +972,9 @@ export declare const cliAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 						start: string;
 					} | {
 						date: string;
+						status: "ESTIMATE" | "SETTLED";
 						metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;
+						reason?: "FINAL_HOURLY_REPORT_NOT_LOADED" | "DAILY_HOURLY_MISMATCH" | undefined;
 					} | {
 						month: string;
 						metrics: Partial<Record<"impressions" | "clicks" | "spend" | "sales" | "orders" | "acos" | "cpc" | "ctr" | "roas" | "cvr", number | null>>;

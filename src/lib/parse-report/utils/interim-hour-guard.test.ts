@@ -13,21 +13,27 @@ describe('isFinalHourlyReport', () => {
         expect(isFinalHourlyReport(PERIOD_START, new Date('2026-12-17T07:59:59.999Z'), TIMEZONE)).toBe(false);
     });
 
-    it('treats a report created on or after T+3 local days as final', () => {
-        expect(isFinalHourlyReport(PERIOD_START, new Date('2026-12-17T08:00:00.000Z'), TIMEZONE)).toBe(true);
-        // The Dec 17 08:22Z day-3 report restored Dec 14 to $561.99.
-        expect(isFinalHourlyReport(PERIOD_START, new Date('2026-12-17T08:22:08.218Z'), TIMEZONE)).toBe(true);
+    it('treats the day-3 report as interim', () => {
+        // The Dec 17 08:22Z day-3 report restored Dec 14, but Dec 13's day-3 report was still short.
+        expect(isFinalHourlyReport(PERIOD_START, new Date('2026-12-17T08:22:08.218Z'), TIMEZONE)).toBe(false);
+        expect(isFinalHourlyReport(PERIOD_START, new Date('2026-12-21T07:59:59.999Z'), TIMEZONE)).toBe(false);
+    });
+
+    it('treats a report created on or after T+7 local days as final', () => {
+        expect(isFinalHourlyReport(PERIOD_START, new Date('2026-12-21T08:00:00.000Z'), TIMEZONE)).toBe(true);
+        // Dec 13's day-7 report, loaded Dec 20 08:34Z, filled in its 21:00-24:00 PT clicks.
+        expect(isFinalHourlyReport(new Date('2026-12-13T08:00:00.000Z'), new Date('2026-12-20T08:34:00.000Z'), TIMEZONE)).toBe(true);
     });
 
     it('treats a report with an unknown creation time as interim', () => {
         expect(isFinalHourlyReport(PERIOD_START, null, TIMEZONE)).toBe(false);
     });
 
-    it('measures T+3 on the local calendar across a DST change', () => {
-        // Nov 1, 2026 is the US fall-back day; T+3 local midnight is Nov 4 08:00Z, not 07:00Z.
+    it('measures T+7 on the local calendar across a DST change', () => {
+        // Nov 1, 2026 is the US fall-back day; T+7 local midnight is Nov 8 08:00Z, not 07:00Z.
         const fallBack = new Date('2026-11-01T07:00:00.000Z');
-        expect(isFinalHourlyReport(fallBack, new Date('2026-11-04T07:30:00.000Z'), TIMEZONE)).toBe(false);
-        expect(isFinalHourlyReport(fallBack, new Date('2026-11-04T08:00:00.000Z'), TIMEZONE)).toBe(true);
+        expect(isFinalHourlyReport(fallBack, new Date('2026-11-08T07:30:00.000Z'), TIMEZONE)).toBe(false);
+        expect(isFinalHourlyReport(fallBack, new Date('2026-11-08T08:00:00.000Z'), TIMEZONE)).toBe(true);
     });
 });
 

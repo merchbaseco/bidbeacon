@@ -37,6 +37,17 @@ When `comparisonDateRange` is set, the account result and each series include a 
 
 Daily points use `date`. Monthly points use `month`. Hourly points use ISO `start` and `end` instants so repeated account-local hours remain distinct across daylight-saving fall-back. Context identifies the Advertiser Account UUID, timezone, currency, dimension, interval, selected metrics, exact date range, and coverage.
 
+Every daily point, in the primary and comparison windows, carries `status`, decided per account and date:
+
+- `SETTLED`: Amazon's final hourly report (created at or after local T+7) loaded for that day with no parse errors, and the day's daily total matches the sum of its hourly points across the whole account (spend within $0.01, clicks exact). The figure should not change.
+- `ESTIMATE`, with `reason`:
+  - `FINAL_HOURLY_REPORT_NOT_LOADED`: no final hourly report is on record. This covers days still on Stream or interim reports, and older history from before the record existed. Age alone never settles a day.
+  - `DAILY_HOURLY_MISMATCH`: the final hourly report loaded but the daily total disagrees (Dec 13, 2026: the day-3 daily report showed $761.85 and 2,133 clicks against the final hourly $831.06 and 2,335). The point, and the totals, use the hourly-derived figure for that day, at the requested dimension. A later daily report that agrees settles the day.
+
+Dates before `FINAL_HOURLY_REPORT_HORIZON` (2026-12-13, in `src/operations/day-settlement.ts`) predate the final-report record; migration 0067 could only backfill the 14 dates of hourly report metadata then on hand. Those dates settle on the daily-vs-hourly match alone, with the same tolerance and the same `DAILY_HOURLY_MISMATCH` reason when they disagree. A pre-horizon date with daily rows but no hourly rows has nothing to check against and stays `ESTIMATE` (`FINAL_HOURLY_REPORT_NOT_LOADED`) with its daily figure. The horizon is a fixed date, so no day moves from settled back to estimate over time.
+
+The evidence is `final_hourly_report`, written when the hourly handler mirrors a final report; it outlives the 14-date hourly report metadata. Hourly and monthly points carry no status.
+
 A successful response is atomic and has no cursor or `complete` flag. Atomic delivery is part of the operation contract. `coverage.status` and `coverage.issues` separately report whether BidBeacon has complete archive evidence: daily and monthly results use daily Target-report metadata, while hourly results use hourly Target-report metadata.
 
 ## Safety limits
