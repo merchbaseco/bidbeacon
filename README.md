@@ -1,123 +1,42 @@
-# BidBeacon Server
+# BidBeacon
 
-Fastify-based API for BidBeacon's Amazon Ads integration.
+BidBeacon keeps a Sponsored Products advertiser's Amazon Ads data close to live, and lets people and agents read it and change campaigns. It combines Amazon Marketing Stream, Amazon's reports and its change history into one set of numbers, and offers them four ways:
 
-## Production
+- a **dashboard** at https://bidbeacon.merchbase.co
+- a **remote MCP server** at `https://bidbeacon.merchbase.co/mcp` ([docs/mcp.md](docs/mcp.md))
+- the **`bb` CLI** ([packages/bidbeacon-cli](packages/bidbeacon-cli/README.md))
+- a **typed HTTP client** ([packages/bidbeacon-api-client](packages/bidbeacon-api-client/README.md))
 
-- **URL:** https://bidbeacon.merchbase.co
-- **Health check:** `GET /api/health` returns 200 when the freshness checks passed and 503 when `status` is `degraded`. Container probes and deploy smoke use `GET /api/live` (`SELECT 1` only). Both responses include `revision`.
-- **Remote MCP:** `POST https://bidbeacon-api.merchbase.co/mcp` (Cloudflare person OAuth; see [`docs/mcp.md`](docs/mcp.md))
-
-## Local Development
-
-### Dev (no Docker)
+## Run it
 
 ```bash
 bun install --frozen-lockfile
 bun run dev
 ```
 
-There is no `.env` step. `.env.schema` is the environment contract and values
-resolve from 1Password through the desktop app — see
-[docs/infrastructure.md](docs/infrastructure.md). Do not create a `.env` in the
-checkout: varlock loads it above the schema and it will silently override
-resolved values.
+The dashboard opens on http://127.0.0.1:4173 with no sign-in. It needs a Postgres on this machine; `bun run db:seed:dev` fills one with invented data ([docs/development-data.md](docs/development-data.md)). Settings come from 1Password through `.env.schema`. Don't create a `.env`.
 
-Run just the server if you don't want the dashboard:
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | API server and dashboard, without background jobs |
+| `bun run worker` | The Marketing Stream worker. **It consumes real queue messages** |
+| `bun run bb -- <command>` | The CLI, from this checkout |
+| `bun run check:fast` | What CI runs |
+| `bun run check` | That, plus integration tests and the build |
 
-```bash
-bun run dev:server
-```
+## Amazon Ads skill
 
-`bun run dev` and `bun run dev:server` resolve
-`BIDBEACON_DISABLE_SERVER_JOB_RUNNER=true` from the schema's development arm, so
-local app-server sessions do not start PgBoss workers. With the runner left
-disabled, those job checks fail once the process is older than the limit unless
-this database already has a fresh succeeded row. Override for one run:
-
-```bash
-BIDBEACON_DISABLE_SERVER_JOB_RUNNER=false bun run dev:server
-```
-
-Run the worker in a second terminal if needed:
-
-```bash
-bun run worker
-```
-
-### Synthetic development data
-
-`bun run db:seed:dev` fills a **local** database with one fabricated advertiser
-account — campaigns, targets, a fortnight of performance ending today, reports,
-and an event stream — so the dashboard renders something real instead of empty
-states. It writes local rows only and never calls Amazon.
-
-Local development points at the shared database over Tailscale, so the seed
-refuses any database host that is not loopback, with no override flag. Cursor
-cloud agents seed their own PostgreSQL on every boot. See
-[docs/development-data.md](docs/development-data.md).
-
-### Docker (server container)
-
-```bash
-bun run deploy:dry-run   # proves every op() reference resolves
-```
-
-The stack is deployed by the `Deploy Stack` workflow after Quality succeeds on
-`main`. Compose alone has no values to interpolate now that the schema owns
-them.
-
-The API will be available at `http://localhost:8091/api/health`.
-
-Postgres is bound to `127.0.0.1` for local-only access.
-
-### Dashboard dev server
-
-- Run `bun run dev:dashboard` to start the TanStack Start UI.
-- Default port is `4173`; if it's taken, Vite will pick the next available port.
-- `/api` requests are proxied to `BIDBEACON_DASHBOARD_API_PROXY_TARGET`, declared in `.env.schema`.
-
-## Scripts
-
-- `bun run build` – bundle server and worker
-- `bun run skill:validate` – validate the optional Amazon Ads skill and its local references
-- `bun run dev` – run API server + dashboard in dev mode
-- `bun run dev:server` – run API server in dev mode with the server job runner disabled by default
-- `bun run start` – run compiled server
-- `bun run worker` – run worker in dev mode
-- `bun run dev:dashboard` – run dashboard dev server (proxies /api to production)
-- `bun run db:seed:dev` – fill a local database with synthetic development data; refuses any non-loopback host
-- `./test-api.sh` – smoke test the health endpoint
-
-## Optional Agent Skill
-
-Install the optional `bidbeacon-amazon-ads` Agent Skill with [skills.sh](https://skills.sh/):
+An optional agent skill with recipes for account reviews, launches and optimization:
 
 ```bash
 npx skills add merchbaseco/bidbeacon --skill bidbeacon-amazon-ads -g
 ```
 
-The skill complements the self-sufficient MCP with progressively disclosed recipes for account reviews, Campaign and ASIN investigation, optimization, launch, negative targeting, lifecycle changes, and partial-failure recovery. Its source remains at `skills/bidbeacon-amazon-ads`; the MCP does not require it for correct tool calls.
+## Where to go next
 
-## API Client
-
-The typed client lives in `packages/bidbeacon-api-client` and the CLI in `packages/bidbeacon-cli`. Both are private: nothing publishes them to npm any more. The CLI imports the client from source, and `bun run bb` runs it from this checkout. Rebuild the client and CLI with:
-
-```bash
-bun run api-client:build
-bun run cli:build
-```
-
-## Releases
-
-Release policy and step-by-step instructions live in `docs/release-process.md`.
-
-- One shared version (`vX.Y.Z`) is used across app, CLI, and the typed client.
-- Nothing is published to npm. Tag `vX.Y.Z` and create the GitHub Release by hand.
-
-## Docker Services
-
-- `postgres` – PostgreSQL 16 database
-- `server` – Node.js API server
-- `worker` – SQS consumer for Amazon Marketing Stream
-- `caddy` – Reverse proxy (port 8091)
+- [AGENTS.md](AGENTS.md): rules for working in this repo
+- [CONTEXT.md](CONTEXT.md): what the words mean
+- [docs/providers.md](docs/providers.md): what we learned about Amazon and other outside systems
+- [docs/decisions.md](docs/decisions.md): choices that look odd and why
+- [docs/infrastructure.md](docs/infrastructure.md): environment, deploys and health
+- [docs/testing.md](docs/testing.md) and [docs/release-process.md](docs/release-process.md)

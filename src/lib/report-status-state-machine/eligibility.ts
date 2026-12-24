@@ -4,7 +4,7 @@ import { AGGREGATION_TYPES, type AggregationType, ENTITY_TYPES, type EntityType 
 import { zonedAddDays, zonedAddHours } from '@/utils/date';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
-// Daily milestones follow Amazon's revision windows (docs/report-state-machine.md):
+// Daily milestones follow Amazon's revision windows (docs/providers.md):
 // T+1 first numbers, T+3 click validation done, T+15 the 14-day attribution window has
 // closed, T+43 the last 28-day conversion restatement has landed. Shared by every daily source.
 const DAILY_REFRESH_DAYS = [1, 3, 15, 43] as const;

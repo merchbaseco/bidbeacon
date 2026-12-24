@@ -4,8 +4,7 @@ name = "bidbeacon"
 
 [setup]
 script = '''
-cp ~/Programming/bidbeacon/.env .
-bun install
+bash -c '. scripts/install-tokens && bun install --frozen-lockfile'
 '''
 
 [[actions]]

@@ -15,7 +15,7 @@ export type SearchTermSearchPage = {
 
 /**
  * Search-term rows: one customer search term under one ad and one target in one marketplace,
- * with metrics summed over the requested date range (ADR 0015). Aggregation, filtering,
+ * with metrics summed over the requested date range. Aggregation, filtering,
  * ordering, keyset continuation, the page limit, and the filtered-result summary all run in
  * Postgres, so a page never pulls the whole range into the process. Ancestor names and target
  * settings come from the current entity tables; a row whose entities are no longer synced

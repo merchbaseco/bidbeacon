@@ -234,7 +234,7 @@ export const reportDatasetMetadata = pgTable(
  * reports can have different backfill windows and may not perfectly reconcile.
  * Exception: performance_daily Target rows for today and the two most recent closed
  * dates are re-derived from performance_hourly when it is fresher than the daily
- * report (see docs/performance-data.md, Source Precedence).
+ * report (see docs/decisions.md).
  *
  * Time columns:
  *   - bucketStart (TIMESTAMPTZ, UTC)
@@ -340,7 +340,7 @@ export const performanceDaily = pgTable(
 
 /**
  * Daily Sponsored Products search terms, one row per ad, target and customer search term
- * for one account-local date (ADR 0015). Separate from performance_daily, which keeps its
+ * for one account-local date. Separate from performance_daily, which keeps its
  * target-only meaning. Amazon names only terms that received clicks; unnamed impressions
  * arrive as the `(Other)` term, and the rare clicked row with no term is stored as `(Unknown)`.
  * Kept 13 months (cleanup-ams-metrics); report metadata uses entity_type 'search_term'.
