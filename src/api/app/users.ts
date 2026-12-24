@@ -1,7 +1,7 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db/index';
-import { advertiserAccount, userAccountAccess, userPreferences } from '@/db/schema';
+import { userPreferences } from '@/db/schema';
 import { privateProcedure, router } from '../trpc';
 
 export const usersRouter = router({
@@ -10,42 +10,6 @@ export const usersRouter = router({
             merchbaseUserId: ctx.user.merchbaseUserId,
             accessibleAccountIds: ctx.accessibleAccountIds,
         };
-    }),
-
-    linkAccount: privateProcedure.input(z.object({ adsAccountId: z.string() })).mutation(async ({ ctx, input }) => {
-        // Verify the account exists
-        const accounts = await db.query.advertiserAccount.findMany({
-            where: eq(advertiserAccount.adsAccountId, input.adsAccountId),
-        });
-
-        if (accounts.length === 0) {
-            throw new Error('Account not found');
-        }
-
-        await db
-            .insert(userAccountAccess)
-            .values(accounts.map(account => ({ advertiserAccountId: account.id, merchbaseUserId: ctx.user.merchbaseUserId, adsAccountId: account.adsAccountId })))
-            .onConflictDoNothing();
-
-        return true;
-    }),
-
-    unlinkAccount: privateProcedure.input(z.object({ adsAccountId: z.string() })).mutation(async ({ ctx, input }) => {
-        const accounts = await db.select({ id: advertiserAccount.id }).from(advertiserAccount).where(eq(advertiserAccount.adsAccountId, input.adsAccountId));
-
-        if (accounts.length > 0) {
-            await db.delete(userAccountAccess).where(
-                and(
-                    eq(userAccountAccess.merchbaseUserId, ctx.user.merchbaseUserId),
-                    inArray(
-                        userAccountAccess.advertiserAccountId,
-                        accounts.map(account => account.id)
-                    )
-                )
-            );
-        }
-
-        return true;
     }),
 
     getSelectedAccount: privateProcedure.query(async ({ ctx }) => {

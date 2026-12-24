@@ -737,7 +737,7 @@ export const advertiserAccount = pgTable(
     'advertiser_account',
     {
         id: uuid('id').primaryKey().defaultRandom(), // Random UUID primary key
-        adsAccountId: text('ads_account_id').notNull(), // e.g., "amzn1.ads-account.g.38rle97xonvbq66bhw6gsyl4g"
+        adsAccountId: text('ads_account_id').notNull(),
         accountName: text('account_name').notNull(),
         status: text('status').notNull(), // e.g., "CREATED"
         countryCode: text('country_code').notNull(), // Individual country code (denormalized)
