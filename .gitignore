@@ -23,3 +23,6 @@ coverage/
 
 # Varlock schema is the committed contract
 !.env.schema
+
+# Copied from the root by the CLI build
+packages/bidbeacon-cli/CHANGELOG.md

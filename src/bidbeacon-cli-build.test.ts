@@ -75,7 +75,7 @@ describe('bidbeacon cli build', () => {
         const packageDir = join(tempDir, 'node_modules', '@bidbeacon', 'cli');
         const outputFile = join(packageDir, 'dist', 'index.js');
         await mkdir(join(packageDir, 'dist'), { recursive: true });
-        await Promise.all([copyFile(join(cliPackageDir, 'package.json'), join(packageDir, 'package.json')), copyFile(join(cliPackageDir, 'CHANGELOG.md'), join(packageDir, 'CHANGELOG.md'))]);
+        await Promise.all([copyFile(join(cliPackageDir, 'package.json'), join(packageDir, 'package.json')), copyFile(join(repoRoot, 'CHANGELOG.md'), join(packageDir, 'CHANGELOG.md'))]);
         buildCli(outputFile);
 
         const output = execFileSync(outputFile, ['changelog'], {
