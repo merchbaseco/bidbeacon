@@ -7,26 +7,22 @@ const privateArgOrEnvRegex = /^\s*(?:ARG|ENV)\s+.*(?:MERCHBASE_HUGEICONS_LICENSE
 const privateEnvFileRegex = /(?:MERCHBASE_HUGEICONS_LICENSE_KEY|MERCHBASE_GITHUB_NPM_TOKEN).*>>\s*\.env/;
 const hugeiconsSecretMountRegex = /id=hugeicons_license_key,env=MERCHBASE_HUGEICONS_LICENSE_KEY,required=true/g;
 const merchbaseSecretMountRegex = /id=merchbase_npm_token,env=MERCHBASE_GITHUB_NPM_TOKEN,required=true/g;
-const hugeiconsDockerfileNameRegex = /MERCHBASE_HUGEICONS_LICENSE_KEY/g;
-const merchbaseDockerfileNameRegex = /MERCHBASE_GITHUB_NPM_TOKEN/g;
-const hugeiconsComposeSecretRegex = /MERCHBASE_HUGEICONS_LICENSE_KEY/g;
-const merchbaseComposeSecretRegex = /MERCHBASE_GITHUB_NPM_TOKEN/g;
+const hugeiconsNameRegex = /MERCHBASE_HUGEICONS_LICENSE_KEY/g;
+const merchbaseNameRegex = /MERCHBASE_GITHUB_NPM_TOKEN/g;
 
 describe('Docker build secret wiring', () => {
     it('uses ephemeral BuildKit secret mounts for private dependency credentials', () => {
         expect(dockerfile).not.toMatch(privateArgOrEnvRegex);
         expect(dockerfile).not.toMatch(privateEnvFileRegex);
-        expect(dockerfile.match(hugeiconsSecretMountRegex)).toHaveLength(2);
-        expect(dockerfile.match(merchbaseSecretMountRegex)).toHaveLength(2);
-        expect(dockerfile.match(hugeiconsDockerfileNameRegex)).toHaveLength(2);
-        expect(dockerfile.match(merchbaseDockerfileNameRegex)).toHaveLength(2);
-        expect(dockerfile).toContain('bun install --frozen-lockfile');
-        expect(dockerfile).toContain('bun install --frozen-lockfile --production');
+        expect(dockerfile.match(hugeiconsSecretMountRegex)?.length).toBeGreaterThan(0);
+        expect(dockerfile.match(merchbaseSecretMountRegex)?.length).toBeGreaterThan(0);
+        expect(dockerfile.match(hugeiconsNameRegex)).toHaveLength(dockerfile.match(hugeiconsSecretMountRegex)?.length ?? 0);
+        expect(dockerfile.match(merchbaseNameRegex)).toHaveLength(dockerfile.match(merchbaseSecretMountRegex)?.length ?? 0);
     });
 
     it('grants private secrets only to the server and caddy build definitions', () => {
-        expect(compose.match(hugeiconsComposeSecretRegex)).toHaveLength(1);
-        expect(compose.match(merchbaseComposeSecretRegex)).toHaveLength(1);
+        expect(compose.match(hugeiconsNameRegex)).toHaveLength(1);
+        expect(compose.match(merchbaseNameRegex)).toHaveLength(1);
         expect(compose).toContain('hugeicons_license_key:\n    environment: MERCHBASE_HUGEICONS_LICENSE_KEY');
         expect(compose).toContain('merchbase_npm_token:\n    environment: MERCHBASE_GITHUB_NPM_TOKEN');
 

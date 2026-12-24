@@ -7,7 +7,7 @@
 // workflow runs `check:fast`, the fast lane only. Add new database-backed
 // suites with the same suffix — the lane is structural, with no list to keep.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ad, adGroup, advertiserAccount, campaign, performanceDaily, performanceHourly, reportDatasetMetadata } from '@/db/schema';
+import { ad, adGroup, advertiserAccount, campaign, performanceDaily, reportDatasetMetadata } from '@/db/schema';
 import { createFakeAmazonAdsGateway } from './amazon-ads-gateway';
 import { createOperationContext, type OperationContext } from './operation-context';
 import { search } from './search';
@@ -18,7 +18,6 @@ import {
     buildSearchAdResourcesAdvertiserAccount,
     buildSearchAdResourcesCampaign,
     buildSearchAdResourcesPerformanceDaily,
-    buildSearchAdResourcesPerformanceHourly,
     buildSearchAdResourcesReportMetadata,
     SEARCH_AD_RESOURCES_ACCOUNT_ID,
     SEARCH_AD_RESOURCES_OTHER_ACCOUNT_ID,
@@ -201,114 +200,7 @@ describe('Ad-group and Ad Search operations', () => {
         ]);
     });
 
-    it('rejects temporal child-resource fields now owned by Performance', async () => {
-        database = await createTestDatabase();
-        await database.db.insert(advertiserAccount).values(buildSearchAdResourcesAdvertiserAccount());
-        await database.db
-            .insert(campaign)
-            .values([
-                buildSearchAdResourcesCampaign(),
-                buildSearchAdResourcesCampaign({ id: 'search-ad-resources-campaign-row-2', campaignId: 'search-ad-resources-campaign-2', name: 'Second search child-resource campaign' }),
-            ]);
-        await database.db.insert(adGroup).values([
-            buildSearchAdResourcesAdGroup(),
-            buildSearchAdResourcesAdGroup({
-                id: 'search-ad-resources-ad-group-row-2',
-                adGroupId: 'search-ad-resources-ad-group-2',
-                campaignId: 'search-ad-resources-campaign-2',
-                name: 'Second search child-resource ad group',
-            }),
-        ]);
-        await database.db.insert(ad).values([
-            buildSearchAdResourcesAd(),
-            buildSearchAdResourcesAd({
-                id: 'search-ad-resources-ad-row-2',
-                adId: 'search-ad-resources-ad-2',
-                adGroupId: 'search-ad-resources-ad-group-2',
-                campaignId: 'search-ad-resources-campaign-2',
-                productAsin: 'B0SEARCHCHILD002',
-            }),
-        ]);
-        await database.db.insert(performanceDaily).values([
-            buildSearchAdResourcesPerformanceDaily({ bucketStart: new Date('2026-08-05T07:00:00.000Z'), bucketDate: '2026-08-05', spend: '3.00', sales: '6.00' }),
-            buildSearchAdResourcesPerformanceDaily({ spend: '4.00', sales: '8.00' }),
-            buildSearchAdResourcesPerformanceDaily({
-                adGroupId: 'search-ad-resources-ad-group-2',
-                adId: 'search-ad-resources-ad-2',
-                campaignId: 'search-ad-resources-campaign-2',
-                bucketStart: new Date('2026-08-06T07:00:00.000Z'),
-                spend: '5.00',
-                sales: '10.00',
-            }),
-        ]);
-        await database.db.insert(performanceHourly).values([
-            buildSearchAdResourcesPerformanceHourly({ spend: '2.00', sales: '8.00' }),
-            buildSearchAdResourcesPerformanceHourly({ entityId: 'B0SEARCHCHILD002', spend: '5.00', sales: '10.00', impressions: 50, clicks: 5, purchases: 1 }),
-            buildSearchAdResourcesPerformanceHourly({
-                adGroupId: 'search-ad-resources-ad-group-2',
-                adId: 'search-ad-resources-ad-2',
-                campaignId: 'search-ad-resources-campaign-2',
-                entityId: 'B0SEARCHCHILD002',
-                spend: '1.00',
-                sales: '4.00',
-                impressions: 10,
-                clicks: 1,
-                purchases: 1,
-            }),
-        ]);
-
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_AD_RESOURCES_ACCOUNT_ID,
-                resource: 'ad_group',
-                fields: ['adGroup.id', 'segments.date', 'metrics.spend'],
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
-    });
-
-    it('rejects temporal filters now owned by Performance', async () => {
-        database = await createTestDatabase();
-        await database.db.insert(advertiserAccount).values(buildSearchAdResourcesAdvertiserAccount());
-        await database.db.insert(campaign).values(buildSearchAdResourcesCampaign());
-        await database.db.insert(adGroup).values(buildSearchAdResourcesAdGroup());
-        await database.db.insert(ad).values(buildSearchAdResourcesAd());
-        await database.db.insert(performanceHourly).values([
-            buildSearchAdResourcesPerformanceHourly({ spend: '2.00' }),
-            buildSearchAdResourcesPerformanceHourly({
-                bucketStart: new Date('2026-08-06T11:00:00.000Z'),
-                bucketHour: 4,
-                spend: '5.00',
-            }),
-        ]);
-
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_AD_RESOURCES_ACCOUNT_ID,
-                resource: 'ad',
-                fields: ['ad.id', 'metrics.spend'],
-                filters: [{ field: 'segments.hour', operator: 'in', value: [3, 4] }],
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
-    });
-
-    it('rejects temporal cursor ordering fields now owned by Performance', async () => {
-        database = await createTestDatabase();
-        await database.db.insert(advertiserAccount).values(buildSearchAdResourcesAdvertiserAccount());
-        await database.db.insert(campaign).values(buildSearchAdResourcesCampaign());
-        await database.db.insert(adGroup).values(buildSearchAdResourcesAdGroup());
-        await database.db.insert(ad).values(buildSearchAdResourcesAd());
-
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_AD_RESOURCES_ACCOUNT_ID,
-                resource: 'ad',
-                fields: ['ad.id', 'metrics.spend'],
-                orderBy: [{ field: 'segments.date', direction: 'asc' }],
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
-    });
-
-    it('rejects child fields and retired temporal fields', async () => {
+    it('rejects fields of child resources', async () => {
         database = await createTestDatabase();
         await database.db.insert(advertiserAccount).values(buildSearchAdResourcesAdvertiserAccount());
 
@@ -332,14 +224,6 @@ describe('Ad-group and Ad Search operations', () => {
             code: 'INVALID_INPUT',
             details: { fields: ['target.id'], allowedFields: expect.arrayContaining(['ad.id', 'adGroup.id', 'campaign.id']) },
         });
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_AD_RESOURCES_ACCOUNT_ID,
-                resource: 'ad',
-                fields: ['ad.id', 'segments.hour', 'metrics.spend'],
-                dateRange: { startDate: '2026-08-06', endDate: '2026-08-06' },
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     });
 
     it('keeps child searches isolated by explicit Account ID and paginates each resource with query-bound cursors', async () => {

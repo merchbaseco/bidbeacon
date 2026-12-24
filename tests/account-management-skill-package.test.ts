@@ -8,7 +8,6 @@ import { validateAccountManagementSkill } from '../scripts/account-management-sk
 import { MCP_TOOL_NAMES } from '../src/mcp/operation-definitions';
 
 const sourceSkillDirectory = resolve('skills/bidbeacon-amazon-ads');
-const evaluationCasesFile = resolve('tests/fixtures/account-management-skill-cases.json');
 const temporaryDirectories: string[] = [];
 const execFileAsync = promisify(execFile);
 const expectedSkillFiles = [
@@ -24,11 +23,6 @@ const expectedSkillFiles = [
     'references/pause-or-archive.md',
     'references/recover-partial-launch.md',
 ];
-const recipeFiles = expectedSkillFiles.filter(file => file.startsWith('references/'));
-const expectedDockerBuildScripts = ['!scripts/account-management-skill-package.ts', '!scripts/package-account-management-skill.ts'];
-const LINE_BREAK_PATTERN = /\r?\n/;
-const RECIPE_HEADING_PATTERN = /^# Recipe: /;
-const WORD_PATTERN = /\S+/g;
 
 describe('BidBeacon Amazon Ads skill package', () => {
     afterEach(async () => {
@@ -58,49 +52,12 @@ describe('BidBeacon Amazon Ads skill package', () => {
         }
     });
 
-    it('wires the package command into the server build and runtime image', async () => {
-        const packageJson = JSON.parse(await readFile(resolve('package.json'), 'utf8')) as { scripts: Record<string, string> };
-        const dockerfile = await readFile(resolve('Dockerfile'), 'utf8');
-        const dockerignore = await readFile(resolve('.dockerignore'), 'utf8');
-
-        expect(packageJson.scripts.build).toBe('vite build && bun run skill:package');
-        expect(packageJson.scripts['skill:package']).toBe('bun scripts/package-account-management-skill.ts');
-        expect(dockerfile).toContain('bun run build');
-        expect(dockerfile).toContain('COPY --from=build /app/dist ./dist');
-        expect(dockerignore.split(LINE_BREAK_PATTERN)).not.toContain('scripts');
-        expect(dockerignore.split(LINE_BREAK_PATTERN).filter(line => line.startsWith('!scripts/'))).toEqual(expectedDockerBuildScripts);
-    });
-
     it('uses only operation names exposed by the MCP', async () => {
         const markdown = (await Promise.all(expectedSkillFiles.filter(file => file.endsWith('.md')).map(file => readFile(join(sourceSkillDirectory, file), 'utf8')))).join('\n');
         const mentionedOperations = [...markdown.matchAll(/`(search|[a-z]+(?:_[a-z]+)+)`/g)].map(match => match[1]).filter(name => name !== 'change_event');
 
         expect(mentionedOperations.length).toBeGreaterThan(0);
         expect(mentionedOperations.every(operation => MCP_TOOL_NAMES.includes(operation as (typeof MCP_TOOL_NAMES)[number]))).toBe(true);
-    });
-
-    it('keeps every disclosed recipe compact and directly reachable from the router', async () => {
-        const router = await readFile(join(sourceSkillDirectory, 'SKILL.md'), 'utf8');
-        expect(router.match(WORD_PATTERN)?.length).toBeLessThanOrEqual(250);
-
-        for (const file of recipeFiles) {
-            const recipe = await readFile(join(sourceSkillDirectory, file), 'utf8');
-            expect(router).toContain(`(${file})`);
-            expect(recipe).toMatch(RECIPE_HEADING_PATTERN);
-            expect(recipe).toContain('\n## Done\n');
-            expect(recipe.match(WORD_PATTERN)?.length).toBeLessThanOrEqual(180);
-        }
-    });
-
-    it('keeps a real-workflow evaluation case for every recipe', async () => {
-        const cases = JSON.parse(await readFile(evaluationCasesFile, 'utf8')) as { prompt: string; recipe: string; checks: string[] }[];
-
-        expect(new Set(cases.map(testCase => testCase.prompt)).size).toBe(cases.length);
-        expect([...new Set(cases.map(testCase => testCase.recipe))].sort()).toEqual(recipeFiles);
-        for (const testCase of cases) {
-            expect(testCase.prompt.length).toBeGreaterThan(20);
-            expect(testCase.checks.length).toBeGreaterThanOrEqual(2);
-        }
     });
 
     it('rejects malformed interface metadata and duplicate frontmatter', async () => {

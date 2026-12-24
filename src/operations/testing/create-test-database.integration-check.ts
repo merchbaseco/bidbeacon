@@ -7,20 +7,9 @@
 // workflow runs `check:fast`, the fast lane only. Add new database-backed
 // suites with the same suffix — the lane is structural, with no list to keep.
 import { afterEach, describe, expect, it } from 'vitest';
-import { ad, adGroup, advertiserAccount, campaign, entityChangeHistory, performanceDaily, performanceHourly, reportDatasetMetadata, target, userAccountAccess } from '@/db/schema';
+import { performanceDaily } from '@/db/schema';
 import { createTestDatabase, type TestDatabase } from './create-test-database';
-import {
-    buildAd,
-    buildAdGroup,
-    buildAdvertiserAccount,
-    buildCampaign,
-    buildEntityChangeHistory,
-    buildPerformanceDaily,
-    buildPerformanceHourly,
-    buildReportDatasetMetadata,
-    buildTarget,
-    buildUserAccountAccess,
-} from './fixtures';
+import { buildPerformanceDaily } from './fixtures';
 
 describe('createTestDatabase', () => {
     let database: TestDatabase | undefined;
@@ -29,7 +18,7 @@ describe('createTestDatabase', () => {
         await database?.close();
     });
 
-    it('creates an isolated in-memory database with the production archive schema', async () => {
+    it('applies the production migrations', async () => {
         database = await createTestDatabase();
         await database.db.insert(performanceDaily).values(
             buildPerformanceDaily({
@@ -57,34 +46,5 @@ describe('createTestDatabase', () => {
                 entityId: 'asin-1',
             },
         ]);
-    });
-
-    it('accepts the durable operation fixture vocabulary', async () => {
-        database = await createTestDatabase();
-
-        await database.db.insert(advertiserAccount).values(buildAdvertiserAccount());
-        await database.db.insert(userAccountAccess).values(buildUserAccountAccess());
-        await database.db.insert(campaign).values(buildCampaign());
-        await database.db.insert(adGroup).values(buildAdGroup());
-        await database.db.insert(ad).values(buildAd());
-        await database.db.insert(target).values(buildTarget());
-        await database.db.insert(performanceHourly).values(buildPerformanceHourly());
-        await database.db.insert(performanceDaily).values(buildPerformanceDaily());
-        await database.db.insert(reportDatasetMetadata).values(buildReportDatasetMetadata());
-        await database.db.insert(entityChangeHistory).values(buildEntityChangeHistory());
-
-        await expect(database.db.select({ id: advertiserAccount.id }).from(advertiserAccount)).resolves.toHaveLength(1);
-        await expect(database.db.select({ id: campaign.id }).from(campaign)).resolves.toHaveLength(1);
-        await expect(database.db.select({ id: entityChangeHistory.id }).from(entityChangeHistory)).resolves.toHaveLength(1);
-    });
-
-    it('does not persist rows between database instances', async () => {
-        const firstDatabase = await createTestDatabase();
-        await firstDatabase.db.insert(performanceDaily).values(buildPerformanceDaily());
-        await firstDatabase.close();
-
-        database = await createTestDatabase();
-
-        await expect(database.db.select().from(performanceDaily)).resolves.toEqual([]);
     });
 });

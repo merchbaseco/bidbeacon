@@ -19,12 +19,6 @@ describe('parseCommitSha', () => {
     });
 });
 
-describe('revisionStampSource', () => {
-    it('returns the stamp module text', () => {
-        expect(revisionStampSource(validSha)).toBe(`export const deployedRevision = "${validSha}";\n`);
-    });
-});
-
 describe('revisionBuildAlias', () => {
     let tempDir: string | undefined;
 

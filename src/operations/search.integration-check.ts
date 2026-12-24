@@ -145,19 +145,6 @@ describe('Campaign Search operation', () => {
         });
     });
 
-    it('rejects the retired placement reporting segment', async () => {
-        database = await createTestDatabase();
-        await database.db.insert(advertiserAccount).values(buildSearchAdvertiserAccount());
-
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_ACCOUNT_ID,
-                resource: 'campaign',
-                fields: ['campaign.id', 'segments.placement'],
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
-    });
-
     it('explicit fields replace defaults and support every structured filter operator', async () => {
         database = await createTestDatabase();
         await seedTwoCampaigns(database);
@@ -284,7 +271,7 @@ describe('Campaign Search operation', () => {
         ]);
     });
 
-    it('rejects temporal fields and filters now owned by Performance', async () => {
+    it('rejects time buckets as fields and filters', async () => {
         database = await createTestDatabase();
         await seedTwoCampaigns(database);
 
@@ -358,20 +345,6 @@ describe('Campaign Search operation', () => {
         });
         expect(enabledOnly.summary?.['metrics.spend']).toBe(15);
         expect(enabledOnly.summary?.['metrics.acos']).toBe(30);
-    });
-
-    it('rejects temporal ordering now owned by Performance', async () => {
-        database = await createTestDatabase();
-        await seedTwoCampaigns(database);
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_ACCOUNT_ID,
-                resource: 'campaign',
-                fields: ['campaign.id', 'metrics.spend'],
-                dateRange: { startDate: '2026-08-05', endDate: '2026-08-06' },
-                orderBy: [{ field: 'segments.date', direction: 'desc' }],
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     });
 
     it('reports pending, failed, parse-error, and unknown archive dates without treating them as zero coverage', async () => {

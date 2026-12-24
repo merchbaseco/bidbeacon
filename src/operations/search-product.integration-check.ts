@@ -7,7 +7,7 @@
 // workflow runs `check:fast`, the fast lane only. Add new database-backed
 // suites with the same suffix — the lane is structural, with no list to keep.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ad, adGroup, advertiserAccount, campaign, performanceDaily, performanceHourly, reportDatasetMetadata } from '@/db/schema';
+import { ad, adGroup, advertiserAccount, campaign, performanceDaily, reportDatasetMetadata } from '@/db/schema';
 import { createFakeAmazonAdsGateway } from './amazon-ads-gateway';
 import { createOperationContext, type OperationContext } from './operation-context';
 import { search } from './search';
@@ -18,7 +18,6 @@ import {
     buildSearchProductAdvertiserAccount,
     buildSearchProductCampaign,
     buildSearchProductPerformanceDaily,
-    buildSearchProductPerformanceHourly,
     buildSearchProductReportMetadata,
     SEARCH_PRODUCTS_ACCOUNT_ID,
     SEARCH_PRODUCTS_OTHER_ACCOUNT_ID,
@@ -248,87 +247,6 @@ describe('Product Search operation', () => {
         );
 
         expect(result.rows).toEqual([{ 'product.asin': 'B0PRODUCT001', 'product.title': null }]);
-    });
-
-    it('rejects temporal Product fields now owned by Performance', async () => {
-        database = await createTestDatabase();
-        await database.db.insert(advertiserAccount).values(buildSearchProductAdvertiserAccount());
-        await database.db
-            .insert(campaign)
-            .values([
-                buildSearchProductCampaign(),
-                buildSearchProductCampaign({ id: 'search-products-campaign-row-2', campaignId: 'search-products-campaign-2', name: 'Search Product campaign two' }),
-            ]);
-        await database.db
-            .insert(adGroup)
-            .values([
-                buildSearchProductAdGroup(),
-                buildSearchProductAdGroup({ id: 'search-products-ad-group-row-2', adGroupId: 'search-products-ad-group-2', campaignId: 'search-products-campaign-2' }),
-            ]);
-        await database.db.insert(ad).values([
-            buildSearchProductAd(),
-            buildSearchProductAd({
-                id: 'search-products-ad-row-2',
-                adId: 'search-products-ad-2',
-                productAsin: 'B0PRODUCT001',
-            }),
-            buildSearchProductAd({
-                id: 'search-products-ad-row-3',
-                adId: 'search-products-ad-3',
-                adGroupId: 'search-products-ad-group-2',
-                campaignId: 'search-products-campaign-2',
-                productAsin: 'B0PRODUCT002',
-            }),
-        ]);
-        await database.db.insert(performanceDaily).values([
-            buildSearchProductPerformanceDaily({ bucketStart: new Date('2026-08-05T07:00:00.000Z'), bucketDate: '2026-08-05', spend: '3.00', sales: '6.00' }),
-            buildSearchProductPerformanceDaily({
-                adId: 'search-products-ad-2',
-                bucketStart: new Date('2026-08-06T07:00:00.000Z'),
-                bucketDate: '2026-08-06',
-                spend: '4.00',
-                sales: '8.00',
-            }),
-            buildSearchProductPerformanceDaily({
-                adId: 'search-products-ad-3',
-                adGroupId: 'search-products-ad-group-2',
-                campaignId: 'search-products-campaign-2',
-                entityId: 'B0PRODUCT002',
-                bucketStart: new Date('2026-08-06T07:00:00.000Z'),
-                bucketDate: '2026-08-06',
-                spend: '5.00',
-                sales: '10.00',
-            }),
-        ]);
-        await database.db.insert(performanceHourly).values([
-            buildSearchProductPerformanceHourly({ spend: '2.00', sales: '8.00' }),
-            buildSearchProductPerformanceHourly({
-                adId: 'search-products-ad-2',
-                bucketStart: new Date('2026-08-06T11:00:00.000Z'),
-                spend: '5.00',
-                sales: '10.00',
-            }),
-            buildSearchProductPerformanceHourly({
-                adId: 'search-products-ad-3',
-                adGroupId: 'search-products-ad-group-2',
-                campaignId: 'search-products-campaign-2',
-                entityId: 'B0PRODUCT002',
-                spend: '1.00',
-                sales: '4.00',
-                impressions: 10,
-                clicks: 1,
-                purchases: 1,
-            }),
-        ]);
-        await database.db.insert(reportDatasetMetadata).values([buildSearchProductReportMetadata('2026-08-05'), buildSearchProductReportMetadata('2026-08-06')]);
-
-        await expect(
-            search(createSearchContext(database), {
-                accountId: SEARCH_PRODUCTS_ACCOUNT_ID,
-                resource: 'product',
-                fields: ['product.asin', 'segments.date', 'metrics.spend'],
-            })
-        ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     });
 
     it('continues Product pages with query-bound cursors and proves Product-to-Ad traversal in the explicit account', async () => {

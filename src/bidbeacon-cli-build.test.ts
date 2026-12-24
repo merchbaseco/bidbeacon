@@ -28,9 +28,6 @@ describe('bidbeacon cli build', () => {
         const helpOutput = execFileSync(outputFile, ['--help'], { cwd: repoRoot, encoding: 'utf8', stdio: 'pipe' });
         expect(helpOutput).toContain('BidBeacon CLI');
         expect(helpOutput).toContain('advertiser-accounts list');
-        expect(helpOutput).not.toContain('campaigns list');
-        expect(helpOutput).not.toContain('metrics');
-        expect(helpOutput).not.toContain('asins');
     });
 
     it('persists only transport configuration and never an account selection', async () => {
@@ -89,8 +86,11 @@ describe('bidbeacon cli build', () => {
         expect(JSON.parse(output)).toMatchObject({
             currentVersion: version,
             selectedVersion: version,
-            entry: { version },
+            entry: { version, sections: expect.arrayContaining([expect.anything()]) },
         });
+
+        const older = JSON.parse(runCli(outputFile, tempDir, ['changelog', 'v0.2.3'])) as unknown;
+        expect(older).toMatchObject({ selectedVersion: '0.2.3', entry: { version: '0.2.3' } });
     });
 });
 

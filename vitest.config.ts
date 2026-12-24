@@ -10,6 +10,7 @@ export default defineConfig({
     plugins: [tsconfigPaths()],
     test: {
         environment: 'node',
+        setupFiles: ['tests/refuse-network.ts'],
         include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
         // Generous relative to what this lane needs, deliberately: the CLI
         // contract suites spawn real subprocesses, and a cold CI runner should

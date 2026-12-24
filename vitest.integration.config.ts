@@ -10,6 +10,7 @@ export default defineConfig({
     plugins: [tsconfigPaths()],
     test: {
         environment: 'node',
+        setupFiles: ['tests/refuse-network.ts'],
         include: ['src/**/*.integration-check.ts', 'tests/**/*.integration-check.ts'],
         // Booting PGlite takes a couple of seconds on a developer machine and
         // considerably longer on a cold CI runner, so vitest's 5s default is

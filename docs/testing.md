@@ -10,7 +10,7 @@
 
 ## Rules
 
-- Tests never reach the network.
+- Tests never reach the network. `tests/refuse-network.ts` refuses every host but this machine. It can't see inside programs a test starts.
 - Test operations through the operation layer with `createTestDatabase` and `createFakeAmazonAdsGateway`, not by mocking the database.
 - For anything a vendor sends us, use a recorded shape, with ids and amounts changed. Amazon's published schemas are not what arrives.
 - A bug fix comes with a test that fails without it.
@@ -19,4 +19,4 @@ The fixture builders are in `src/operations/testing/`.
 
 ## The one live test
 
-`tests/cli/sp-lifecycle.test.ts` creates a real paused campaign, edits it and archives it. It skips itself unless `BIDBEACON_RUN_LIVE_SMOKE=true`. Never set that without Zach's explicit yes.
+`bun run smoke:live-amazon` creates a real paused campaign, edits it and archives it. No other command finds it, and it skips itself unless `BIDBEACON_RUN_LIVE_SMOKE=true`. Never run it without Zach's explicit yes.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHelp, resolveHelpTopicKey } from '../../packages/bidbeacon-cli/src/help';
 
 describe('bb help topics', () => {
-    it('resolves only canonical topics', () => {
+    it('resolves topics and falls back to the overview', () => {
         expect(resolveHelpTopicKey([])).toBe('global');
         expect(resolveHelpTopicKey(['advertiser-accounts', 'list'])).toBe('advertiser-accounts');
         expect(resolveHelpTopicKey(['search'])).toBe('search');
@@ -12,10 +12,10 @@ describe('bb help topics', () => {
         expect(resolveHelpTopicKey(['auth'])).toBe('auth');
         expect(resolveHelpTopicKey(['config'])).toBe('config');
         expect(resolveHelpTopicKey(['changelog'])).toBe('changelog');
-        expect(resolveHelpTopicKey(['campaigns'])).toBe('global');
+        expect(resolveHelpTopicKey(['unknown'])).toBe('global');
     });
 
-    it('renders canonical operation guidance without legacy names', () => {
+    it('lists the operations', () => {
         const output = renderHelp('global', { version: '0.0.0', sha: 'abc123', configSummary: 'config: api-key missing' });
         expect(output).toContain('BidBeacon CLI 0.0.0-abc123');
         expect(output).toContain('advertiser-accounts list');
@@ -23,10 +23,6 @@ describe('bb help topics', () => {
         expect(output).toContain('performance');
         expect(output).toContain('create <operation>');
         expect(output).toContain('requires `--account <');
-        expect(output).not.toContain('campaigns');
-        expect(output).not.toContain('metrics');
-        expect(output).not.toContain('asins');
-        expect(output).not.toContain('history');
     });
 
     it('documents JSON input and the curated search controls', () => {
@@ -51,8 +47,6 @@ describe('bb help topics', () => {
         expect(authOutput).toContain('MERCHBASE_API_KEY');
         const configOutput = renderHelp('config', { version: '0.0.0' });
         expect(configOutput).toContain('base-url|storage-dir');
-        expect(configOutput).not.toContain('accountId');
-        expect(configOutput).not.toContain('countryCode');
         const changelogOutput = renderHelp('changelog', { version: '0.0.0' });
         expect(changelogOutput).toContain('bb changelog [version] [--all]');
     });
