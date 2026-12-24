@@ -110,7 +110,7 @@ const TOPICS: Record<HelpTopicKey, HelpTopic> = {
         notes: [
             'Performance returns one atomic result or a structured size/execution error. It never returns a cursor.',
             'impressionDays above zero means the subject served. Zero means it did not serve only when that window coverage is COMPLETE.',
-            'Days enabled are not available. Change history starts on 2026-08-07 and records only BidBeacon edits.',
+            'Days enabled are not available. Search change_event for state, bid and budget changes, including ones made outside BidBeacon.',
         ],
     },
     create: {
@@ -122,7 +122,7 @@ const TOPICS: Record<HelpTopicKey, HelpTopic> = {
             { left: '--account <uuid>', right: 'Required advertiser account UUID' },
             { left: '--json <object|@file|->', right: 'Nested operation input from JSON, a file, or stdin' },
         ],
-        notes: ['Primitive operations also accept documented camel-case flags.', 'Flags and JSON may not assign the same property twice.'],
+        notes: ['Primitive operations also take each property as a kebab-case flag.', 'Flags and JSON may not assign the same property twice.'],
     },
     update: {
         key: 'update',
