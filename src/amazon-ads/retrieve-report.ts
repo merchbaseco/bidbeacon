@@ -78,7 +78,6 @@ const retrieveReportResponseSchema = z.object({
 export type RetrieveReportRequest = z.infer<typeof retrieveReportRequestSchema>;
 export type RetrieveReportResponse = z.infer<typeof retrieveReportResponseSchema>;
 export type ReportResponse = z.infer<typeof reportResponseSchema>;
-export type CompletedReportPart = z.infer<typeof completedReportPartSchema>;
 export type DatePeriod = z.infer<typeof datePeriodSchema>;
 export type ReportQuery = z.infer<typeof reportQuerySchema>;
 

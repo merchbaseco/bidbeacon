@@ -30,28 +30,9 @@ export function shouldTweenYDomain(from: YDomain, to: YDomain): boolean {
   );
 }
 
-/** Phases where the chart shows loading chrome (shimmer, pulse, label). */
-export function isLoadingChromePhase(phase: ChartPhase): boolean {
-  return phase === "loading" || phase === "revealingLoading";
-}
-
-/** Phases where grid lines use loading stroke styling (muted / dashed chrome). */
-export function isLoadingGridChromePhase(phase: ChartPhase): boolean {
-  return (
-    phase === "loading" || phase === "exiting" || phase === "gridTweenLoading"
-  );
-}
-
 /** Phases where Y-domain tween runs after the series has exited. */
 export function isYDomainTweenPhase(phase: ChartPhase): boolean {
   return phase === "gridTweenLoading" || phase === "gridTweenReady";
-}
-
-/** Phases where {@link ReferenceArea} bands are shown (fade in/out on transitions). */
-export function isReferenceAreaVisiblePhase(phase: ChartPhase): boolean {
-  return (
-    phase === "ready" || phase === "revealing" || phase === "gridTweenReady"
-  );
 }
 
 export function resolveAnimatedYDestinationDomains(
@@ -94,19 +75,6 @@ export function computeYDomainsByAxis({
   }
 
   return domains;
-}
-
-/** Merge domain maps, normalizing axis ids to strings. */
-export function mergeYDomainRecords(
-  ...records: Record<string, YDomain>[]
-): Record<string, YDomain> {
-  const merged: Record<string, YDomain> = {};
-  for (const record of records) {
-    for (const [axisId, domain] of Object.entries(record)) {
-      merged[normalizeYAxisId(axisId)] = domain;
-    }
-  }
-  return merged;
 }
 
 export function domainsEqual(

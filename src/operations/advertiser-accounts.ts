@@ -45,10 +45,6 @@ export const resolveAdvertiserAccount = async (context: OperationContext, input:
     return account;
 };
 
-export const assertAdvertiserAccountAccess = async (context: OperationContext, accountId: string) => {
-    await resolveAdvertiserAccount(context, { accountId });
-};
-
 const requirePrincipal = (context: OperationContext) => {
     if (!context.principal) {
         throw new OperationError('AUTHENTICATION_REQUIRED', 'An authenticated operation principal is required.');

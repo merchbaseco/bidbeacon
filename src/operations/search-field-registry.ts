@@ -244,11 +244,3 @@ export const isSearchFieldCompatible = (resource: SearchResource, field: string)
 export const isSearchPerformanceField = (field: string) => getSearchField(field)?.performance ?? false;
 
 export const isSearchSegmentField = (field: string) => getSearchField(field)?.segment ?? false;
-
-export const campaignSearchFieldRegistry = Object.fromEntries(CAMPAIGN_SEARCH_FIELDS.map(field => [field, searchFieldRegistry[field]])) as Readonly<Record<CampaignSearchField, SearchFieldDefinition>>;
-
-export const getCampaignSearchField = (field: string) => (Object.hasOwn(campaignSearchFieldRegistry, field) ? campaignSearchFieldRegistry[field as CampaignSearchField] : undefined);
-
-export const isCampaignPerformanceField = (field: string) => campaignSearchFieldRegistry[field as CampaignSearchField]?.performance ?? false;
-
-export const isCampaignSegmentField = (field: string) => campaignSearchFieldRegistry[field as CampaignSearchField]?.segment ?? false;

@@ -192,14 +192,6 @@ export const planSearch = (input: unknown, options: { timezone: string; now?: Da
     };
 };
 
-export const planCampaignSearch = (input: unknown, options: { timezone: string; now?: Date }): CampaignSearchPlan => {
-    const plan = planSearch(input, options);
-    if (plan.resource !== 'campaign') {
-        throw invalidInput('Search resource is not available in the Campaign Search operation slice.', { resource: plan.resource, supportedResources: ['campaign'] });
-    }
-    return plan as CampaignSearchPlan;
-};
-
 const resolveFields = (resource: SearchResource, fields: readonly string[] | undefined): SearchField[] => {
     const resolved = fields ?? getSearchDefaultFields(resource);
     const seen = new Set<string>();

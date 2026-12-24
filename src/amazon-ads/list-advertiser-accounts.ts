@@ -50,7 +50,6 @@ const listAdsAccountsResponseSchema = z.object({
 // ============================================================================
 
 export type AdsAccountWithMetadata = z.infer<typeof adsAccountWithMetadataSchema>;
-export type AlternateId = z.infer<typeof alternateIdSchema>;
 export type Status = z.infer<typeof statusSchema>;
 
 export interface ListAdsAccountsOptions {

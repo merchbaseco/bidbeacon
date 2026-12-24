@@ -73,6 +73,5 @@ export const canonicalCampaignSchema = z.object({
 });
 
 export type CampaignCreateInput = z.infer<typeof campaignCreateInputSchema>;
-export type CampaignUpdateInput = z.infer<typeof campaignUpdateInputSchema>;
 export type CampaignUpdateChanges = z.infer<typeof campaignUpdateChangesSchema>;
 export type CanonicalCampaign = z.infer<typeof canonicalCampaignSchema>;

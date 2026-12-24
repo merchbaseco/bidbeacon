@@ -239,16 +239,3 @@ export const updateTargetBidOutputSchema = z.object({
     bidAmount: z.number(),
     lastUpdatedDateTime: z.string(),
 });
-
-export type CampaignListInput = z.infer<typeof campaignListInputSchema>;
-export type AdGroupListInput = z.infer<typeof adGroupListInputSchema>;
-export type AdListInput = z.infer<typeof adListInputSchema>;
-export type TargetListInput = z.infer<typeof targetListInputSchema>;
-export type CampaignListOutput = z.infer<typeof campaignListOutputSchema>;
-export type AdGroupListOutput = z.infer<typeof adGroupListOutputSchema>;
-export type AdListOutput = z.infer<typeof adListOutputSchema>;
-export type TargetListOutput = z.infer<typeof targetListOutputSchema>;
-export type UpdateAdGroupBidInput = z.infer<typeof updateAdGroupBidInputSchema>;
-export type UpdateTargetBidInput = z.infer<typeof updateTargetBidInputSchema>;
-export type UpdateAdGroupBidOutput = z.infer<typeof updateAdGroupBidOutputSchema>;
-export type UpdateTargetBidOutput = z.infer<typeof updateTargetBidOutputSchema>;

@@ -998,11 +998,7 @@ export const queryCampaignSearchRows = async (context: OperationContext, account
 export const filterSearchRows = (rows: readonly SearchRow[], filters: readonly SearchFilter[], segmentFields: readonly string[]) =>
     rows.filter(row => filters.every(filter => (isSearchSegmentField(filter.field) && !segmentFields.includes(filter.field)) || matchesFilter(row.values[filter.field], filter)));
 
-export const filterCampaignSearchRows = (rows: readonly CampaignSearchRow[], filters: readonly SearchFilter[], segmentFields: readonly string[]) => filterSearchRows(rows, filters, segmentFields);
-
 export const sortSearchRows = (rows: readonly SearchRow[], orderBy: readonly SearchOrder[]) => [...rows].sort((left, right) => compareSearchRows(left, right, orderBy));
-
-export const sortCampaignSearchRows = (rows: readonly CampaignSearchRow[], orderBy: readonly SearchOrder[]) => sortSearchRows(rows, orderBy);
 
 export const compareSearchRows = (left: SearchRow, right: SearchRow, orderBy: readonly SearchOrder[]) => {
     for (const order of orderBy) {

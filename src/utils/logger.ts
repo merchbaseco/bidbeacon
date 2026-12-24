@@ -86,13 +86,6 @@ const normalizeObject = (value: object | null): unknown => {
     }
 };
 
-export const createJobLogger = (jobName: string, jobId: string, context?: Record<string, unknown>) =>
-    createLogger({
-        jobName,
-        jobId,
-        ...context,
-    });
-
 export const createContextLogger = (context: Record<string, unknown>) => createLogger(context);
 
 export const logger = createLogger();

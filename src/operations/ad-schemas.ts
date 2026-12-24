@@ -85,5 +85,4 @@ export type AdGroupCreateInput = z.infer<typeof adGroupCreateInputSchema>;
 export type AdGroupUpdateChanges = z.infer<typeof adGroupUpdateChangesSchema>;
 export type CanonicalAdGroup = z.infer<typeof canonicalAdGroupSchema>;
 export type AdCreateInput = z.infer<typeof adCreateInputSchema>;
-export type AdUpdateChanges = z.infer<typeof adUpdateChangesSchema>;
 export type CanonicalAd = z.infer<typeof canonicalAdSchema>;

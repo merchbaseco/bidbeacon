@@ -8,11 +8,9 @@ export type PerformanceDimension = z.infer<typeof performanceDimensionEnum>;
 
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 export const sortDirectionEnum = z.enum(SORT_DIRECTIONS);
-export type SortDirection = z.infer<typeof sortDirectionEnum>;
 
 export const SORT_FIELDS = ['impressions', 'clicks', 'purchases', 'spend', 'sales', 'ctr', 'cpc', 'roas', 'acos'] as const;
 export const sortFieldEnum = z.enum(SORT_FIELDS);
-export type SortField = z.infer<typeof sortFieldEnum>;
 
 export const performanceRangeSchema = z.object({
     startDate: dateStringSchema,

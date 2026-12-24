@@ -7,7 +7,7 @@ A removed or renamed operation, or an incompatible input or output, is a major v
 1. Collect the changes since the last tag.
 2. Add `## vX.Y.Z - YYYY-MM-DD` at the top of `CHANGELOG.md`. There is no "Unreleased" section.
 3. Set the version in `package.json`, `packages/bidbeacon-api-client/package.json` and `packages/bidbeacon-cli/package.json`.
-4. Run `bun run api-client:build`, `bun run cli:build`, `bun run version:check` and `bun run check`.
+4. Run `bun run api-client:build`, `bun run cli:build` and `bun run check`, which also compares the versions.
 5. Commit as `feat: version bump vX.Y.Z` and push.
 6. Once `/api/live` reports that commit, tag it:
 
