@@ -54,6 +54,14 @@ export const AMAZON_ADS_REPORT_CREATE_RETRY: RetryOptions = {
     retryableStatusCodes: REPORT_CREATE_RETRYABLE_STATUS_CODES,
 };
 
+// WARNING: Amazon refuses over a third of history calls even 30 seconds apart, usually without Retry-After (measured 2026-12-25).
+export const AMAZON_ADS_HISTORY_RETRY: RetryOptions = {
+    ...AMAZON_ADS_API_RETRY,
+    attempts: 10,
+    baseDelayMs: 30_000,
+    maxDelayMs: 60_000,
+};
+
 const DEFAULT_MIN_TIME = 500;
 const MAX_FALLBACK_RETRY_AFTER_MS = 60_000;
 // WARNING: Don't shorten this. Amazon doesn't publish its create limit, and faster schemes got 429s that stopped every account in the region.

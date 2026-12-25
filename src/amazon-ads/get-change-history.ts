@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';
 import { refreshAccessToken } from './reauth';
-import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
+import { AMAZON_ADS_HISTORY_RETRY, throttledFetch } from './throttled-fetch';
 
 const historyFilterSchema = z.enum(['BID_AMOUNT', 'BUDGET_AMOUNT', 'END_DATE', 'IN_BUDGET', 'NAME', 'PLACEMENT_GROUP', 'SMART_BIDDING_STRATEGY', 'START_DATE', 'STATUS']);
 
@@ -144,7 +144,8 @@ export const getChangeHistory = async (options: GetChangeHistoryOptions, region:
             },
             body: JSON.stringify(requestBody),
             timeoutMs: 30_000,
-            retry: AMAZON_ADS_API_RETRY,
+            retry: AMAZON_ADS_HISTORY_RETRY,
+            throttle: { key: 'history' },
             onMetrics: recordRequestMetrics,
         });
 

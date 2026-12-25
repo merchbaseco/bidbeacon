@@ -54,7 +54,7 @@ Amazon's docs pages need JavaScript. The same pages are plain markdown at `https
 
 - Limits are per region, change with load and are not published.
 - **Create one report at a time per region, five minutes apart.** Nine changes between 2025-12 and 2026-08 tried to be cleverer and failed. After a 429 on a create, do not retry in the same call: honor `Retry-After`, or wait about an hour. One success does not mean the region has recovered. The wait is stored in the database so a deploy cannot erase it.
-- Other calls get three attempts in total on 408, 409, 429, 5xx and network errors, with a 30-second timeout per attempt.
+- Other calls share one limiter and get three attempts in total on 408, 409, 429, 5xx and network errors, with a 30-second timeout per attempt. Change history has its own limiter and ten attempts.
 - **A create that times out may have gone through.** Amazon gives us no idempotency key, and single creates still use that retry. Whether Amazon rejects the duplicate is unknown.
 - Bid and budget limits differ by country: see `reference/concepts/limits`. We do not check them ourselves.
 
@@ -76,7 +76,7 @@ Amazon's docs pages need JavaScript. The same pages are plain markdown at `https
 - **Each event type needs `eventTypeIds` or `parents`.** Without either, Amazon answers 200 with no events, and its reference doesn't say so. `useProfileIdAdvertiser` covers the whole account. For 2026-12-19 and 20 that found 512 changes, where the request without it found none (measured 2026-12-25).
 - An empty or partial answer does not mean nothing changed. Never delete what we recorded because Amazon left it out: until 2026-12 that deleted our own rows every night.
 - Creating something is one `CREATED` event without the settings it was created with. Money arrives as `30.0`.
-- The limit is unpublished and tight. Of 35 calls at least 30 seconds apart, 13 got a 429 without `Retry-After` (2026-12-25). A page holds 200 events; 89 days of the main account took 11 pages.
+- The limit is unpublished and tight. Of 35 calls at least 30 seconds apart, 13 got a 429 without `Retry-After` (2026-12-25). A page holds 200 events; 89 days of the main account took 11 pages. Over the 30 days before, only history calls were refused in the limiter they shared with reports and edits, so history now waits on its own: a refusal must not hold up someone's bid change. A full backfill can take half an hour, so its job may run for an hour instead of the pg-boss default of 15 minutes.
 - We ask for state, budget and bid only. Bid-strategy and placement changes exist only in what we recorded ourselves.
 
 ## Marketing Stream and AWS

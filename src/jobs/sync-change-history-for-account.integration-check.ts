@@ -1,9 +1,10 @@
 import { asc } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as HistoryModule from '@/amazon-ads/get-change-history';
 import type { ChangeHistoryEvent, GetChangeHistoryOptions, GetChangeHistoryResponse } from '@/amazon-ads/get-change-history';
 import { advertiserAccount, changeHistorySyncState, entityChangeHistory } from '@/db/schema';
 import type { TestDatabase } from '@/operations/testing/create-test-database';
-import { runJob } from '@/operations/testing/fake-boss';
+import { jobExpirySeconds, runJob } from '@/operations/testing/fake-boss';
 import { buildAdvertiserAccount, buildEntityChangeHistory } from '@/operations/testing/fixtures';
 import './sync-change-history-for-account';
 
@@ -17,7 +18,8 @@ vi.mock('@/db/index', async () => {
 });
 vi.mock('@/jobs/boss', async () => ({ boss: (await import('@/operations/testing/fake-boss')).fakeBoss }));
 vi.mock('@/jobs/account-access-gate', () => ({ gateAccountWork: async () => true }));
-vi.mock('@/amazon-ads/get-change-history', () => ({ DEFAULT_CHANGE_HISTORY_EVENT_TYPES: {}, getChangeHistory }));
+vi.mock('@/amazon-ads/get-change-history', async importOriginal => ({ ...(await importOriginal<typeof HistoryModule>()), getChangeHistory }));
+vi.mock('@/amazon-ads/reauth', () => ({ refreshAccessToken: async () => 'test-token' }));
 
 const ACCOUNT_ID = 'amzn1.ads-account.g.test';
 const NOW = new Date('2026-08-20T18:00:00.000Z');
@@ -38,6 +40,8 @@ describe('change history sync', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
     });
 
     afterAll(async () => {
@@ -141,6 +145,35 @@ describe('change history sync', () => {
         await sync();
 
         expect(await storedRows()).toHaveLength(1001);
+    });
+
+    it('gets through 11 pages in one run when Amazon refuses each page three times', async () => {
+        const amazon = await vi.importActual<typeof HistoryModule>('@/amazon-ads/get-change-history');
+        getChangeHistory.mockImplementation(amazon.getChangeHistory);
+        vi.stubEnv('BIDBEACON_ADS_API_CLIENT_ID', 'test-client');
+        const requestedPages: number[] = [];
+        vi.stubGlobal('fetch', async (...[, options]: [string, { body: string }]) => {
+            const page = Number((JSON.parse(options.body) as { nextToken?: string }).nextToken ?? 1);
+            requestedPages.push(page);
+            if (requestedPages.filter(requested => requested === page).length <= 3) {
+                return new Response('', { status: 429 });
+            }
+            return Response.json({ events: [{ ...bidEvent, entityId: String(page) }], nextToken: page < 11 ? String(page + 1) : undefined });
+        });
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+
+        let isRunning = true;
+        const run = sync().finally(() => {
+            isRunning = false;
+        });
+        while (isRunning) {
+            await vi.advanceTimersByTimeAsync(1000);
+        }
+        await run;
+
+        expect(requestedPages).toHaveLength(44);
+        expect(await storedRows()).toHaveLength(11);
+        expect(Date.now() - NOW.getTime()).toBeLessThan(jobExpirySeconds('sync-change-history-for-account') * 1000);
     });
 
     it('leaves stored rows alone when a later page fails, and finishes on the next run', async () => {

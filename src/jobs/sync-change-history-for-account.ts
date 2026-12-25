@@ -49,6 +49,9 @@ export const syncChangeHistoryForAccountJob = boss
         seconds: 20 * 60,
         key: data => `${data.accountId}:${data.countryCode}`,
     })
+    .expire({
+        seconds: 60 * 60,
+    })
     .work(async jobs => {
         await Promise.all(
             jobs.map(job =>

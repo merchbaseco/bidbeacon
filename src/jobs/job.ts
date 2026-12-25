@@ -24,6 +24,10 @@ interface ScheduleOptions<T> {
     data?: T;
 }
 
+interface ExpireOptions {
+    seconds: number;
+}
+
 interface WorkOptions {
     batchSize?: number;
 }
@@ -42,6 +46,7 @@ export class Job<T extends JobData> {
     private delayOptions?: DelayOptions;
     private debounceOptions?: DebounceOptions<T>;
     private scheduleOptions?: ScheduleOptions<T>;
+    private expireOptions?: ExpireOptions;
     private workFn?: WorkHandler<T>;
     private workOpts?: WorkOptions;
 
@@ -73,6 +78,11 @@ export class Job<T extends JobData> {
 
     schedule(options: ScheduleOptions<T>): this {
         this.scheduleOptions = options;
+        return this;
+    }
+
+    expire(options: ExpireOptions): this {
+        this.expireOptions = options;
         return this;
     }
 
@@ -140,6 +150,10 @@ export class Job<T extends JobData> {
 
         if (this.delayOptions?.seconds) {
             options.startAfter = this.delayOptions.seconds;
+        }
+
+        if (this.expireOptions) {
+            options.expireInSeconds = this.expireOptions.seconds;
         }
 
         let jobId: string | null;
