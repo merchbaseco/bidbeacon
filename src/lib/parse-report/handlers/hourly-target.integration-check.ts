@@ -30,7 +30,7 @@ const STREAM_HOURS = [
     { hour: 19, bucketStart: '2026-12-15T03:00:00.000Z', impressions: 22_835, clicks: 145, spend: 50.46 },
 ];
 
-describe('handleHourlyTarget interim hours', () => {
+describe('handleHourlyTarget', () => {
     beforeEach(async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(INTERIM_CREATED_AT);
@@ -109,6 +109,38 @@ describe('handleHourlyTarget interim hours', () => {
 
         expect(result.heldHours).toHaveLength(1);
         expect(await hours()).toContainEqual([18, 24_593, 160, '53.83']);
+    });
+
+    it('counts a row without a target value as an error and stores the other rows', async () => {
+        vi.setSystemTime(FINAL_CREATED_AT);
+        stubReport([
+            { ...reportRow({ hour: 17, impressions: 900, clicks: 9, spend: 9 }), 'target.value': null },
+            reportRow({ hour: 18, impressions: 24_600, clicks: 161, spend: 54.2 }),
+            reportRow({ hour: 19, impressions: 22_900, clicks: 146, spend: 50.7 }),
+        ]);
+
+        const result = await handleHourlyTarget(input(FINAL_CREATED_AT));
+
+        expect(result).toMatchObject({ rowsProcessed: 3, successCount: 2, errorCount: 1 });
+        expect(await hours()).toEqual([
+            [17, 21_300, 128, '44.19'],
+            [18, 24_600, 161, '54.20'],
+            [19, 22_900, 146, '50.70'],
+        ]);
+    });
+
+    it.each([
+        [0, '2026-12-14T08:00:00.000Z'],
+        ['9', '2026-12-14T17:00:00.000Z'],
+        [23, '2026-12-15T07:00:00.000Z'],
+    ])('puts the bare hour %s into that local hour of date.value', async (hour, bucketStart) => {
+        vi.setSystemTime(FINAL_CREATED_AT);
+        await getDb().delete(performanceHourly);
+        stubReport([{ ...reportRow({ hour: 0, impressions: 50, clicks: 3, spend: 1.2 }), 'hour.value': hour }]);
+
+        await handleHourlyTarget(input(FINAL_CREATED_AT));
+
+        expect(await getDb().select().from(performanceHourly)).toMatchObject([{ bucketStart: new Date(bucketStart), bucketDate: '2026-12-14', bucketHour: Number(hour), clicks: 3 }]);
     });
 });
 
