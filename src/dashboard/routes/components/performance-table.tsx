@@ -1,4 +1,3 @@
-import { formatInTimeZone } from 'date-fns-tz';
 import { useAtom, useAtomValue } from 'jotai';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Badge } from '@/dashboard/components/ui/badge';
@@ -10,13 +9,12 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/d
 import { Skeleton } from '@/dashboard/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/dashboard/components/ui/table';
 import { EntityDetailsDialog } from '@/dashboard/routes/components/entity-details-dialog';
-import type { PerformanceRange } from '@/dashboard/routes/components/performance-metrics-config';
+import { getTableRange } from '@/dashboard/routes/components/performance-table-range';
 import { usePerformanceTable } from '@/dashboard/routes/hooks/use-performance-table';
 import { useSelectedAccountId } from '@/dashboard/routes/hooks/use-selected-accountid';
 import { useSelectedCountryCode } from '@/dashboard/routes/hooks/use-selected-country-code';
 import type { PerformanceEntityFilter } from '@/dashboard/state/performance-metrics-state';
 import { customRangeAtom, entityFiltersAtom, performanceRangeAtom } from '@/dashboard/state/performance-metrics-state';
-import { getPerformanceRange } from '@/lib/performance-range';
 import type { PerformanceDimension, PerformanceTableOutput } from '@/types/performance-api';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
@@ -517,20 +515,3 @@ const METRIC_COLUMNS = [
 ] as const;
 
 export { PerformanceTable };
-
-const ALL_TIME_FALLBACK_START = new Date(Date.UTC(2000, 0, 1));
-
-const getTableRange = ({ range, customRange, timezone }: { range: PerformanceRange; customRange: { start: string; end: string } | null; timezone: string }) => {
-    const hasCustomRange = Boolean(customRange?.start && customRange?.end);
-    const rangeResult = getPerformanceRange({
-        range,
-        timezone,
-        customRange: hasCustomRange ? customRange : null,
-        allTimeStartUtc: range === 'all_time' ? ALL_TIME_FALLBACK_START : null,
-    });
-
-    return {
-        startDate: formatInTimeZone(rangeResult.rangeStartZoned, timezone, 'MM-dd-yyyy'),
-        endDate: formatInTimeZone(rangeResult.rangeEndZoned, timezone, 'MM-dd-yyyy'),
-    };
-};
