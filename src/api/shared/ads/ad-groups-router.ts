@@ -1,13 +1,11 @@
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, ilike, or } from 'drizzle-orm';
-import { updateAdGroupBid } from '@/amazon-ads/update-ad-group-bid';
 import type { apiProcedure } from '@/api/trpc';
 import { router } from '@/api/trpc';
 import { db } from '@/db/index';
 import { adGroup, campaign } from '@/db/schema';
-import { recordEntityChange } from '@/lib/entity-change-history';
-import { adGroupDetailInputSchema, adGroupDetailOutputSchema, adGroupListInputSchema, adGroupListOutputSchema, updateAdGroupBidInputSchema, updateAdGroupBidOutputSchema } from '@/types/ads-api';
-import { formatDateTime, formatListResponse, getPagination, isSponsoredProducts, parseNumeric, resolveProfileId, toMoneyString } from './shared';
+import { adGroupDetailInputSchema, adGroupDetailOutputSchema, adGroupListInputSchema, adGroupListOutputSchema } from '@/types/ads-api';
+import { formatDateTime, formatListResponse, getPagination, parseNumeric } from './shared';
 
 export const buildAdGroupsRouter = (procedure: typeof apiProcedure) =>
     router({
@@ -103,82 +101,6 @@ export const buildAdGroupsRouter = (procedure: typeof apiProcedure) =>
                 }
 
                 return formatAdGroupRow(row);
-            }),
-        updateBid: procedure
-            .input(updateAdGroupBidInputSchema)
-            .output(updateAdGroupBidOutputSchema)
-            .mutation(async ({ ctx, input }) => {
-                ctx.assertAccountAccess(input.accountId);
-
-                const [row] = await db
-                    .select({
-                        adGroupId: adGroup.adGroupId,
-                        accountId: campaign.accountId,
-                        countryCode: campaign.countryCode,
-                        adProduct: adGroup.adProduct,
-                        bidAmount: adGroup.bidAmount,
-                    })
-                    .from(adGroup)
-                    .innerJoin(campaign, eq(adGroup.campaignId, campaign.campaignId))
-                    .where(and(eq(adGroup.adGroupId, input.adGroupId), eq(campaign.accountId, input.accountId)))
-                    .limit(1);
-
-                if (!row) {
-                    throw new TRPCError({
-                        code: 'NOT_FOUND',
-                        message: 'Ad group not found for this account.',
-                    });
-                }
-
-                if (!isSponsoredProducts(row.adProduct)) {
-                    throw new TRPCError({
-                        code: 'BAD_REQUEST',
-                        message: 'Bid updates are only supported for Sponsored Products ad groups.',
-                    });
-                }
-
-                if (!(row.accountId && row.countryCode)) {
-                    throw new TRPCError({
-                        code: 'BAD_REQUEST',
-                        message: 'Missing account id or country code for this entity.',
-                    });
-                }
-
-                const profileId = await resolveProfileId(row.accountId, row.countryCode);
-
-                await updateAdGroupBid({
-                    profileId,
-                    adGroupId: row.adGroupId,
-                    bid: input.bidAmount,
-                });
-
-                const updatedAt = new Date();
-                await db
-                    .update(adGroup)
-                    .set({
-                        bidAmount: toMoneyString(input.bidAmount),
-                        lastUpdatedDateTime: updatedAt,
-                    })
-                    .where(eq(adGroup.adGroupId, row.adGroupId));
-
-                await recordEntityChange({
-                    accountId: row.accountId,
-                    countryCode: row.countryCode,
-                    entityType: 'adGroup',
-                    entityId: row.adGroupId,
-                    eventType: 'bid_change',
-                    fieldName: 'bidAmount',
-                    previousValue: parseNumeric(row.bidAmount),
-                    newValue: input.bidAmount,
-                    changedAt: updatedAt,
-                    source: 'bidbeacon',
-                });
-
-                return {
-                    adGroupId: row.adGroupId,
-                    bidAmount: input.bidAmount,
-                    lastUpdatedDateTime: updatedAt.toISOString(),
-                };
             }),
     });
 

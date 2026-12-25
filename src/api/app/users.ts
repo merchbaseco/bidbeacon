@@ -5,13 +5,6 @@ import { userPreferences } from '@/db/schema';
 import { privateProcedure, router } from '../trpc';
 
 export const usersRouter = router({
-    me: privateProcedure.query(async ({ ctx }) => {
-        return {
-            merchbaseUserId: ctx.user.merchbaseUserId,
-            accessibleAccountIds: ctx.accessibleAccountIds,
-        };
-    }),
-
     getSelectedAccount: privateProcedure.query(async ({ ctx }) => {
         const prefs = await db.query.userPreferences.findFirst({
             where: eq(userPreferences.merchbaseUserId, ctx.user.merchbaseUserId),

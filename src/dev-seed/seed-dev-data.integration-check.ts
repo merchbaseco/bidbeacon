@@ -110,12 +110,13 @@ describe('the seeded database answers the dashboard', () => {
 
     it('returns a full window of daily performance ending today', async () => {
         const caller = createCaller([plan.accountId]);
-        const { data } = await caller.metrics.dailyPerformance({ accountId: plan.accountId, days: 14 });
+        const { granularity, points } = await caller.metrics.hourlyPerformance({ accountId: plan.accountId, countryCode: plan.countryCode, range: 'last_30_days' });
 
-        expect(data).toHaveLength(14);
-        expect(data.filter(point => point.impressions > 0).length).toBeGreaterThan(7);
-        expect(data.at(-1)?.impressions).toBeGreaterThan(0);
-        expect(data.some(point => point.acos > 0 && point.cpc > 0)).toBe(true);
+        expect(granularity).toBe('day');
+        expect(points).toHaveLength(30);
+        expect(points.filter(point => point.impressions > 0).length).toBeGreaterThan(7);
+        expect(points.at(-1)?.impressions).toBeGreaterThan(0);
+        expect(points.some(point => point.acos > 0)).toBe(true);
     });
 
     it('returns today at hourly granularity with a comparison', async () => {
@@ -163,18 +164,10 @@ describe('the seeded database answers the dashboard', () => {
         expect(eventStream.histogram.some(bucket => bucket.count > 0)).toBe(true);
     });
 
-    it('finds seeded entities through account search', async () => {
-        const caller = createCaller([plan.accountId]);
-        const { results } = await caller.metrics.searchEntities({ accountId: plan.accountId, query: 'merino' });
-
-        expect(results.length).toBeGreaterThan(0);
-        expect(results.some(result => result.type === 'campaign')).toBe(true);
-    });
-
     it('still refuses an account the caller cannot access', async () => {
         const caller = createCaller([]);
 
-        await expect(caller.metrics.dailyPerformance({ accountId: plan.accountId, days: 7 })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await expect(caller.metrics.hourlyPerformance({ accountId: plan.accountId, countryCode: plan.countryCode, range: 'today' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
     });
 
     it('refills rather than duplicates when it runs again', async () => {

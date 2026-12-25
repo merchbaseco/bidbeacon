@@ -1,5 +1,3 @@
-import { eq } from 'drizzle-orm';
-import { z } from 'zod';
 import { db } from '@/db/index';
 import { workerControl } from '@/db/schema';
 import { getDlqUrlFromMainQueue, getQueueMetrics } from '@/worker/sqs-client';
@@ -11,33 +9,6 @@ let metricsCache: { data: { mainQueue: WorkerMetricsResult; dlq: WorkerMetricsRe
 const METRICS_CACHE_TTL_MS = 30_000; // 30 seconds
 
 export const workerRouter = router({
-    status: privateProcedure.query(async ({ ctx }) => {
-        // Only show worker status to users with account access
-        if (ctx.accessibleAccountIds.length === 0) {
-            return { enabled: false, messagesPerSecond: 0 };
-        }
-
-        const control = await db.select().from(workerControl).where(eq(workerControl.id, 'main')).limit(1);
-
-        if (control.length === 0) {
-            try {
-                await db.insert(workerControl).values({ id: 'main', enabled: true, messagesPerSecond: 0 });
-            } catch {
-                // Row might have been created by another request, ignore
-            }
-            return {
-                enabled: true,
-                messagesPerSecond: 0,
-            };
-        }
-
-        return {
-            enabled: control[0].enabled,
-            messagesPerSecond: control[0].messagesPerSecond ?? 0,
-            updatedAt: control[0].updatedAt,
-        };
-    }),
-
     start: privateProcedure.mutation(async ({ ctx }) => {
         // Only allow users with account access to control worker
         if (ctx.accessibleAccountIds.length === 0) {
@@ -87,37 +58,6 @@ export const workerRouter = router({
             updatedAt: result[0].updatedAt,
         };
     }),
-
-    speed: privateProcedure
-        .input(
-            z.object({
-                messagesPerSecond: z.number().min(0),
-            })
-        )
-        .mutation(async ({ ctx, input }) => {
-            // Only allow users with account access to control worker
-            if (ctx.accessibleAccountIds.length === 0) {
-                return { enabled: false, messagesPerSecond: 0 };
-            }
-
-            const result = await db
-                .insert(workerControl)
-                .values({ id: 'main', messagesPerSecond: input.messagesPerSecond })
-                .onConflictDoUpdate({
-                    target: workerControl.id,
-                    set: {
-                        messagesPerSecond: input.messagesPerSecond,
-                        updatedAt: new Date(),
-                    },
-                })
-                .returning();
-
-            return {
-                enabled: result[0].enabled,
-                messagesPerSecond: result[0].messagesPerSecond ?? 0,
-                updatedAt: result[0].updatedAt,
-            };
-        }),
 
     metrics: privateProcedure.query(async ({ ctx }) => {
         const emptyMetrics = {

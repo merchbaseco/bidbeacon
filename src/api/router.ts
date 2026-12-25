@@ -9,7 +9,6 @@ import { reportsRouter } from './app/reports';
 import { usersRouter } from './app/users';
 import { workerRouter } from './app/worker';
 import { publicOperationProcedures } from './public/operation-router';
-import { publicApiRouter } from './public/router';
 import { router } from './trpc';
 
 export const appRouter = router({
@@ -18,7 +17,6 @@ export const appRouter = router({
     accounts: accountsRouter,
     ads: adsRouter,
     entityHistory: createEntityHistoryRouter(db),
-    api: publicApiRouter,
     metrics: metricsRouter,
     performanceTable: performanceRouter,
     users: usersRouter,

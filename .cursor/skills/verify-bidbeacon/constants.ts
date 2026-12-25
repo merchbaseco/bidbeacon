@@ -12,7 +12,7 @@ export const STATE_ROOT = '/tmp/bidbeacon-verify';
 export const RUN_PATH = '/tmp/bidbeacon-verify/run.json';
 export const DASHBOARD_PORTS = [4173, 4174] as const;
 
-const AMAZON_EXACT_NAMES = new Set(['accounts.sync', 'accounts.syncAdEntities', 'ads.targets.updateBid', 'ads.adGroups.updateBid', 'reports.create', 'reports.retrieve', 'reports.triggerUpdate']);
+const AMAZON_EXACT_NAMES = new Set(['accounts.sync', 'accounts.syncAdEntities', 'ads.targets.updateBid', 'reports.retrieve', 'reports.triggerUpdate']);
 
 export const amazonWriteRefusal = (name: string) => {
     if (name.startsWith('create_') || name.startsWith('update_') || AMAZON_EXACT_NAMES.has(name)) {

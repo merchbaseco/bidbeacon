@@ -103,15 +103,6 @@ export const useWebSocket = () => {
                         // Invalidate dashboard summary queries to refresh the table
                         utils.reports.summary.invalidate();
                         break;
-                    case 'api-metrics:updated':
-                        // Invalidate API metrics queries to refresh the table
-                        // Note: adsApi uses 5-minute intervals and refreshes automatically
-                        utils.metrics.adsApi.invalidate();
-                        break;
-                    case 'job-metrics:updated':
-                        // Invalidate job metrics queries to refresh the chart
-                        utils.metrics.job.invalidate();
-                        break;
                     case 'events:updated':
                         utils.metrics.events.invalidate();
                         break;

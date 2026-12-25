@@ -7,8 +7,6 @@ import { db } from '@/db/index';
 import { reportDatasetMetadata } from '@/db/schema';
 import { updateReportDatasetForAccountJob } from '@/jobs/update-report-dataset-for-account';
 import { updateReportStatusJob } from '@/jobs/update-report-status';
-import { createReportForDataset } from '@/lib/create-report/index';
-import { parseReport } from '@/lib/parse-report/index';
 import { AGGREGATION_TYPES, ENTITY_TYPES } from '@/types/reports';
 
 export const buildReportsRouter = (procedure: typeof apiProcedure) =>
@@ -102,22 +100,6 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
                 return true;
             }),
 
-        create: procedure
-            .input(
-                z.object({
-                    accountId: z.string(),
-                    countryCode: z.string(),
-                    timestamp: z.string(),
-                    aggregation: z.enum(AGGREGATION_TYPES),
-                    entityType: z.enum(ENTITY_TYPES),
-                })
-            )
-            .mutation(async ({ ctx, input }) => {
-                ctx.assertAccountAccess(input.accountId);
-                const reportId = await createReportForDataset(input);
-                return { reportId };
-            }),
-
         retrieve: procedure
             .input(
                 z.object({
@@ -153,37 +135,6 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
                 );
 
                 return response;
-            }),
-
-        parse: procedure
-            .input(
-                z.object({
-                    accountId: z.string(),
-                    countryCode: z.string(),
-                    timestamp: z.string(),
-                    aggregation: z.enum(AGGREGATION_TYPES),
-                    entityType: z.enum(ENTITY_TYPES),
-                })
-            )
-            .mutation(async ({ ctx, input }) => {
-                ctx.assertAccountAccess(input.accountId);
-                const periodStart = new Date(input.timestamp);
-                const metadata = await db.query.reportDatasetMetadata.findFirst({
-                    where: and(
-                        eq(reportDatasetMetadata.accountId, input.accountId),
-                        eq(reportDatasetMetadata.countryCode, input.countryCode),
-                        eq(reportDatasetMetadata.periodStart, periodStart),
-                        eq(reportDatasetMetadata.aggregation, input.aggregation),
-                        eq(reportDatasetMetadata.entityType, input.entityType)
-                    ),
-                });
-
-                if (!metadata) {
-                    throw new Error('Report metadata not found for the requested dataset');
-                }
-
-                const result = await parseReport(metadata.uid);
-                return { rowsProcessed: result.rowsProcessed };
             }),
 
         refresh: procedure

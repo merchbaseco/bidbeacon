@@ -5,9 +5,9 @@ import Fastify from 'fastify';
 import { generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
+import { usersRouter } from '@/api/app/users';
 import { createBidBeaconRealtimeTicketStore, REALTIME_PROTOCOL, registerRealtimeTicketRoute } from '@/api/events/realtime';
 import { registerWebSocketRoute } from '@/api/events/websocket';
-import { usersApiRouter } from '@/api/public/users';
 import type { Database } from '@/db';
 import { advertiserAccount, userAccountAccess } from '@/db/schema';
 import { createTestDatabase } from '@/operations/testing/create-test-database';
@@ -118,7 +118,7 @@ describe('BidBeacon real database Cloudflare cutover', () => {
                 expect(authorized.credentialKind).not.toBe('session');
             }
             const apiPrincipal = await authorize('bidbeacon-api.merchbase.co', apiPerson);
-            const preferenceCaller = usersApiRouter.createCaller({
+            const preferenceCaller = usersRouter.createCaller({
                 accessError: null,
                 accessibleAccountIds: apiPrincipal.principal.legacyAdsAccountIds,
                 accessibleAdvertiserAccountIds: apiPrincipal.principal.accessibleAccountIds,

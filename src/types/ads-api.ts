@@ -45,19 +45,6 @@ const targetFiltersSchema = z.object({
     targetMatchType: z.string().optional(),
 });
 
-export const campaignListInputSchema = z.object({
-    accountId: z.string(),
-    countryCode: z.string().optional(),
-    pagination: paginationSchema.optional(),
-    filters: campaignFiltersSchema.optional(),
-    sort: z
-        .object({
-            field: campaignSortFieldSchema,
-            direction: sortDirectionSchema.optional(),
-        })
-        .optional(),
-});
-
 export const adGroupListInputSchema = z.object({
     accountId: z.string(),
     countryCode: z.string().optional(),
@@ -185,11 +172,6 @@ const targetRowSchema = z.object({
     lastUpdatedDateTime: z.string(),
 });
 
-export const campaignListOutputSchema = z.object({
-    rows: z.array(campaignRowSchema),
-    nextCursor: z.string().nullable(),
-});
-
 export const adGroupListOutputSchema = z.object({
     rows: z.array(adGroupRowSchema),
     nextCursor: z.string().nullable(),
@@ -216,22 +198,10 @@ const bidAmountSchema = z
     .refine(value => Number.isFinite(value), { message: 'bidAmount must be a finite number.' })
     .refine(value => Number(value.toFixed(2)) === value, { message: 'bidAmount must have at most 2 decimal places.' });
 
-export const updateAdGroupBidInputSchema = z.object({
-    accountId: z.string(),
-    adGroupId: z.string(),
-    bidAmount: bidAmountSchema,
-});
-
 export const updateTargetBidInputSchema = z.object({
     accountId: z.string(),
     targetId: z.string(),
     bidAmount: bidAmountSchema,
-});
-
-export const updateAdGroupBidOutputSchema = z.object({
-    adGroupId: z.string(),
-    bidAmount: z.number(),
-    lastUpdatedDateTime: z.string(),
 });
 
 export const updateTargetBidOutputSchema = z.object({
