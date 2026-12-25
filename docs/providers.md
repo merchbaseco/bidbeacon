@@ -73,7 +73,10 @@ Amazon's docs pages need JavaScript. The same pages are plain markdown at `https
 
 - Call `POST /history` on the regional host. The host in Amazon's docs answers 403 (measured 2026-02-12).
 - Start the window at local midnight 89 days back. 90 is rejected.
-- **An empty answer does not mean nothing changed.** Never delete what we recorded because Amazon left it out. From at least 2026-11-25 to 12-24 every answer was empty, and the sync, which then replaced each finished day with it, deleted 820 of our own rows.
+- **Each event type needs `eventTypeIds` or `parents`.** Without either, Amazon answers 200 with no events, and its reference doesn't say so. `useProfileIdAdvertiser` covers the whole account. For 2026-12-19 and 20 that found 512 changes, where the request without it found none (measured 2026-12-25).
+- An empty or partial answer does not mean nothing changed. Never delete what we recorded because Amazon left it out: until 2026-12 that deleted our own rows every night.
+- Creating something is one `CREATED` event without the settings it was created with. Money arrives as `30.0`.
+- The limit is unpublished and tight. Of 35 calls at least 30 seconds apart, 13 got a 429 without `Retry-After` (2026-12-25). A page holds 200 events; 89 days of the main account took 11 pages.
 - We ask for state, budget and bid only. Bid-strategy and placement changes exist only in what we recorded ourselves.
 
 ## Marketing Stream and AWS

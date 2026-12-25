@@ -6,20 +6,22 @@ import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
 
 const historyFilterSchema = z.enum(['BID_AMOUNT', 'BUDGET_AMOUNT', 'END_DATE', 'IN_BUDGET', 'NAME', 'PLACEMENT_GROUP', 'SMART_BIDDING_STRATEGY', 'START_DATE', 'STATUS']);
 
-const historyEventTypeSchema = z.object({
-    eventTypeIds: z.array(z.string()).max(10).optional(),
-    filters: z.array(historyFilterSchema).max(10).optional(),
-    parents: z
-        .array(
-            z.object({
-                adGroupId: z.string().optional(),
-                campaignId: z.string().optional(),
-                useProfileIdAdvertiser: z.boolean().optional(),
-            })
-        )
-        .max(10)
-        .optional(),
-});
+const historyEventTypeSchema = z
+    .object({
+        eventTypeIds: z.array(z.string()).max(10).optional(),
+        filters: z.array(historyFilterSchema).max(10).optional(),
+        parents: z
+            .array(
+                z.object({
+                    adGroupId: z.string().optional(),
+                    campaignId: z.string().optional(),
+                    useProfileIdAdvertiser: z.boolean().optional(),
+                })
+            )
+            .max(10)
+            .optional(),
+    })
+    .refine(eventType => eventType.eventTypeIds?.length || eventType.parents?.length, { message: 'An event type needs eventTypeIds or parents.' });
 
 const historyEventTypesSchema = z
     .object({
@@ -77,23 +79,32 @@ export type GetChangeHistoryOptions = {
     eventTypes: z.infer<typeof historyEventTypesSchema>;
 };
 
+// WARNING: Without parents or ids, Amazon answers 200 with no events (measured 2026-12-25).
+const WHOLE_ACCOUNT = { parents: [{ useProfileIdAdvertiser: true }] };
+
 export const DEFAULT_CHANGE_HISTORY_EVENT_TYPES: z.infer<typeof historyEventTypesSchema> = {
     CAMPAIGN: {
+        ...WHOLE_ACCOUNT,
         filters: ['STATUS', 'BUDGET_AMOUNT'],
     },
     AD_GROUP: {
+        ...WHOLE_ACCOUNT,
         filters: ['STATUS', 'BID_AMOUNT'],
     },
     AD: {
+        ...WHOLE_ACCOUNT,
         filters: ['STATUS'],
     },
     KEYWORD: {
+        ...WHOLE_ACCOUNT,
         filters: ['STATUS', 'BID_AMOUNT'],
     },
     PRODUCT_TARGETING: {
+        ...WHOLE_ACCOUNT,
         filters: ['STATUS', 'BID_AMOUNT'],
     },
     NEGATIVE_KEYWORD: {
+        ...WHOLE_ACCOUNT,
         filters: ['STATUS'],
     },
 };
