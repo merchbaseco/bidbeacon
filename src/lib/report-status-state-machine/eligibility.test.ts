@@ -58,7 +58,6 @@ describe('report refresh scheduling', () => {
         const periodStart = localDate(2026, 3, 7);
         const schedule = getRefreshSchedule(periodStart, 'daily', 'US', 'target');
 
-        // T+1 is still standard time; T+3 lands after the spring-forward change.
         expect(schedule[0]?.toISOString()).toBe('2026-03-08T08:00:00.000Z');
         expect(schedule[1]?.toISOString()).toBe('2026-03-10T07:00:00.000Z');
     });
@@ -104,7 +103,6 @@ describe('report refresh scheduling', () => {
 
     it('moves a row scheduled under the old milestones to the next new milestone', () => {
         const periodStart = localDate(2026, 11, 5);
-        // Created at the retired T+5 milestone; T+7 is no longer a milestone.
         const lastReportCreatedAt = new Date('2026-11-10T08:00:10.000Z');
 
         expect(isEligibleForReport(periodStart, 'daily', 'target', lastReportCreatedAt, 'US', new Date('2026-11-12T08:00:00.000Z'))).toBe(false);
@@ -139,18 +137,16 @@ describe('report refresh scheduling', () => {
 
     it("never creates a search-term report for a date past Amazon's 65-day window", () => {
         const now = new Date('2026-12-05T18:00:00.000Z');
-        const day64 = localDate(2026, 10, 2); // earliest date in the window
+        const day64 = localDate(2026, 10, 2);
         const day66 = localDate(2026, 9, 30);
 
         expect(isEligibleForReport(day64, 'daily', 'search_term', null, 'US', now)).toBe(true);
         expect(isEligibleForReport(day66, 'daily', 'search_term', null, 'US', now)).toBe(false);
         expect(isPastReportCreationWindow(day66, 'search_term', 'US', now)).toBe(true);
         expect(getNextRefreshTime({ reportId: null, periodStart: day66, aggregation: 'daily', entityType: 'search_term', lastReportCreatedAt: null, countryCode: 'US' }, now)).toBeNull();
-        // An in-flight report for that date is still polled.
         expect(
             getNextRefreshTime({ reportId: 'in-flight', periodStart: day66, aggregation: 'daily', entityType: 'search_term', lastReportCreatedAt: null, countryCode: 'US' }, now)?.toISOString()
         ).toBe('2026-12-05T18:05:00.000Z');
-        // Target rows have no such window here; the planner deletes them at their own retention edge.
         expect(isPastReportCreationWindow(day66, 'target', 'US', now)).toBe(false);
     });
 });

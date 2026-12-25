@@ -16,7 +16,6 @@ export const useReports = () => {
     const accountId = useSelectedAccountId();
     const countryCode = useSelectedCountryCode();
     const source = useAtomValue(sourceAtom);
-    // Search-term reports exist only at daily grain.
     const selectedAggregation = useAtomValue(aggregationAtom);
     const aggregation = source === 'search_term' ? 'daily' : selectedAggregation;
     const statusFilter = useAtomValue(statusFilterAtom);
@@ -26,9 +25,6 @@ export const useReports = () => {
     const apiUtils = api.useUtils();
 
     const dateRange = useMemo(() => {
-        // Round dates up to nearest minute to ensure stable query keys across components
-        // This prevents multiple components from creating separate queries due to
-        // millisecond-level timestamp differences
         const now = new Date();
         const roundedNow = roundUpToNearestMinute(now);
         const from = new Date(roundedNow.getTime() - days * 24 * 60 * 60 * 1000);
@@ -49,14 +45,11 @@ export const useReports = () => {
         },
         {
             enabled: !!accountId && !!countryCode,
-            staleTime: Number.POSITIVE_INFINITY, // Never refetch due to staleness - rely on WebSocket events for invalidation
-            placeholderData: keepPreviousData, // Keep previous page visible while fetching new page
+            staleTime: Number.POSITIVE_INFINITY,
+            placeholderData: keepPreviousData,
         }
     );
 
-    // Populate reports.get cache with data from summary so individual queries don't fire
-    // This data is fresh since it comes from the summary query
-    // Both queries use staleTime: Infinity, so they won't refetch until invalidated via WebSocket events
     useEffect(() => {
         if (data?.data) {
             for (const report of data.data) {

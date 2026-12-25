@@ -1,8 +1,3 @@
-/**
- * Centralized report configuration map.
- * Maps aggregation -> entityType -> ReportConfig
- */
-
 import type { AggregationType, EntityType, ReportConfig, ReportConfigMap } from '@/types/reports';
 import { dailySearchTermReportConfig } from './daily-search-term';
 import { dailyTargetReportConfig } from './daily-target';

@@ -13,14 +13,6 @@ export type SearchTermSearchPage = {
     totals: SearchMetricTotals;
 };
 
-/**
- * Search-term rows: one customer search term under one ad and one target in one marketplace,
- * with metrics summed over the requested date range. Aggregation, filtering,
- * ordering, keyset continuation, the page limit, and the filtered-result summary all run in
- * Postgres, so a page never pulls the whole range into the process. Ancestor names and target
- * settings come from the current entity tables; a row whose entities are no longer synced
- * still returns its IDs and metrics.
- */
 export const querySearchTermSearchPage = async (
     context: OperationContext,
     account: { adsAccountId: string; countryCode: string },
@@ -235,7 +227,6 @@ const buildFilterCondition = (filter: SearchFilter): SQL => {
     }
 };
 
-// Rows strictly after the cursor boundary under the requested order, with nulls last in either direction.
 const buildKeysetCondition = (orderBy: readonly SearchOrder[], boundary: readonly unknown[], index: number): SQL => {
     const order = orderBy[index];
     if (!order) {
@@ -252,7 +243,6 @@ const buildKeysetCondition = (orderBy: readonly SearchOrder[], boundary: readonl
     return sql`(${after} OR (${equal} AND ${buildKeysetCondition(orderBy, boundary, index + 1)}))`;
 };
 
-// Narrow the archive scan by stored identifiers before aggregation.
 const PUSHDOWN_COLUMNS = {
     'searchTerm.text': searchTermDaily.searchTerm,
     'ad.id': searchTermDaily.adId,

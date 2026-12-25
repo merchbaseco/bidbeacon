@@ -26,10 +26,6 @@ import { logger } from '@/utils/logger';
 const PORT = Number(process.env.BIDBEACON_PORT) || 8080;
 const healthProcessStartedAt = new Date();
 
-// ============================================================================
-// BidBeacon Server Startup
-// ============================================================================
-
 const main = async () => {
     logger.info('Starting BidBeacon Server');
     const access = getBidBeaconAccess();
@@ -39,50 +35,36 @@ const main = async () => {
 
     const fastify = createServer();
 
-    // Fastify setup
     await registerPlugins(fastify);
     registerErrorHandlers(fastify);
     registerShutdownHandlers(fastify);
 
-    // Database
     await runMigrations();
     await testConnection();
     await access.initialize();
     await registerRoutes(fastify);
 
-    // Cleanup tasks
     await performStartupCleanup();
 
-    // Background jobs
     if (runtimeFlags.runServerJobRunner) {
         await startJobs();
     } else {
         logger.info('Server job runner disabled via BIDBEACON_DISABLE_SERVER_JOB_RUNNER');
     }
 
-    // Start server
     await fastify.listen({ port: PORT, host: '0.0.0.0' });
 
     logger.info(`BidBeacon Server ready on port ${PORT}`);
 };
 
-// ============================================================================
-// Cleanup Tasks
-// ============================================================================
-
 const performStartupCleanup = async () => {
     logger.info('Performing startup cleanup tasks');
 
     try {
-        // Reset any stuck refreshing flags in report_dataset_metadata
-        // This handles cases where the server crashed or restarted while records were marked as refreshing
         await db.update(reportDatasetMetadata).set({ refreshing: false }).where(eq(reportDatasetMetadata.refreshing, true));
 
-        // Reset stuck 'parsing' status back to 'fetching' to allow complete and successful retry of parsing.
         await db.update(reportDatasetMetadata).set({ status: 'fetching' }).where(eq(reportDatasetMetadata.status, 'parsing'));
 
-        // Reset any stuck fetching flags in account_dataset_metadata
-        // These flags indicate in-progress entity syncs that won't complete after a crash
         await db
             .update(accountDatasetMetadata)
             .set({
@@ -107,10 +89,6 @@ const performStartupCleanup = async () => {
     }
 };
 
-// ============================================================================
-// Helpers
-// ============================================================================
-
 const registerPlugins = async (fastify: FastifyInstance) => {
     await fastify.register(helmet);
     await fastify.register(websocket);
@@ -118,17 +96,14 @@ const registerPlugins = async (fastify: FastifyInstance) => {
         origin: (origin, callback) => {
             const allowedOrigins = ['https://bidbeacon.merchbase.co'];
 
-            // Allow requests with no origin (e.g., mobile apps, server-to-server)
             if (!origin) {
                 return callback(null, true);
             }
 
-            // Check if origin is in allowed list
             if (allowedOrigins.includes(origin)) {
                 return callback(null, true);
             }
 
-            // Allow any localhost origin for development convenience
             try {
                 const url = new URL(origin);
                 if (process.env.NODE_ENV === 'development' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) {
@@ -153,7 +128,6 @@ const registerRoutes = async (fastify: FastifyInstance) => {
         readSignals: () => readHealthSignals(db, healthProcessStartedAt),
     });
 
-    // Auth, realtime ticket, and WebSocket endpoints are registered before tRPC.
     fastify.post(
         '/api/internal/access-snapshot',
         {
@@ -201,7 +175,6 @@ const registerRoutes = async (fastify: FastifyInstance) => {
         resourceUrl: getMcpResourceUrl(),
     });
 
-    // tRPC API routes
     await fastify.register(fastifyTRPCPlugin, {
         prefix: '/api',
         trpcOptions: {

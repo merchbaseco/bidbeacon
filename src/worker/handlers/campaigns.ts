@@ -7,12 +7,8 @@ import { createContextLogger } from '@/utils/logger';
 import { campaignSchema } from '@/worker/schemas';
 import { resolveAmsDeliveryStatus, resolveAmsState } from './ams-state';
 
-/**
- * Handle Campaign Management Campaign events
- */
 export const handleCampaigns = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('campaign', async () => {
-        // Validate payload with Zod (AMS uses snake_case)
         const validationResult = campaignSchema.safeParse(payload);
         if (!validationResult.success) {
             const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
@@ -23,14 +19,13 @@ export const handleCampaigns = async (payload: unknown): Promise<void> => {
 
         const data = validationResult.data;
 
-        // Map from snake_case (AMS) to camelCase (Drizzle schema)
         const record = {
             datasetId: data.dataset_id,
             campaignId: data.campaign_id,
             portfolioId: data.portfolio_id ?? null,
             adProduct: data.ad_product,
             marketplaceScope: data.marketplace_scope ?? null,
-            marketplaces: data.marketplaces ?? null, // Array stored as jsonb
+            marketplaces: data.marketplaces ?? null,
             name: data.name,
             skanAppId: data.skan_app_id ?? null,
             startDateTime: data.start_date_time ? new Date(data.start_date_time) : null,
@@ -43,10 +38,9 @@ export const handleCampaigns = async (payload: unknown): Promise<void> => {
             salesChannel: data.sales_channel ?? null,
             isMultiAdGroupsEnabled: data.is_multi_ad_groups_enabled ?? null,
             purchaseOrderNumber: data.purchase_order_number ?? null,
-            // Nested objects stored as jsonb
             state: data.state ?? null,
             status: data.status ?? null,
-            tags: data.tags ?? null, // Array of { key, value } objects
+            tags: data.tags ?? null,
             budgets: data.budgets ?? null,
             frequencies: data.frequencies ?? null,
             autoCreationSettings: data.auto_creation_settings ?? null,
@@ -55,7 +49,6 @@ export const handleCampaigns = async (payload: unknown): Promise<void> => {
             flights: data.flights ?? null,
         };
 
-        // Upsert with idempotency using campaignId (unique identifier)
         await db
             .insert(amsCmCampaigns)
             .values(record)

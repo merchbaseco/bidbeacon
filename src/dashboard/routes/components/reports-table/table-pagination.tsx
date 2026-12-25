@@ -14,7 +14,6 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
         const maxVisiblePages = 5;
 
         if (totalPages <= maxVisiblePages) {
-            // Show all pages if total pages is less than max visible
             for (let i = 1; i <= totalPages; i++) {
                 const page = i;
                 items.push(
@@ -32,7 +31,6 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
                 );
             }
         } else {
-            // Show first page
             items.push(
                 <PaginationItem key={1}>
                     <PaginationLink
@@ -47,21 +45,17 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
                 </PaginationItem>
             );
 
-            // Calculate start and end of visible range
             let start = Math.max(2, currentPage - 1);
             let end = Math.min(totalPages - 1, currentPage + 1);
 
-            // Adjust if we're near the start
             if (currentPage <= 3) {
                 end = Math.min(4, totalPages - 1);
             }
 
-            // Adjust if we're near the end
             if (currentPage >= totalPages - 2) {
                 start = Math.max(2, totalPages - 3);
             }
 
-            // Add ellipsis before if needed
             if (start > 2) {
                 items.push(
                     <PaginationItem key="ellipsis-start">
@@ -70,7 +64,6 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
                 );
             }
 
-            // Add visible pages
             for (let i = start; i <= end; i++) {
                 const page = i;
                 items.push(
@@ -88,7 +81,6 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
                 );
             }
 
-            // Add ellipsis after if needed
             if (end < totalPages - 1) {
                 items.push(
                     <PaginationItem key="ellipsis-end">
@@ -97,7 +89,6 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
                 );
             }
 
-            // Show last page
             items.push(
                 <PaginationItem key={totalPages}>
                     <PaginationLink

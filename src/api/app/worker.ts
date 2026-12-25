@@ -4,14 +4,12 @@ import { workerControl } from '@/db/schema';
 import { logger } from '@/utils/logger';
 import { getDlqUrlFromMainQueue, getQueueMetrics } from '@/worker/sqs-client';
 
-// Cache for worker metrics - CloudWatch API calls are slow and data is delayed anyway
 type WorkerMetricsResult = Awaited<ReturnType<typeof getQueueMetrics>>;
 let metricsCache: { data: { mainQueue: WorkerMetricsResult; dlq: WorkerMetricsResult }; expiresAt: number } | null = null;
-const METRICS_CACHE_TTL_MS = 30_000; // 30 seconds
+const METRICS_CACHE_TTL_MS = 30_000;
 
 export const workerRouter = router({
     start: privateProcedure.mutation(async ({ ctx }) => {
-        // Only allow users with account access to control worker
         if (ctx.accessibleAccountIds.length === 0) {
             return { enabled: false, messagesPerSecond: 0 };
         }
@@ -36,7 +34,6 @@ export const workerRouter = router({
     }),
 
     stop: privateProcedure.mutation(async ({ ctx }) => {
-        // Only allow users with account access to control worker
         if (ctx.accessibleAccountIds.length === 0) {
             return { enabled: false, messagesPerSecond: 0 };
         }
@@ -81,12 +78,10 @@ export const workerRouter = router({
             messagesDeletedLast60s: 0,
         };
 
-        // Only show worker metrics to users with account access
         if (ctx.accessibleAccountIds.length === 0) {
             return { mainQueue: emptyMetrics, dlq: emptyMetrics };
         }
 
-        // Return cached result if still valid
         if (metricsCache && Date.now() < metricsCache.expiresAt) {
             return metricsCache.data;
         }
@@ -123,7 +118,6 @@ export const workerRouter = router({
             dlq: dlqMetrics,
         };
 
-        // Cache the result
         metricsCache = { data: result, expiresAt: Date.now() + METRICS_CACHE_TTL_MS };
 
         return result;

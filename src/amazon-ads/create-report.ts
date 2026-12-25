@@ -1,21 +1,12 @@
-/**
- * Amazon Ads API - Create Report Bridge
- * Handles creating reports via the Amazon Ads API
- */
-
 import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';
 import { refreshAccessToken } from './reauth';
 import { AMAZON_ADS_REPORT_CREATE_RETRY, type ThrottledResponse, throttledFetch } from './throttled-fetch';
 
-// ============================================================================
-// Schemas
-// ============================================================================
-
 const datePeriodSchema = z.object({
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD format
-    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD format
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
 const periodSchema = z.object({
@@ -28,7 +19,7 @@ const reportQuerySchema = z.object({
 });
 
 const reportRequestSchema = z.object({
-    format: z.string(), // e.g., "CSV"
+    format: z.string(),
     periods: z.array(periodSchema),
     query: reportQuerySchema,
     formatOptions: z.unknown().optional(),
@@ -43,16 +34,15 @@ const createReportRequestSchema = z.object({
     reports: z.array(reportRequestSchema),
 });
 
-// Response schemas
 const linkedAccountSchema = z.object({
     advertiserAccountId: z.string(),
 });
 
 const reportResponseSchema = z.object({
     reportId: z.string(),
-    status: z.string(), // e.g., "PENDING"
-    creationDateTime: z.string(), // ISO datetime
-    lastUpdatedDateTime: z.string(), // ISO datetime
+    status: z.string(),
+    creationDateTime: z.string(),
+    lastUpdatedDateTime: z.string(),
     format: z.string(),
     periods: z.array(periodSchema),
     query: reportQuerySchema,
@@ -77,10 +67,6 @@ const createReportResponseSchema = z.object({
     success: z.array(successItemSchema),
 });
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type CreateReportRequest = z.infer<typeof createReportRequestSchema>;
 export type CreateReportResponse = z.infer<typeof createReportResponseSchema>;
 export type ReportResponse = z.infer<typeof reportResponseSchema>;
@@ -93,8 +79,8 @@ export interface CreateReportOptions {
         format: string;
         periods: Array<{
             datePeriod: {
-                startDate: string; // YYYY-MM-DD
-                endDate: string; // YYYY-MM-DD
+                startDate: string;
+                endDate: string;
             };
         }>;
         query: {
@@ -105,16 +91,6 @@ export interface CreateReportOptions {
     }>;
 }
 
-// ============================================================================
-// API Bridge Function
-// ============================================================================
-
-/**
- * Creates a report via the Amazon Ads API
- * @param options - Request options including accessRequestedAccounts and reports
- * @param region - API region (default: 'na' for North America)
- * @returns The created report response
- */
 export const createReport = async (options: CreateReportOptions, region: ApiRegion = 'na', priority = 5): Promise<CreateReportResponse> => {
     return withTracking({ apiName: 'createReport', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
@@ -127,13 +103,11 @@ export const createReport = async (options: CreateReportOptions, region: ApiRegi
         const baseUrl = getApiBaseUrl(region);
         const url = `${baseUrl}/adsApi/v1/create/reports`;
 
-        // Build request body
         const requestBody: CreateReportRequest = {
             accessRequestedAccounts: options.accessRequestedAccounts,
             reports: options.reports,
         };
 
-        // Validate request body
         const validatedRequestBody = createReportRequestSchema.parse(requestBody);
 
         const headers: Record<string, string> = {
@@ -156,7 +130,6 @@ export const createReport = async (options: CreateReportOptions, region: ApiRegi
             onMetrics: recordRequestMetrics,
         });
 
-        // Store status code for tracking (even if error)
         const statusCode = response.status;
 
         if (!response.ok) {
@@ -170,7 +143,6 @@ export const createReport = async (options: CreateReportOptions, region: ApiRegi
 
         const jsonData = await response.json();
         const result = createReportResponseSchema.parse(jsonData);
-        // Attach status code to result for tracking
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });

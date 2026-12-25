@@ -2,10 +2,6 @@ import { Switch } from '@/dashboard/components/ui/switch';
 import { useSearchTermSource } from '@/dashboard/routes/hooks/use-search-term-source';
 import { useSelectedAccountId } from '@/dashboard/routes/hooks/use-selected-accountid';
 
-/**
- * Off switch for the selected account's search-term reports. Off stops new search-term
- * reports and planning; reports already in flight finish, and target reports are never affected.
- */
 export const SearchTermSourceSwitch = () => {
     const accountId = useSelectedAccountId();
     if (!accountId) {

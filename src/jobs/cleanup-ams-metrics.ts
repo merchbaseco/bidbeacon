@@ -1,8 +1,3 @@
-/**
- * Job: Enforce retention for operational telemetry, raw AMS stream data, and search terms.
- * Runs hourly and deletes bounded batches to avoid long transactions.
- */
-
 import { subMonths } from 'date-fns';
 import { type SQL, sql } from 'drizzle-orm';
 import { db } from '@/db/index';
@@ -34,10 +29,10 @@ export const cleanupAmsMetricsJob = boss
                         input: job.data,
                     },
                     async recorder => {
+                        // WARNING: Pass dates to raw sql as ISO strings. Drizzle's postgres-js driver throws on a Date; PGlite accepts one, so a test would not catch it.
                         const amsMetricsCutoff = new Date(Date.now() - AMS_METRICS_RETENTION_DAYS * DAY_MS).toISOString();
                         const operationalCutoff = new Date(Date.now() - OPERATIONAL_RETENTION_DAYS * DAY_MS).toISOString();
                         const rawStreamCutoff = new Date(Date.now() - RAW_STREAM_RETENTION_DAYS * DAY_MS).toISOString();
-                        // bucket_date is an account-local label; a UTC calendar cutoff is within a day of every account's.
                         const searchTermCutoff = subMonths(new Date(), SEARCH_TERM_RETENTION_MONTHS).toISOString().slice(0, 10);
 
                         const deleted = {

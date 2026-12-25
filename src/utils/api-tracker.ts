@@ -1,10 +1,3 @@
-/**
- * API Tracker Utility
- *
- * Tracks API invocations for monitoring and analytics.
- * Logs metrics to the database asynchronously to avoid blocking API calls.
- */
-
 import { db } from '@/db/index';
 import { apiMetrics } from '@/db/schema';
 import { type ApiMetricsUpdatedEvent, emitEvent } from '@/utils/events';
@@ -32,16 +25,6 @@ export interface ApiRequestMetrics {
     retryCount?: number;
 }
 
-/**
- * Tracks an API call by logging it to the database.
- * Awaits the database write to ensure metrics are persisted before events are emitted.
- *
- * @param options - API call options
- * @param startTime - When the API call started (performance.now() timestamp)
- * @param success - Whether the call succeeded
- * @param statusCode - HTTP status code (if available)
- * @param error - Error message (if failed)
- */
 export const trackApiCall = async (options: ApiCallOptions, startTime: number, success: boolean, statusCode?: number, error?: string): Promise<void> => {
     const durationMs = Math.round(performance.now() - startTime);
     const timestamp = new Date();
@@ -70,8 +53,6 @@ export const trackApiCall = async (options: ApiCallOptions, startTime: number, s
             })
             .returning();
 
-        // Notify connected clients that API metrics have been updated
-        // Include the row data so clients can append it without refetching
         const event: Omit<ApiMetricsUpdatedEvent, 'timestamp'> = {
             type: 'api-metrics:updated',
             apiName: options.apiName,
@@ -100,13 +81,6 @@ export const trackApiCall = async (options: ApiCallOptions, startTime: number, s
     }
 };
 
-/**
- * Wraps an async function to automatically track API calls.
- *
- * @param options - API call options
- * @param fn - The function to wrap (should return a Response-like object with status, or the actual result)
- * @returns The result of the wrapped function
- */
 export const withTracking = async <T>(options: ApiCallOptions, fn: (recordRequestMetrics: (metrics: ApiRequestMetrics) => void) => Promise<T>): Promise<T> => {
     const requestMetrics: ApiRequestMetrics = {};
     const trackedOptions = { ...options, requestMetrics };
@@ -119,7 +93,6 @@ export const withTracking = async <T>(options: ApiCallOptions, fn: (recordReques
         const result = await fn(metrics => Object.assign(requestMetrics, metrics));
         success = true;
 
-        // Try to extract status code from result object if available
         if (result && typeof result === 'object' && 'statusCode' in result) {
             statusCode = (result as { statusCode: number }).statusCode;
         }
@@ -128,13 +101,10 @@ export const withTracking = async <T>(options: ApiCallOptions, fn: (recordReques
     } catch (err) {
         error = err instanceof Error ? err.message : String(err);
 
-        // Try to extract status code from error object or message
         if (err instanceof Error) {
-            // Check if statusCode is attached to error
             if ('statusCode' in err && typeof (err as Error & { statusCode?: number }).statusCode === 'number') {
                 statusCode = (err as Error & { statusCode: number }).statusCode;
             } else {
-                // Try to extract from error message
                 const statusMatch = err.message.match(STATUS_MESSAGE_REGEX) || err.message.match(STATUS_PREFIX_REGEX);
                 if (statusMatch) {
                     statusCode = Number.parseInt(statusMatch[1] || statusMatch[2], 10);
@@ -144,7 +114,6 @@ export const withTracking = async <T>(options: ApiCallOptions, fn: (recordReques
 
         throw err;
     } finally {
-        // Track the call - await to ensure metrics are written before events are emitted
         await trackApiCall(trackedOptions, startTime, success, statusCode, error);
     }
 };

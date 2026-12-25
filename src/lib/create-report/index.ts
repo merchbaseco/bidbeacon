@@ -16,20 +16,14 @@ export type CreateReportForDatasetInput = {
     entityType: EntityType;
 };
 
-/**
- * Creates a report via Amazon Ads API.
- * Returns the reportId if successful, throws an error otherwise.
- */
 export const createReportForDataset = async (input: CreateReportForDatasetInput): Promise<string> => {
     const reportConfig = getReportConfig(input.aggregation, input.entityType);
 
-    // Every creation path (dispatcher, manual refresh, reports.create) honors the source's off switch.
     if (!(await isReportSourceEnabled(input.accountId, input.entityType))) {
         throw new Error(`${input.entityType} reports are switched off for account ${input.accountId}.`);
     }
     const date = new Date(input.timestamp);
 
-    // Find the advertiser account
     const account = await db.query.advertiserAccount.findFirst({
         where: eq(advertiserAccount.adsAccountId, input.accountId),
         columns: {
@@ -41,7 +35,6 @@ export const createReportForDataset = async (input: CreateReportForDatasetInput)
         throw new Error('Advertiser account not found');
     }
 
-    // Calculate date window
     const windowStart = new Date(input.timestamp);
 
     const timezone = getTimezoneForCountry(input.countryCode);
@@ -50,7 +43,6 @@ export const createReportForDataset = async (input: CreateReportForDatasetInput)
     const startDate = formatDate(windowStart);
     const endDate = startDate;
 
-    // Create the report via Amazon Ads API
     let reportId: string;
     try {
         const response = await createReport(
@@ -92,7 +84,6 @@ export const createReportForDataset = async (input: CreateReportForDatasetInput)
             throw new Error(`Failed to create ${input.aggregation} ${input.entityType} report - no reportId returned from API (account: ${input.accountId}, period: ${input.timestamp})`);
         }
     } catch (error) {
-        // Wrap error with context about what we were trying to create
         if (!(error instanceof Error)) {
             throw error;
         }
@@ -105,10 +96,6 @@ export const createReportForDataset = async (input: CreateReportForDatasetInput)
     return reportId;
 };
 
-// Lower numbers run first when creates are queued in the governor at the same moment. The
-// governor itself is first-come at slot time, so cross-account target-first ordering is
-// enforced by the dispatcher (it offers no search-term create while any target create is
-// due or waiting in the region); this priority only breaks same-instant ties.
 const SEARCH_TERM_REPORT_PRIORITY = 9;
 
 const getReportPriority = (periodStart: Date, entityType: EntityType): number => {

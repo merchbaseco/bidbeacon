@@ -44,7 +44,7 @@ export default defineConfig({
         eqeqeq: ['error', 'always', { null: 'ignore' }],
         'func-style': ['error', 'expression'],
         'import/no-cycle': 'error',
-        'landmines/no-comments': 'off',
+        'landmines/no-comments': ['error', { allow: ['WARNING'], publicApi: ['/packages/[^/]+/src/'] }],
         'landmines/no-silent-catch': 'error',
         'no-console': 'error',
         'no-empty': 'error',
@@ -56,6 +56,11 @@ export default defineConfig({
         'zknicker/no-em-dash-copy': 'error',
     },
     overrides: [
+        {
+            // Every exception here says why it exists.
+            files: ['oxlint.config.ts'],
+            rules: { 'landmines/no-comments': 'off' },
+        },
         {
             // These tests check the built CLI as a process, so starting one is the point.
             files: ['src/bidbeacon-cli-build.test.ts', 'tests/account-management-skill-package.test.ts', 'tests/cli/*.test.ts'],

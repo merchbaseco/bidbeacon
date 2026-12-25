@@ -1,9 +1,3 @@
-/**
- * Job: Enqueues summarize-hourly-target-stream-for-account jobs for all enabled accounts.
- * Runs every 5 minutes and enqueues summarize-hourly-target-stream-for-account jobs
- * for each enabled account.
- */
-
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { advertiserAccount } from '@/db/schema';
@@ -11,14 +5,10 @@ import { boss } from '@/jobs/boss';
 import { withJobMetrics } from '@/utils/job-metrics';
 import { summarizeHourlyTargetStreamForAccountJob } from './summarize-hourly-target-stream-for-account';
 
-// ============================================================================
-// Job Definition
-// ============================================================================
-
 export const summarizeHourlyTargetStreamJob = boss
     .createJob('summarize-hourly-target-stream')
     .schedule({
-        cron: '*/5 * * * *', // Run every 5 minutes
+        cron: '*/5 * * * *',
     })
     .work(async jobs => {
         await Promise.all(

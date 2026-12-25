@@ -1,7 +1,3 @@
-/**
- * Amazon Ads API - Update Sponsored Products Target Bids
- */
-
 import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';

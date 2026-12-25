@@ -4,10 +4,6 @@ import { Card } from '@/dashboard/components/ui/card';
 import { Spinner } from '@/dashboard/components/ui/spinner';
 import { api } from '@/dashboard/lib/trpc';
 
-// The sparkline is a fixed-size ornament, so the chart is sized directly
-// instead of through a ResponsiveContainer. The container measured its parent
-// on first paint, before layout had given it a box, and reported width(-1)
-// and height(-1) to Recharts once per row on every mount.
 const SPARKLINE_WIDTH = 72;
 const SPARKLINE_HEIGHT = 24;
 
@@ -21,18 +17,12 @@ type MetricRowData = {
 
 const Sparkline = ({ data, globalMax }: { data: number[]; globalMax?: number }) => {
     const localMax = Math.max(...data);
-    // Use global max if provided, otherwise use local max with a minimum of 10
-    // This ensures zero-only sparklines show tiny bars
     const maxValue = globalMax ?? Math.max(localMax, 10);
 
-    // Transform data: ensure minimum bar height and calculate opacity based on value
     const chartData = useMemo(() => {
         return data.map((value, index) => {
-            // Normalize value to 0-1 range for opacity
             const intensity = value / maxValue;
-            // Min opacity 0.15 for zero values, max 1.0 for highest value
             const opacity = value === 0 ? 0.15 : 0.2 + intensity * 0.8;
-            // Ensure a minimum visible bar height
             const displayValue = value === 0 ? maxValue * 0.08 : value;
 
             return {
@@ -64,7 +54,7 @@ const Sparkline = ({ data, globalMax }: { data: number[]; globalMax?: number }) 
 };
 
 const MetricRow = ({ label, sparklineData, total, lastActivity, globalMax }: { label: string; sparklineData: number[]; total: number; lastActivity?: string; globalMax: number }) => {
-    const isRecent = lastActivity && Date.now() - new Date(lastActivity).getTime() < 5 * 60 * 1000; // Within 5 minutes
+    const isRecent = lastActivity && Date.now() - new Date(lastActivity).getTime() < 5 * 60 * 1000;
 
     return (
         <div className="flex h-9 items-center justify-between">
@@ -82,12 +72,12 @@ const MetricRow = ({ label, sparklineData, total, lastActivity, globalMax }: { l
 
 export const AmsMetricsCard = () => {
     const { data: amsData, isLoading: isLoadingAms } = api.metrics.amsRecent.useQuery(undefined, {
-        refetchInterval: 60_000, // 1 minute
+        refetchInterval: 60_000,
         staleTime: 30_000,
     });
 
     const { data: workerData, isLoading: isLoadingWorker } = api.worker.metrics.useQuery(undefined, {
-        refetchInterval: 60_000, // 1 minute
+        refetchInterval: 60_000,
         staleTime: 30_000,
     });
 
@@ -98,17 +88,14 @@ export const AmsMetricsCard = () => {
             return { metrics: [], globalMax: 10 };
         }
 
-        // Generate 12 five-minute intervals for the last 60 minutes
         const now = new Date();
         const intervals: string[] = [];
         for (let i = 11; i >= 0; i--) {
             const interval = new Date(now.getTime() - i * 5 * 60 * 1000);
-            // Round down to nearest 5 minutes
             interval.setMinutes(Math.floor(interval.getMinutes() / 5) * 5, 0, 0);
             intervals.push(interval.toISOString());
         }
 
-        // Build maps for quick lookup
         const dataMaps: Record<string, Map<string, number>> = {};
         for (const entityType of ['campaign', 'adGroup', 'ad', 'target', 'spTraffic', 'spConversion'] as const) {
             dataMaps[entityType] = new Map();
@@ -119,7 +106,6 @@ export const AmsMetricsCard = () => {
             }
         }
 
-        // Build sparklines and totals
         const campaignSparkline = intervals.map(i => dataMaps.campaign.get(i) ?? 0);
         const adGroupSparkline = intervals.map(i => dataMaps.adGroup.get(i) ?? 0);
         const adSparkline = intervals.map(i => dataMaps.ad.get(i) ?? 0);
@@ -127,14 +113,12 @@ export const AmsMetricsCard = () => {
         const trafficSparkline = intervals.map(i => dataMaps.spTraffic.get(i) ?? 0);
         const conversionSparkline = intervals.map(i => dataMaps.spConversion.get(i) ?? 0);
 
-        // DLQ sparkline
         const dlqCurrent = workerData.dlq?.approximateVisible ?? 0;
         const dlqSparkline = new Array(12).fill(0) as number[];
         if (dlqCurrent > 0) {
             dlqSparkline[11] = dlqCurrent;
         }
 
-        // Total metrics ingested - sum all entity types for each interval
         const totalIngestedSparkline = intervals.map(i => {
             return (
                 (dataMaps.campaign.get(i) ?? 0) +
@@ -146,7 +130,6 @@ export const AmsMetricsCard = () => {
             );
         });
 
-        // Calculate global max across all sparklines (minimum 10 to ensure tiny bars for zeros)
         const allValues = [...campaignSparkline, ...adGroupSparkline, ...adSparkline, ...targetSparkline, ...trafficSparkline, ...conversionSparkline, ...totalIngestedSparkline, ...dlqSparkline];
         const calculatedMax = Math.max(...allValues, 10);
 

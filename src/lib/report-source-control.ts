@@ -3,11 +3,6 @@ import { db } from '@/db/index';
 import { reportSourceControl } from '@/db/schema';
 import type { EntityType } from '@/types/reports';
 
-/**
- * The per-account off switch for an optional report source. A source with no control row is
- * enabled. Turning `search_term` off stops new search-term planning and report creation for
- * that account; target reports never consult this switch.
- */
 export const isReportSourceEnabled = async (accountId: string, entityType: EntityType): Promise<boolean> => {
     if (entityType === 'target') {
         return true;

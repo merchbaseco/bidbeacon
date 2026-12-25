@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { privateProcedure, router } from '@/api/trpc';
 import { isReportSourceEnabled, setReportSourceEnabled } from '@/lib/report-source-control';
 
-// Per-account off switch for report sources that can be paused without touching target reports.
 const switchableSourceSchema = z.enum(['search_term']);
 
 export const reportSourcesRouter = router({

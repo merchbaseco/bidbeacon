@@ -120,7 +120,6 @@ const encodedPattern = /^[A-Za-z0-9_-]+$/;
 const clientIdPattern = /^[A-Za-z0-9._-]{1,256}$/;
 const clientSecretPattern = /^[A-Za-z0-9_-]{32,512}$/;
 
-/** Native Merchbase key wire format; this public package has no private SDK dependency. */
 const machineCredentialHeaders = (credential: string): Record<string, string> => {
     const invalid = () => new Error('A valid mbk_v1 Merchbase API key is required.');
     if (credential.length > 2048 || !credential.startsWith('mbk_v1.')) {

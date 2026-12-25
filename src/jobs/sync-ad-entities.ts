@@ -1,8 +1,3 @@
-/**
- * Job: Enqueue daily ad entity syncs for all enabled accounts.
- * Runs once per day and emits sync-ad-entities-for-account jobs.
- */
-
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { advertiserAccount } from '@/db/schema';
@@ -13,7 +8,7 @@ import { syncAdEntitiesForAccountJob } from './sync-ad-entities-for-account';
 export const syncAdEntitiesJob = boss
     .createJob('sync-ad-entities')
     .schedule({
-        cron: '0 3 * * *', // Run daily at 03:00 UTC
+        cron: '0 3 * * *',
     })
     .work(async jobs => {
         await Promise.all(

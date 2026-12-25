@@ -1,13 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps
-// this file out of the default Vitest discovery (`vitest.config.ts` includes
-// `*.test.ts` only) on purpose: it boots a WebAssembly Postgres and applies the
-// production migrations, which costs seconds. It runs in the `test:integration`
-// lane instead, via `vitest.integration.config.ts`.
-//
-// The plan test proves what the seed *builds*. This proves what the seed
-// *delivers*: the plan is written through the real writer into a real Postgres,
-// and the dashboard's own routers are then asked the questions the dashboard
-// asks. If a column type, a foreign key, or a join drifts, this fails.
 import { PGlite } from '@electric-sql/pglite';
 import { formatInTimeZone } from 'date-fns-tz';
 import { getTableName } from 'drizzle-orm';
@@ -40,7 +30,6 @@ import { applyProductionMigrations } from '@/operations/testing/create-test-data
 import { buildDevSeedPlan, DEFAULT_SEED_OPTIONS } from './plan';
 import { type SeedDatabase, writeDevSeedPlan } from './write-plan';
 
-// The routers read the process-wide `db`, so the suite points that at PGlite.
 const live = vi.hoisted(() => ({ database: null as unknown as Record<string, unknown> }));
 vi.mock('@/db/index', () => ({
     db: new Proxy(
@@ -54,7 +43,6 @@ vi.mock('@/db/index', () => ({
     ),
 }));
 
-/** Every table the plan writes, keyed exactly as `plan.rows` keys them. */
 const SEEDED_TABLES = {
     accountDatasetMetadata,
     ad,
@@ -139,8 +127,6 @@ describe('the seeded database answers the dashboard', () => {
             expect(rows.every(row => row.metrics.impressions > 0)).toBe(true);
         }
 
-        // The joins are the point: a campaign row without its name means the
-        // seeded performance rows do not line up with the seeded structure.
         const { rows: campaignRows } = await caller.performance.table({ accountId: plan.accountId, dimension: 'campaign', range });
         expect(campaignRows.every(row => row.dimension === 'campaign' && row.name.startsWith('SP - '))).toBe(true);
 

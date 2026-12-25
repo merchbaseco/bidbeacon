@@ -4,12 +4,8 @@ import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
 import { budgetUsageSchema } from '@/worker/schemas';
 
-/**
- * Handle Budget Usage events
- */
 export const handleBudgetUsage = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('budgetUsage', async () => {
-        // Validate payload with Zod (AMS uses snake_case)
         const validationResult = budgetUsageSchema.safeParse(payload);
         if (!validationResult.success) {
             const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
@@ -20,7 +16,6 @@ export const handleBudgetUsage = async (payload: unknown): Promise<void> => {
 
         const data = validationResult.data;
 
-        // Map from snake_case (AMS) to camelCase (Drizzle schema)
         const record = {
             advertiserId: data.advertiser_id,
             marketplaceId: data.marketplace_id,
@@ -33,7 +28,6 @@ export const handleBudgetUsage = async (payload: unknown): Promise<void> => {
             usageUpdatedTimestamp: new Date(data.usage_updated_timestamp),
         };
 
-        // Upsert with idempotency using composite unique key
         await db
             .insert(amsBudgetUsage)
             .values(record)

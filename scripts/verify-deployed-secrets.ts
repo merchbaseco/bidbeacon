@@ -1,27 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-/**
- * Deploy-time guard: name-diffs the environment Docker baked into the running
- * containers against the schema's sensitivity split.
- *
- * For a Compose service the platform's "delivered copy" is the container spec
- * Docker writes at `up` time, so that is what gets inspected. Values enter this
- * process (they are part of the inspect output) but are split off at the first
- * `=` and never printed, logged, or returned — only names leave.
- *
- * Parse Docker's JSON environment array before extracting names, so each
- * delivered variable remains one entry regardless of its value's contents.
- *
- * Fails when a delivered name is not a schema item (a stale name surviving a
- * rename), or when a production-required sensitive item never reached the
- * server container.
- */
 const serverContainer = 'bidbeacon-server';
 const workerContainer = 'bidbeacon-worker';
 
-// Names the runtime image sets for itself rather than receiving from the
-// schema; they are not part of the environment contract.
 const imageProvidedNames = new Set(['PATH', 'NODE_ENV', 'NODE_VERSION', 'YARN_VERSION', 'HOSTNAME', 'HOME', 'TERM']);
 
 const schema = readFileSync('.env.schema', 'utf8');
@@ -73,7 +55,7 @@ const deliveredNamesFor = (container: string): string[] => {
         process.exit(1);
     }
 
-    // Split at the first `=` and discard the value immediately.
+    // WARNING: Report names only, never an entry. `docker inspect` returns the secret values too, and this output goes to the deploy log.
     return entries.map(entry => entry.slice(0, entry.indexOf('='))).filter(name => name.length > 0 && !imageProvidedNames.has(name));
 };
 
@@ -92,9 +74,6 @@ for (const container of [serverContainer, workerContainer]) {
     const deliveredSensitive = deliveredNames.filter(name => sensitive.has(name)).length;
     summaries.push(`${container}: ${deliveredNames.length} variables (${deliveredSensitive} sensitive)`);
 
-    // Only the API server is expected to carry every production-required item;
-    // the worker deliberately receives a narrower set (no webhook secret, no
-    // MCP or dashboard configuration).
     if (container === serverContainer) {
         for (const name of [...requiredInProduction].sort()) {
             if (!deliveredNames.includes(name)) {

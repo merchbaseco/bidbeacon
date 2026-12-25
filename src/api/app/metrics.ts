@@ -111,19 +111,16 @@ export const metricsRouter = router({
                 to: roundedTo.toISOString(),
             };
         }),
-    // Real-time AMS metrics with 5-minute granularity for the last 60 minutes
     amsRecent: privateProcedure.query(async ({ ctx }) => {
-        // Only show operational metrics to users with account access
         if (ctx.accessibleAccountIds.length === 0) {
             return { data: {}, entityTypes: [], lastActivity: {} };
         }
 
         const now = new Date();
-        const from = new Date(now.getTime() - 60 * 60 * 1000); // 60 minutes ago
+        const from = new Date(now.getTime() - 60 * 60 * 1000);
 
         const data = await db
             .select({
-                // Truncate to 5-minute intervals
                 interval: sql<string>`date_trunc('hour', ${amsMetrics.timestamp}) + 
                     INTERVAL '5 minutes' * FLOOR(EXTRACT(MINUTE FROM ${amsMetrics.timestamp}) / 5)`.as('interval'),
                 entityType: amsMetrics.entityType,
@@ -158,7 +155,6 @@ export const metricsRouter = router({
             }
         }
 
-        // Also return the last message timestamp for each entity type
         const lastActivity = await db
             .select({
                 entityType: amsMetrics.entityType,
@@ -421,8 +417,6 @@ export const metricsRouter = router({
                     });
                 }
 
-                // Always include a leading point (even for custom ranges) so charts can render
-                // a contextual lead-in and shift the visible window consistently.
                 const previousHourStartZoned = addHours(dayStartZoned, -1);
                 const previousHourStartUtc = fromZonedTime(previousHourStartZoned, accountTimezone);
                 const previousHourEndUtc = fromZonedTime(addHours(previousHourStartZoned, 1), accountTimezone);

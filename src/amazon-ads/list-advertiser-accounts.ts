@@ -1,17 +1,8 @@
-/**
- * Amazon Ads API - List Advertiser Accounts Bridge
- * Handles listing advertiser accounts from the Amazon Ads API
- */
-
 import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';
 import { refreshAccessToken } from './reauth';
 import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
-
-// ============================================================================
-// Schemas
-// ============================================================================
 
 const statusSchema = z.enum(['CREATED', 'DISABLED', 'PARTIALLY_CREATED', 'PENDING']);
 
@@ -45,28 +36,14 @@ const listAdsAccountsResponseSchema = z.object({
     nextToken: z.string().optional(),
 });
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type AdsAccountWithMetadata = z.infer<typeof adsAccountWithMetadataSchema>;
 export type Status = z.infer<typeof statusSchema>;
 
 export interface ListAdsAccountsOptions {
-    maxResults?: number; // 1-100, default 100
+    maxResults?: number;
     nextToken?: string;
 }
 
-// ============================================================================
-// API Bridge Function
-// ============================================================================
-
-/**
- * Gets a list of advertiser accounts from the Amazon Ads API
- * @param options - Request options (maxResults, nextToken)
- * @param region - API region (default: 'na' for North America)
- * @returns Response with accounts and optional nextToken
- */
 export const listAdvertiserAccounts = async (options?: ListAdsAccountsOptions, region: ApiRegion = 'na'): Promise<{ adsAccounts: AdsAccountWithMetadata[]; nextToken?: string }> => {
     return withTracking({ apiName: 'listAdvertiserAccounts', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
@@ -102,20 +79,17 @@ export const listAdvertiserAccounts = async (options?: ListAdsAccountsOptions, r
             onMetrics: recordRequestMetrics,
         });
 
-        // Store status code for tracking (even if error)
         const statusCode = response.status;
 
         if (!response.ok) {
             const errorText = await response.text();
             const error = new Error(`Failed to list advertiser accounts: ${response.status} ${response.statusText}. ${errorText}`);
-            // Attach status code to error for tracking
             (error as Error & { statusCode?: number }).statusCode = statusCode;
             throw error;
         }
 
         const jsonData = await response.json();
         const result = listAdsAccountsResponseSchema.parse(jsonData);
-        // Attach status code to result for tracking
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });

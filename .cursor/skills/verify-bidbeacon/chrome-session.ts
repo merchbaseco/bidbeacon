@@ -17,7 +17,6 @@ export const ensureChrome = async (run: VerifyRun) => {
     }
     const chromeDir = join(run.dir, 'chrome');
     await mkdir(chromeDir, { recursive: true });
-    // Prefer the packaged binary so a PATH wrapper cannot re-add --no-sandbox.
     const child = spawn(
         chromeExecutable(),
         ['--headless=new', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${chromeDir}`, '--remote-debugging-port=0', 'about:blank'],

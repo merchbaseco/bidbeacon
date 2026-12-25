@@ -21,7 +21,6 @@ export const ReportsTable = ({ className }: { className?: string }) => {
     const [offset, setOffset] = useAtom(offsetAtom);
     const { data: rows = [], total, isLoading, isFetching } = useReports();
 
-    // Calculate current page from offset/limit for pagination components
     const currentPage = useMemo(() => Math.floor(offset / limit) + 1, [offset, limit]);
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 

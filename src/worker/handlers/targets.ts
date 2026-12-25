@@ -7,12 +7,8 @@ import { createContextLogger } from '@/utils/logger';
 import { targetSchema } from '@/worker/schemas';
 import { resolveAmsDeliveryStatus, resolveAmsState } from './ams-state';
 
-/**
- * Handle Campaign Management Target events
- */
 export const handleTargets = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('target', async () => {
-        // Validate payload with Zod (AMS uses snake_case)
         const validationResult = targetSchema.safeParse(payload);
         if (!validationResult.success) {
             const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
@@ -23,7 +19,6 @@ export const handleTargets = async (payload: unknown): Promise<void> => {
 
         const data = validationResult.data;
 
-        // Map from snake_case (AMS) to camelCase (Drizzle schema)
         const record = {
             datasetId: data.dataset_id,
             targetId: data.target_id,
@@ -31,21 +26,19 @@ export const handleTargets = async (payload: unknown): Promise<void> => {
             campaignId: data.campaign_id,
             adProduct: data.ad_product,
             marketplaceScope: data.marketplace_scope ?? null,
-            marketplaces: data.marketplaces ?? null, // Array stored as jsonb
+            marketplaces: data.marketplaces ?? null,
             negative: data.negative ?? null,
             targetLevel: data.target_level ?? null,
             creationDateTime: data.creation_date_time ? new Date(data.creation_date_time) : null,
             lastUpdatedDateTime: data.last_updated_date_time ? new Date(data.last_updated_date_time) : null,
             targetType: data.target_type ?? null,
-            // Nested objects stored as jsonb
             state: data.state ?? null,
             status: data.status ?? null,
             bid: data.bid ?? null,
             targetDetails: data.target_details ?? null,
-            tags: data.tags ?? null, // Array of { key, value } objects
+            tags: data.tags ?? null,
         };
 
-        // Upsert with idempotency using targetId
         await db
             .insert(amsCmTargets)
             .values(record)

@@ -35,11 +35,9 @@ export const handleHourlyTarget = async (input: ParseReportInput): Promise<Parse
     const rawJson = JSON.parse(decompressedData.toString());
     const rows = z.array(hourlyReportRowSchema).parse(rawJson);
 
-    // Pre-fetch all targets for batch lookup
     const uniqueAdGroupIds = [...new Set(rows.map(r => r['adGroup.id']))];
     const targetCache = await TargetCache.build(uniqueAdGroupIds);
 
-    // Build insert values, tracking any target lookup errors
     let valuesToInsert: (typeof performanceHourly.$inferInsert)[] = [];
     const errors: { error: string }[] = [];
     let streamOwnedRows = 0;
@@ -78,7 +76,6 @@ export const handleHourlyTarget = async (input: ParseReportInput): Promise<Parse
         }
     }
 
-    // An interim report may not lower an hour below what is stored; a final one is mirrored exactly.
     const heldHours = isFinalHourlyReport(input.periodStart, input.reportCreatedAt, timezone) ? [] : findHeldHours(valuesToInsert, await loadStoredHours(input, valuesToInsert));
     let heldRowCount = 0;
     if (heldHours.length > 0) {
@@ -91,13 +88,12 @@ export const handleHourlyTarget = async (input: ParseReportInput): Promise<Parse
         );
     }
 
-    // Stream-owned and held rows parsed cleanly; the stored values stand for them.
     const keptRows = streamOwnedRows + heldRowCount;
 
-    // Batch insert performance data with progress updates
     const BATCH_SIZE = 1000;
     let insertedCount = 0;
     let changedCount = 0;
+    // WARNING: Sort before upserting. The Stream rollup can write the same rows, and locking them in a different order deadlocks.
     valuesToInsert.sort((left, right) =>
         [left.bucketStart.toISOString(), left.adId, left.entityType, left.entityId].join('|').localeCompare([right.bucketStart.toISOString(), right.adId, right.entityType, right.entityId].join('|'))
     );
@@ -144,7 +140,6 @@ export const handleHourlyTarget = async (input: ParseReportInput): Promise<Parse
         await updateProgress(input.reportUid, rows.length, insertedCount + keptRows, errors.length);
     }
 
-    // Final progress update (in case there were no values to insert)
     if (valuesToInsert.length === 0) {
         await updateProgress(input.reportUid, rows.length, keptRows, errors.length);
     }

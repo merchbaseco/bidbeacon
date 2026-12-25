@@ -8,7 +8,6 @@ import { expandAdvertiserAccountMemberships } from '@/services/access/advertiser
 
 export const accountsRouter = router({
     list: privateProcedure.query(async ({ ctx }) => {
-        // Filter to only return accounts the user has access to
         if (ctx.accessibleAccountIds.length === 0) {
             return [];
         }

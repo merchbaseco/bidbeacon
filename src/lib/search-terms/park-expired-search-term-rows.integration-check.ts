@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { asc } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportDatasetMetadata } from '@/db/schema';

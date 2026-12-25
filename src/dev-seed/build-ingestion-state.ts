@@ -5,17 +5,6 @@ import { zonedAddHours, zonedStartOfDay, zonedSubtractDays, zonedSubtractHours, 
 import type { SeededRandom } from './random';
 import type { SeedAdStructure } from './types';
 
-/**
- * The ingestion state behind the reports table, the account data card, and the
- * bid-history dialog: which report datasets exist and where each one is in the
- * report state machine, when entities were last exported, and the optimisation
- * changes recorded against campaigns and targets.
- *
- * Statuses are spread across the state machine on purpose. A table where every
- * row says "completed" proves nothing about the status chips, the refresh
- * button, or the error surface.
- */
-
 type AccountDatasetMetadataRow = InferInsertModel<typeof accountDatasetMetadata>;
 type ChangeHistorySyncStateRow = InferInsertModel<typeof changeHistorySyncState>;
 type EntityChangeHistoryRow = InferInsertModel<typeof entityChangeHistory>;
@@ -60,8 +49,6 @@ const buildDailyDatasets = (input: { accountId: string; countryCode: string; day
 
     for (let dayOffset = 0; dayOffset < input.dayCount; dayOffset += 1) {
         const periodStart = zonedStartOfDay(zonedSubtractDays(input.now, dayOffset, input.timezone), input.timezone);
-        // Today is still being refreshed, yesterday has just landed, and one
-        // older day failed — the three shapes the table renders differently.
         const status = dayOffset === 0 ? 'fetching' : dayOffset === 1 ? 'parsing' : dayOffset === 5 ? 'failed' : 'completed';
         const totalRecords = input.random.int(180, 900);
         const errorRecords = status === 'failed' ? input.random.int(1, 12) : 0;
@@ -119,11 +106,6 @@ const buildHourlyDatasets = (input: { accountId: string; countryCode: string; no
     return rows;
 };
 
-/**
- * Bid, state, and budget changes across the window, written as the daily
- * authoritative source with a couple of same-day BidBeacon writes on top — the
- * two sources the history table reconciles.
- */
 const buildChangeHistory = (input: {
     accountId: string;
     countryCode: string;
@@ -184,8 +166,6 @@ const buildChangeHistory = (input: {
 const buildChangeHistorySync = (input: { accountId: string; countryCode: string; dayCount: number; now: Date; timezone: string }): ChangeHistorySyncStateRow[] => {
     const rows: ChangeHistorySyncStateRow[] = [];
 
-    // Today is deliberately absent: the authoritative daily reconciliation only
-    // covers days that have closed.
     for (let dayOffset = 1; dayOffset < input.dayCount; dayOffset += 1) {
         const day = zonedStartOfDay(zonedSubtractDays(input.now, dayOffset, input.timezone), input.timezone);
         rows.push({

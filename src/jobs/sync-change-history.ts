@@ -1,10 +1,3 @@
-/**
- * Job: Enqueue account-level change-history reconciliation.
- *
- * Runs hourly and emits sync-change-history-for-account jobs for all enabled
- * account + country pairs.
- */
-
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { advertiserAccount } from '@/db/schema';

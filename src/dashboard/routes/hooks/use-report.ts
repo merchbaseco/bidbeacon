@@ -15,13 +15,10 @@ export const useReport = ({ uid }: UseReportOptions) => {
         { uid: uid ?? '' },
         {
             enabled: !!uid,
-            staleTime: Number.POSITIVE_INFINITY, // Never refetch due to staleness - rely on WebSocket events for invalidation
+            staleTime: Number.POSITIVE_INFINITY,
         }
     );
 
-    // Update this specific report's cache directly when it's refreshed
-    // Using setData instead of invalidate to avoid re-fetching - the event contains the full row data
-    // Note: dates are ISO strings (no superjson transformer on tRPC client)
     useWebSocketEvents('report:refreshed', event => {
         if (uid && event.row.uid === uid) {
             const serializedRow = {

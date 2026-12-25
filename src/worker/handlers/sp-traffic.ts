@@ -4,12 +4,8 @@ import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
 import { spTrafficSchema } from '@/worker/schemas';
 
-/**
- * Handle Sponsored Products Traffic events
- */
 export const handleSpTraffic = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('spTraffic', async () => {
-        // Validate payload with Zod (AMS uses snake_case)
         const validationResult = spTrafficSchema.safeParse(payload);
         if (!validationResult.success) {
             const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
@@ -20,9 +16,9 @@ export const handleSpTraffic = async (payload: unknown): Promise<void> => {
 
         const data = validationResult.data;
 
-        // Map from snake_case (AMS) to camelCase (Drizzle schema)
         const record = {
             idempotencyId: data.idempotency_id,
+            // WARNING: Keep receivedAt in the conflict update, so a redelivery moves it. The daily refresh reads it to tell how fresh the Stream rows are.
             receivedAt: new Date(),
             datasetId: data.dataset_id,
             marketplaceId: data.marketplace_id,
@@ -41,8 +37,6 @@ export const handleSpTraffic = async (payload: unknown): Promise<void> => {
             cost: data.cost,
         };
 
-        // Upsert with idempotency
-        // Redeliveries refresh receivedAt too: it records the latest Stream arrival, not first sight.
         await db.insert(amsSpTraffic).values(record).onConflictDoUpdate({
             target: amsSpTraffic.idempotencyId,
             set: record,

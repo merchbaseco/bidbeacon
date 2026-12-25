@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import type { InferInsertModel } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { adGroup, advertiserAccount, campaign, reportDatasetMetadata, searchTermDaily, target } from '@/db/schema';

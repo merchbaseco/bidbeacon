@@ -3,16 +3,6 @@ import type { amsMetrics, apiMetrics, events, jobMetrics } from '@/db/schema';
 import type { SeededRandom } from './random';
 import type { SeedIds } from './seed-ids';
 
-/**
- * Operational telemetry: worker job runs and the customer-facing events they
- * emit, Amazon Ads API call records, and Marketing Stream message counts.
- *
- * These are what the event stream, the job chart, the Ads API stats panel, and
- * the AMS card read. The stream metrics are deliberately dense over the last
- * hour, because the AMS card's live view buckets the last 60 minutes into five
- * minute columns and an empty one looks like an outage.
- */
-
 type AmsMetricRow = InferInsertModel<typeof amsMetrics>;
 type ApiMetricRow = InferInsertModel<typeof apiMetrics>;
 type EventRow = InferInsertModel<typeof events>;
@@ -21,7 +11,6 @@ type JobMetricRow = InferInsertModel<typeof jobMetrics>;
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-/** Job names paired with the event each successful run reports. */
 const JOB_SHAPES = [
     { every: 60, jobName: 'dispatch-due-reports', message: 'Dispatched {{badges}} due report datasets.' },
     { every: 120, jobName: 'update-report-datasets', message: 'Report datasets refreshed for {{badges}}.' },
@@ -65,8 +54,6 @@ export const buildTelemetry = (input: { accountId: string; countryCode: string; 
             const startedAt = new Date(input.now.getTime() - (run * shape.every + input.random.int(0, 12)) * MINUTE_MS);
             const durationMs = input.random.int(180, 26_000);
             const finishedAt = new Date(startedAt.getTime() + durationMs);
-            // A single failing run, so the failure path in the chart and the
-            // event stream both have something to render.
             const failed = shape.jobName === 'update-report-status' && run === 1;
             const jobMetricId = input.ids.next();
 
@@ -90,7 +77,6 @@ export const buildTelemetry = (input: { accountId: string; countryCode: string; 
                 jobName: shape.jobName,
                 message: failed ? 'Report {{badges}} failed in Amazon.' : shape.message,
                 outcome: failed ? 'error' : 'ok',
-                // The aggregation chart sums `rowsInserted` out of this payload.
                 payload: { rowsInserted: failed ? 0 : input.random.int(40, 1400) },
             });
         }
@@ -142,11 +128,6 @@ const buildApiMetrics = (input: { ids: SeedIds; now: Date; random: SeededRandom 
     return rows;
 };
 
-/**
- * Marketing Stream deliveries. Dense five-minute coverage across the last hour
- * for the live card, then a thinner trail across the rest of the day for the
- * 24-hour view.
- */
 const buildStreamMetrics = (input: { ids: SeedIds; now: Date; random: SeededRandom }): AmsMetricRow[] => {
     const rows: AmsMetricRow[] = [];
 

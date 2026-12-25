@@ -6,7 +6,6 @@ import * as schema from './schema';
 
 const databaseConfig = getDatabaseConfig();
 
-// Create postgres connection
 const queryClient = postgres({
     host: databaseConfig.host,
     port: databaseConfig.port,
@@ -19,7 +18,6 @@ const queryClient = postgres({
     onnotice: process.env.NODE_ENV === 'development' ? notice => logger.info(notice, 'Postgres notice') : undefined,
 });
 
-// Create Drizzle database instance
 export const db = drizzle(queryClient, {
     schema,
     logger: process.env.NODE_ENV === 'development',
@@ -27,10 +25,8 @@ export const db = drizzle(queryClient, {
 
 export type Database = typeof db;
 
-// Test database connection
 export const testConnection = async () => {
     try {
-        // Simple query to test connection
         await db.execute('SELECT 1');
         return true;
     } catch (error) {

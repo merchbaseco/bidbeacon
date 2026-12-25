@@ -132,7 +132,6 @@ describe('createReportForDataset', () => {
             'metric.totalCost',
         ]);
         expect(request?.reports?.[0]?.periods?.[0]?.datePeriod).toEqual({ startDate: '2026-12-04', endDate: '2026-12-04' });
-        // Even a fresh search-term date yields to a 15-month-old target backfill (priority 8).
         expect(createReportMock.mock.calls[0]?.[2]).toBe(9);
     });
 

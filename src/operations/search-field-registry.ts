@@ -121,7 +121,6 @@ const targetResource = ['target'] as const satisfies readonly SearchResource[];
 const productResource = ['product'] as const satisfies readonly SearchResource[];
 const changeEventResource = ['change_event'] as const satisfies readonly SearchResource[];
 const productAndChildResources = ['ad_group', 'ad', 'product'] as const satisfies readonly SearchResource[];
-// The search_term resource reuses the identifying ancestor Fields of the ad and target it was matched under.
 const metricResources = [...performanceResources, 'search_term'] as const satisfies readonly SearchResource[];
 const campaignAndSearchTermResources = [...campaignResources, 'search_term'] as const satisfies readonly SearchResource[];
 const childAndSearchTermResources = [...childResources, 'search_term'] as const satisfies readonly SearchResource[];

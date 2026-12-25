@@ -19,11 +19,6 @@ const BATCH_SIZE = 1000;
 
 type SearchTermInsert = typeof searchTermDaily.$inferInsert;
 
-/**
- * Parse a daily search-term report into search_term_daily, replacing its date in one
- * transaction. Mirrors the daily target parser: target IDs resolve through TargetCache, rows
- * that fail lookup are counted as errors, and stored rows for those ads are kept.
- */
 export const handleDailySearchTerm = async (input: ParseReportInput): Promise<ParseReportOutput> => {
     const timezone = getTimezoneForCountry(input.countryCode);
 
@@ -54,7 +49,6 @@ export const handleDailySearchTerm = async (input: ParseReportInput): Promise<Pa
             const existing = valuesByKey.get(key);
 
             if (existing) {
-                // Two report rows that resolve to the same stored identity are summed, never dropped.
                 existing.impressions += row['metric.impressions'];
                 existing.clicks += row['metric.clicks'];
                 existing.purchases += row['metric.purchases'];
@@ -151,9 +145,6 @@ export const handleDailySearchTerm = async (input: ParseReportInput): Promise<Pa
                 changed += changedRows.length;
             }
 
-            // The report is the whole date for this account and marketplace: drop stored rows it no longer contains. An empty
-            // report is treated as suspect and removes nothing; rows for ads whose report rows
-            // failed target lookup are kept.
             const removed =
                 valuesToInsert.length === 0
                     ? []
@@ -211,7 +202,6 @@ const loadAdAsins = async (adIds: string[]): Promise<Map<string, string>> => {
     return asins;
 };
 
-// Sum currency in integer cents so repeated additions never drift.
 const addMoney = (current: string, amount: number): string => ((Math.round(Number(current) * 100) + Math.round(amount * 100)) / 100).toFixed(2);
 
 const updateProgress = async (reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) => {

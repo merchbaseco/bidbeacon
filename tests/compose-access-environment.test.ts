@@ -23,8 +23,6 @@ describe('compose access runtime environment', () => {
             expect(worker).not.toContain(`      - ${variable}`);
         }
 
-        // Pass-through shorthand, not `${VAR}`: Compose interpolates what it
-        // substitutes, which truncates any value containing a `$`.
         expect(server).toContain('      - BIDBEACON_DISABLE_SERVER_JOB_RUNNER');
         expect(compose).not.toMatch(composeDefaultFallbackPattern);
         expect(server).toContain('      - BIDBEACON_RANKWRANGLER_BASE_URL');

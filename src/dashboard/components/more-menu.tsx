@@ -18,14 +18,11 @@ export const MoreMenu = () => {
 
     const syncMutation = api.accounts.sync.useMutation({
         onSuccess: () => {
-            // Close loading toast and show success toast
             toast.success('Accounts synced', {
                 description: 'Advertising accounts table has been updated',
-                duration: 5000, // Auto-dismiss after 5 seconds
+                duration: 5000,
             });
 
-            // Invalidate advertising accounts query to refresh the UI
-            // Note: API metrics chart will refresh automatically via the api-metrics:updated event
             utils.accounts.list.invalidate();
         },
         onError: err => {
@@ -38,7 +35,6 @@ export const MoreMenu = () => {
     const handleSyncAccounts = async () => {
         setIsSyncing(true);
 
-        // Show loading toast
         const toastId = toast.loading('Syncing accounts', {
             description: 'Fetching advertiser accounts from Amazon Ads API...',
         });

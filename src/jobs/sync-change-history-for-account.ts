@@ -12,6 +12,7 @@ import { zonedNow, zonedStartOfDay, zonedSubtractDays } from '@/utils/date';
 import { type JobMetricsRecorder, withJobMetrics } from '@/utils/job-metrics';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
+// WARNING: Amazon rejects a window that starts 90 days back (2026-02-13).
 const CHANGE_HISTORY_LOOKBACK_DAYS = 89;
 const CHANGE_HISTORY_PAGE_SIZE = 200;
 const TIMESTAMP_SECONDS_THRESHOLD = 1_000_000_000_000;

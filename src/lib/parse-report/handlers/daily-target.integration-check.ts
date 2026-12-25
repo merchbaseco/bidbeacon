@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { gzipSync } from 'node:zlib';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,9 +44,7 @@ describe('handleDailyTarget', () => {
             .insert(performanceDaily)
             .values([
                 daily({ adId: 'ad-1', entityId: 'target-1', clicks: 97 }),
-                // Added by an earlier hourly derivation; the newer daily report omits it.
                 daily({ adId: 'ad-1', entityId: 'target-derived-only', clicks: 3 }),
-                // Its report row fails target lookup below, so it must survive.
                 daily({ adId: 'ad-unresolved', entityId: 'target-unsynced', clicks: 6 }),
                 daily({ bucketDate: '2026-11-04', bucketStart: new Date('2026-11-04T07:00:00.000Z'), adId: 'ad-1', entityId: 'target-old', clicks: 8 }),
             ]);

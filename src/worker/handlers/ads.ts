@@ -7,12 +7,8 @@ import { createContextLogger } from '@/utils/logger';
 import { adSchema } from '@/worker/schemas';
 import { resolveAmsDeliveryStatus, resolveAmsState } from './ams-state';
 
-/**
- * Handle Campaign Management Ad events
- */
 export const handleAds = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('ad', async () => {
-        // Validate payload with Zod (AMS uses snake_case)
         const validationResult = adSchema.safeParse(payload);
         if (!validationResult.success) {
             const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
@@ -23,27 +19,24 @@ export const handleAds = async (payload: unknown): Promise<void> => {
 
         const data = validationResult.data;
 
-        // Map from snake_case (AMS) to camelCase (Drizzle schema)
         const record = {
             datasetId: data.dataset_id,
             adId: data.ad_id,
-            adGroupId: data.ad_group_id ?? null, // May be missing due to AMS data quality issues
-            campaignId: data.campaign_id ?? null, // May be missing due to AMS data quality issues
+            adGroupId: data.ad_group_id ?? null,
+            campaignId: data.campaign_id ?? null,
             adProduct: data.ad_product,
             marketplaceScope: data.marketplace_scope ?? null,
-            marketplaces: data.marketplaces ?? null, // Array stored as jsonb
-            name: data.name ?? '', // Default to empty string if missing (DB requires NOT NULL)
+            marketplaces: data.marketplaces ?? null,
+            name: data.name ?? '',
             creationDateTime: data.creation_date_time ? new Date(data.creation_date_time) : null,
             lastUpdatedDateTime: data.last_updated_date_time ? new Date(data.last_updated_date_time) : null,
             adType: data.ad_type ?? null,
-            // Nested objects stored as jsonb
             state: data.state ?? null,
             status: data.status ?? null,
             creative: data.creative ?? null,
-            tags: data.tags ?? null, // Array of { key, value } objects
+            tags: data.tags ?? null,
         };
 
-        // Upsert with idempotency using adId
         await db
             .insert(amsCmAds)
             .values(record)

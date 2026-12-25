@@ -7,12 +7,7 @@ import { handleSpConversion } from './handlers/sp-conversion';
 import { handleSpTraffic } from './handlers/sp-traffic';
 import { handleTargets } from './handlers/targets';
 
-/**
- * Route AMS payload to the appropriate handler based on datasetId
- * @param payload - Parsed AMS payload (can be single object or array)
- */
 export const routePayload = async (payload: unknown): Promise<void> => {
-    // Handle array of records
     if (Array.isArray(payload)) {
         for (const record of payload) {
             await routeSinglePayload(record);
@@ -20,13 +15,9 @@ export const routePayload = async (payload: unknown): Promise<void> => {
         return;
     }
 
-    // Handle single record
     await routeSinglePayload(payload);
 };
 
-/**
- * Route a single AMS payload record
- */
 const routeSinglePayload = async (payload: unknown): Promise<void> => {
     if (typeof payload !== 'object' || payload === null) {
         throw new Error('Payload must be an object');
@@ -41,7 +32,6 @@ const routeSinglePayload = async (payload: unknown): Promise<void> => {
 
     const routerLogger = createContextLogger({ component: 'router', datasetId });
 
-    // Route based on datasetId prefix
     if (datasetId.startsWith('sp-traffic')) {
         await handleSpTraffic(payload);
     } else if (datasetId.startsWith('sp-conversion')) {
@@ -57,9 +47,7 @@ const routeSinglePayload = async (payload: unknown): Promise<void> => {
     } else if (datasetId.startsWith('ads-campaign-management-targets')) {
         await handleTargets(payload);
     } else {
-        // Log unknown dataset before throwing error
         routerLogger.error({ datasetId }, 'Unknown datasetId - message will be retried and eventually routed to DLQ');
-        // Throw error so unknown datasets go through SQS retry → DLQ for triage
         throw new Error(`Unknown datasetId: ${datasetId}. Message will be retried and eventually routed to DLQ.`);
     }
 };

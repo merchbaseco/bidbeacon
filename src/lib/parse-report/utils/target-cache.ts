@@ -2,10 +2,6 @@ import { inArray } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { target } from '@/db/schema';
 
-/**
- * In-memory cache for batch target lookups. Pre-fetches all targets for given
- * adGroupIds and provides fast synchronous lookups by target value and match type.
- */
 export class TargetCache {
     private readonly manualKeyword = new Map<string, string>();
     private readonly product = new Map<string, string>();
@@ -37,19 +33,16 @@ export class TargetCache {
                 continue;
             }
 
-            // Manual keywords (PHRASE/BROAD/EXACT)
             if (t.targetKeyword && t.targetMatchType) {
                 const key = `${t.adGroupId}:${t.targetKeyword}:${t.targetMatchType}`;
                 cache.manualKeyword.set(key, t.targetId);
             }
 
-            // Product targets (PRODUCT_EXACT/PRODUCT_SIMILAR)
             if (t.targetAsin && t.targetMatchType) {
                 const key = `${t.adGroupId}:${t.targetAsin}:${t.targetMatchType}`;
                 cache.product.set(key, t.targetId);
             }
 
-            // Auto targets
             if (t.targetType === 'AUTO' && t.targetMatchType) {
                 const key = `${t.adGroupId}:${t.targetMatchType}`;
                 cache.auto.set(key, t.targetId);

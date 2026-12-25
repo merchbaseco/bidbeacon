@@ -57,18 +57,11 @@ type Event =
     | { type: 'error'; message: string; details?: string; timestamp: string }
     | { type: 'pong' };
 
-/**
- * Hook to listen for specific WebSocket events
- * Uses the shared WebSocket connection from react-use-websocket
- * @param eventType - The type of event to listen for
- * @param handler - Callback function that receives the event data
- */
 export const useWebSocketEvents = <T extends Event['type']>(eventType: T, handler: (event: Extract<Event, { type: T }>) => void): void => {
     const handlerRef = useRef(handler);
     handlerRef.current = handler;
     const { refresh, ticket } = useRealtimeTicket();
 
-    // Compute WebSocket URL lazily inside the hook to avoid initialization order issues
     const wsUrl = `${apiBaseUrl.replace(API_PROTOCOL_REGEX, (match: string) => (match === 'https' ? 'wss' : 'ws'))}/api/events`;
 
     useWebSocketLib(ticket ? wsUrl : null, {
@@ -87,6 +80,6 @@ export const useWebSocketEvents = <T extends Event['type']>(eventType: T, handle
         },
         protocols: ticket ? [BIDBEACON_REALTIME_PROTOCOL, ticket] : undefined,
         shouldReconnect: () => false,
-        share: true, // Share connection with other hooks
+        share: true,
     });
 };

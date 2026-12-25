@@ -1,17 +1,8 @@
-/**
- * Amazon Ads API - Export Campaigns Bridge
- * Handles creating file-based exports of campaigns via the Amazon Ads API
- */
-
 import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';
 import { refreshAccessToken } from './reauth';
 import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
-
-// ============================================================================
-// Schemas
-// ============================================================================
 
 const adProductFilterSchema = z.enum(['SPONSORED_BRANDS', 'SPONSORED_DISPLAY', 'SPONSORED_PRODUCTS']);
 
@@ -38,29 +29,15 @@ const exportResponseSchema = z.object({
         .optional(),
 });
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type ExportCampaignsRequest = z.infer<typeof baseExportRequestSchema>;
 export type ExportCampaignsResponse = z.infer<typeof exportResponseSchema>;
 
 export interface ExportCampaignsOptions {
-    profileId: number; // Required for Amazon-Advertising-API-Scope header
+    profileId: number;
     adProductFilter?: Array<'SPONSORED_BRANDS' | 'SPONSORED_DISPLAY' | 'SPONSORED_PRODUCTS'>;
     stateFilter?: Array<'ARCHIVED' | 'ENABLED' | 'PAUSED'>;
 }
 
-// ============================================================================
-// API Bridge Function
-// ============================================================================
-
-/**
- * Creates a file-based export of campaigns via the Amazon Ads API
- * @param options - Request options including profileId and optional filters
- * @param region - API region (default: 'na' for North America)
- * @returns The export response with exportId and status
- */
 export const exportCampaigns = async (options: ExportCampaignsOptions, region: ApiRegion = 'na'): Promise<ExportCampaignsResponse> => {
     return withTracking({ apiName: 'exportCampaigns', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
@@ -73,7 +50,6 @@ export const exportCampaigns = async (options: ExportCampaignsOptions, region: A
         const baseUrl = getApiBaseUrl(region);
         const url = `${baseUrl}/campaigns/export`;
 
-        // Build request body
         const requestBody: ExportCampaignsRequest = {};
         if (options.adProductFilter) {
             requestBody.adProductFilter = options.adProductFilter;
@@ -82,7 +58,6 @@ export const exportCampaigns = async (options: ExportCampaignsOptions, region: A
             requestBody.stateFilter = options.stateFilter;
         }
 
-        // Validate request body
         const validatedRequestBody = baseExportRequestSchema.parse(requestBody);
 
         const headers: Record<string, string> = {
@@ -102,20 +77,17 @@ export const exportCampaigns = async (options: ExportCampaignsOptions, region: A
             onMetrics: recordRequestMetrics,
         });
 
-        // Store status code for tracking (even if error)
         const statusCode = response.status;
 
         if (!response.ok) {
             const errorText = await response.text();
             const error = new Error(`Failed to export campaigns: ${response.status} ${response.statusText}. ${errorText}`);
-            // Attach status code to error for tracking
             (error as Error & { statusCode?: number }).statusCode = statusCode;
             throw error;
         }
 
         const jsonData = await response.json();
         const result = exportResponseSchema.parse(jsonData);
-        // Attach status code to result for tracking
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });

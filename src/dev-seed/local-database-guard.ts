@@ -1,13 +1,3 @@
-/**
- * The dev seed writes fabricated campaigns, bids, and performance rows. "Not
- * production" is not a safe test for where it may run: `.env.schema` points the
- * development arm of `BIDBEACON_DATABASE_HOST` at the Mac mini over Tailscale,
- * and that host serves the real database every local `bun run dev` session
- * talks to. The only structurally safe target is a PostgreSQL running on this
- * machine, so the guard allows loopback and refuses everything else — every
- * hostname that could resolve off-box included. There is no override flag.
- */
-
 const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', '::1', 'localhost']);
 const IPV6_BRACKETS = /^\[|\]$/gu;
 

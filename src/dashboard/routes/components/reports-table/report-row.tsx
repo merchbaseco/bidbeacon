@@ -153,10 +153,6 @@ export const ReportRow = ({ summary }: ReportRowProps) => {
     );
 };
 
-/**
- * Format a date as a compact relative time (e.g., "6hr 15min", "2d")
- * Returns "Overdue" if the date is in the past
- */
 const formatNextRefreshTime = (
     input: string | null
 ): {
@@ -178,7 +174,6 @@ const formatNextRefreshTime = (
     const diffDays = Math.floor(diffHours / 24);
     const remainingMinutes = diffMinutes % 60;
 
-    // For past dates, show "Overdue"
     if (diffMs < 0) {
         return {
             time: 'Overdue',
@@ -186,7 +181,6 @@ const formatNextRefreshTime = (
         };
     }
 
-    // For future dates, format as compact "6hr 15min" style
     const parts: string[] = [];
 
     if (diffDays > 0) {

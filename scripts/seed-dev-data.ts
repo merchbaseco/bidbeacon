@@ -1,26 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Fills a local database with one small fabricated advertiser account, so the
- * dashboard, the tRPC API, the MCP operations, and the `bb` CLI have a
- * realistic current week to render instead of empty states.
- *
- *   bun run db:seed:dev
- *   bun run db:seed:dev --seed=friday --days=21 --merchbase-user-id=mbu_...
- *
- * Never runs automatically on a developer machine. The seed refuses any host
- * that is not loopback and there is no override flag. Cloud
- * agents get it for free: `.agents/cloud/start.sh` points the host at its own
- * PostgreSQL and seeds on every boot.
- *
- * Everything written is a local row. The seed never calls Amazon.
- *
- * It prints a receipt on stdout — database target and the canonical
- * Merchbase User the data is granted to, row counts, and the day the week runs
- * through — because a boot that says nothing is indistinguishable from a boot
- * that seeded nothing. Nothing in the receipt is a credential.
- */
-
 import { createDevCloudflareAccess, DEV_ACCESS_AUTHORITY_ORIGIN, DEV_SIGN_IN_MERCHBASE_USER_ID } from '@merchbaseco/access/dev';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
@@ -39,11 +18,6 @@ const args = new Map(
     })
 );
 
-/**
- * A credential-free DSN. The bootstrap reads it only to prove the target is
- * loopback, so the password is deliberately left out rather than trusted not to
- * be logged.
- */
 const toDatabaseUrl = (seedTarget: SeedDatabaseTarget) => {
     const host = seedTarget.host.includes(':') ? `[${seedTarget.host}]` : seedTarget.host;
     return `postgres://${host}:${seedTarget.port}/${seedTarget.database}`;
@@ -96,12 +70,6 @@ const client = postgres({
 });
 
 try {
-    // The seed's own single connection stands in for the process-wide `db`.
-    // Neither consumer needs the relational query builder a schema would power:
-    // the projection store inserts, selects, and opens a transaction, and the
-    // writer only inserts and deletes. Importing `@/db/index` for its type
-    // costs nothing; importing its value would open a second pool that outlives
-    // this script.
     const database = drizzle(client) as unknown as Database;
 
     await createDevCloudflareAccess({
@@ -130,8 +98,6 @@ try {
         totalRows: Object.values(plan.summary).reduce((sum, count) => sum + count, 0),
     };
 
-    // A skimmable line for a boot log, then the full receipt for anything that
-    // wants to read it.
     console.log(
         `[seed] ${receipt.totalRows} rows into ${receipt.target} through ${receipt.throughDay} (${plan.timezone}), granted to ${plan.merchbaseUserId}` +
             (plan.merchbaseUserId === DEV_SIGN_IN_MERCHBASE_USER_ID ? ' (shared Dev Sign-In user)' : '')

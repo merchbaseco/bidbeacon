@@ -13,9 +13,6 @@ describe('assertLocalSeedTarget', () => {
         }
     });
 
-    // The two hosts `.env.schema` actually resolves. Neither may ever be seeded:
-    // one is production, and the other is the shared database that a plain
-    // `bun run dev` on a MacBook talks to.
     it('refuses the production compose host', () => {
         expect(() => assertLocalSeedTarget({ database: 'bidbeacon', host: 'postgres', port: 5432 })).toThrow(SeedTargetRefusedError);
     });

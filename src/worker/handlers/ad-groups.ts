@@ -7,12 +7,8 @@ import { createContextLogger } from '@/utils/logger';
 import { adGroupSchema } from '@/worker/schemas';
 import { resolveAmsDeliveryStatus, resolveAmsState } from './ams-state';
 
-/**
- * Handle Campaign Management AdGroup events
- */
 export const handleAdGroups = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('adGroup', async () => {
-        // Validate payload with Zod (AMS uses snake_case)
         const validationResult = adGroupSchema.safeParse(payload);
         if (!validationResult.success) {
             const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
@@ -23,14 +19,13 @@ export const handleAdGroups = async (payload: unknown): Promise<void> => {
 
         const data = validationResult.data;
 
-        // Map from snake_case (AMS) to camelCase (Drizzle schema)
         const record = {
             datasetId: data.dataset_id,
             adGroupId: data.ad_group_id,
             campaignId: data.campaign_id,
             adProduct: data.ad_product,
             marketplaceScope: data.marketplace_scope ?? null,
-            marketplaces: data.marketplaces ?? null, // Array stored as jsonb
+            marketplaces: data.marketplaces ?? null,
             name: data.name,
             creationDateTime: data.creation_date_time ? new Date(data.creation_date_time) : null,
             lastUpdatedDateTime: data.last_updated_date_time ? new Date(data.last_updated_date_time) : null,
@@ -39,8 +34,7 @@ export const handleAdGroups = async (payload: unknown): Promise<void> => {
             inventoryType: data.inventory_type ?? null,
             creativeRotationType: data.creative_rotation_type ?? null,
             purchaseOrderNumber: data.purchase_order_number ?? null,
-            advertisedProductCategoryIds: data.advertised_product_category_ids ?? null, // Array stored as jsonb
-            // Nested objects stored as jsonb
+            advertisedProductCategoryIds: data.advertised_product_category_ids ?? null,
             state: data.state ?? null,
             status: data.status ?? null,
             bid: data.bid ?? null,
@@ -49,11 +43,10 @@ export const handleAdGroups = async (payload: unknown): Promise<void> => {
             pacing: data.pacing ?? null,
             frequencies: data.frequencies ?? null,
             targetingSettings: data.targeting_settings ?? null,
-            tags: data.tags ?? null, // Array of { key, value } objects
+            tags: data.tags ?? null,
             fees: data.fees ?? null,
         };
 
-        // Upsert with idempotency using adGroupId + campaignId
         await db
             .insert(amsCmAdgroups)
             .values(record)

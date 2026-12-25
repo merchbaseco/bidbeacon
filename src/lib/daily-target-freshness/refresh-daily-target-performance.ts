@@ -5,7 +5,6 @@ import { getTimezoneForCountry } from '@/utils/timezones';
 import { chooseDailyTargetSource, type DailyTargetSourceDecision, type FreshnessDate, getFreshnessDates, resolveStreamAsOf } from './source-precedence';
 
 const STREAM_ROLLUP_JOB_NAME = 'summarize-hourly-target-stream-for-account';
-// A rollup older than this cannot reach into any date in the freshness window.
 const STREAM_ROLLUP_LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
 
 type Transaction = Parameters<Parameters<OperationDatabase['transaction']>[0]>[0];
@@ -18,12 +17,6 @@ export type DailyTargetRefreshResult = FreshnessDate & {
     rowsRemoved: number;
 };
 
-/**
- * Make `performance_daily` target rows for today and the two most recent closed dates reflect
- * the freshest source. When hourly data (Stream rollup or hourly-grain report) is newer than the
- * latest daily report for a date, the date's daily rows are replaced by the sum of its hourly
- * buckets in one transaction. Otherwise the daily report rows are left untouched.
- */
 export const refreshDailyTargetPerformance = async (input: { database: OperationDatabase; accountId: string; countryCode: string; now?: Date }): Promise<DailyTargetRefreshResult[]> => {
     const now = input.now ?? new Date();
     const timezone = getTimezoneForCountry(input.countryCode);
@@ -46,10 +39,6 @@ export const refreshDailyTargetPerformance = async (input: { database: Operation
     return results;
 };
 
-/**
- * Serialize writers of one account-local date in `performance_daily` (daily report parsing and
- * hourly derivation) so a derivation decided before a daily report landed cannot overwrite it.
- */
 export const lockDailyTargetDate = async (tx: Pick<Transaction, 'execute'>, accountId: string, bucketDate: string) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`performance_daily:${accountId}:${bucketDate}`}, 0))`);
 };
@@ -61,7 +50,7 @@ const refreshDate = async (
     const { accountId, period } = input;
     await lockDailyTargetDate(tx, accountId, period.bucketDate);
 
-    // Read report metadata after taking the lock so a daily report created or parsed meanwhile wins.
+    // WARNING: Read this only after taking the lock. Read earlier, an old choice can overwrite a daily report that just landed.
     const metadata = await tx
         .select({
             aggregation: reportDatasetMetadata.aggregation,
@@ -114,7 +103,6 @@ const refreshDate = async (
     );
     const hourlyKeys = Number(counts?.hourly_keys ?? 0);
 
-    // Never let a gap in hourly data erase a date the daily report already filled.
     if (hourlyKeys === 0 && Number(counts?.daily_rows ?? 0) > 0) {
         return { ...result, outcome: 'skipped-empty-hourly' };
     }
@@ -182,8 +170,6 @@ const refreshDate = async (
         `)
     );
 
-    // Targets the hourly data no longer has (for example, daily-report rows with zero activity)
-    // would otherwise double as stale extras on top of the derived day.
     const removed = await rows(
         tx.execute(sql`
             DELETE FROM performance_daily AS daily
@@ -206,10 +192,6 @@ const refreshDate = async (
     return { ...result, outcome: 'derived-from-hourly', rowsDerived: hourlyKeys, rowsChanged: changed.length, rowsRemoved: removed.length };
 };
 
-/**
- * Stream as-of for the account: the older of the latest successful rollup start and the latest
- * AMS message stored for its advertiser, or null when Stream is not fresh (see `resolveStreamAsOf`).
- */
 const getStreamAsOf = async (database: OperationDatabase, accountId: string, countryCode: string, now: Date): Promise<Date | null> => {
     const [account] = await database
         .select({ entityId: advertiserAccount.entityId })
@@ -236,7 +218,6 @@ const getStreamAsOf = async (database: OperationDatabase, accountId: string, cou
         .orderBy(desc(jobMetrics.startedAt))
         .limit(1);
 
-    // Each lookup is a backward scan of the (advertiser_id, received_at) index.
     const [traffic] = await database.select({ receivedAt: amsSpTraffic.receivedAt }).from(amsSpTraffic).where(eq(amsSpTraffic.advertiserId, entityId)).orderBy(desc(amsSpTraffic.receivedAt)).limit(1);
     const [conversion] = await database
         .select({ receivedAt: amsSpConversion.receivedAt })
@@ -254,7 +235,6 @@ const getStreamAsOf = async (database: OperationDatabase, accountId: string, cou
     });
 };
 
-// postgres-js returns an array of rows; PGlite returns `{ rows }`.
 const rows = async <T = unknown>(query: Promise<unknown>): Promise<T[]> => {
     const result = (await query) as T[] | { rows: T[] };
     return Array.isArray(result) ? result : result.rows;

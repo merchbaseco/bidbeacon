@@ -8,7 +8,6 @@ export const ReportSourceFilter = () => {
 
     const handleValueChange = (value: unknown[]) => {
         const next = value[0];
-        // A segmented control always keeps one choice; ignore attempts to deselect.
         if (next !== 'target' && next !== 'search_term') {
             return;
         }

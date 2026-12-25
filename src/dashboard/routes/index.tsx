@@ -18,7 +18,6 @@ export const IndexRoute = () => {
         return <DashboardSkeleton />;
     }
 
-    // Show empty state when no account is selected
     if (!accountId) {
         return (
             <div className="flex min-h-[calc(100vh-120px)] items-center justify-center px-4">

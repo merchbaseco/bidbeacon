@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { and, asc, eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { advertiserAccount, amsSpConversion, amsSpTraffic, jobMetrics, performanceDaily, performanceHourly, reportDatasetMetadata } from '@/db/schema';
@@ -9,7 +7,6 @@ import { refreshDailyTargetPerformance } from './refresh-daily-target-performanc
 
 const ACCOUNT_ID = 'amzn1.ads-account.g.test';
 const OTHER_ACCOUNT_ID = 'amzn1.ads-account.g.other';
-// 2026-11-07 22:07 PT: today is Nov 7, closed dates are Nov 6 and Nov 5.
 const NOW = new Date('2026-11-08T06:07:45.000Z');
 
 describe('refreshDailyTargetPerformance', () => {
@@ -25,21 +22,22 @@ describe('refreshDailyTargetPerformance', () => {
         await database.db
             .insert(reportDatasetMetadata)
             .values([metadata('2026-11-05T08:00:00.000Z', 'daily', '2026-11-06T08:00:14.557Z'), metadata('2026-11-05T08:00:00.000Z', 'hourly', '2026-11-07T08:06:24.957Z')]);
-        await database.db.insert(performanceHourly).values([
-            hourly('2026-11-05T17:00:00.000Z', '2026-11-05', 9, { entityId: 'target-1', clicks: 3, spend: '1.20', purchases: 0, sales: '0.00' }),
-            hourly('2026-11-05T20:00:00.000Z', '2026-11-05', 12, { entityId: 'target-1', clicks: 2, spend: '0.80', purchases: 1, sales: '16.99' }),
-            // Present only in hourly: Amazon attributed it after the T+1 daily report.
-            hourly('2026-11-05T22:00:00.000Z', '2026-11-05', 14, { entityId: 'target-2', clicks: 1, spend: '0.45', purchases: 1, sales: '16.99' }),
-            // Next local date and another account must not leak into Nov 5.
-            hourly('2026-11-06T08:00:00.000Z', '2026-11-06', 0, { entityId: 'target-1', clicks: 50 }),
-            hourly('2026-11-05T17:00:00.000Z', '2026-11-05', 9, { accountId: OTHER_ACCOUNT_ID, entityId: 'target-1', clicks: 70 }),
-        ]);
-        await database.db.insert(performanceDaily).values([
-            daily('2026-11-05', { entityId: 'target-1', clicks: 4, spend: '1.60', purchases: 0, sales: '0.00' }),
-            // Present only in the older daily report, with no activity left in hourly.
-            daily('2026-11-05', { entityId: 'target-zero', impressions: 0, clicks: 0, spend: '0.00', purchases: 0, sales: '0.00' }),
-            daily('2026-11-05', { accountId: OTHER_ACCOUNT_ID, entityId: 'target-1', clicks: 9 }),
-        ]);
+        await database.db
+            .insert(performanceHourly)
+            .values([
+                hourly('2026-11-05T17:00:00.000Z', '2026-11-05', 9, { entityId: 'target-1', clicks: 3, spend: '1.20', purchases: 0, sales: '0.00' }),
+                hourly('2026-11-05T20:00:00.000Z', '2026-11-05', 12, { entityId: 'target-1', clicks: 2, spend: '0.80', purchases: 1, sales: '16.99' }),
+                hourly('2026-11-05T22:00:00.000Z', '2026-11-05', 14, { entityId: 'target-2', clicks: 1, spend: '0.45', purchases: 1, sales: '16.99' }),
+                hourly('2026-11-06T08:00:00.000Z', '2026-11-06', 0, { entityId: 'target-1', clicks: 50 }),
+                hourly('2026-11-05T17:00:00.000Z', '2026-11-05', 9, { accountId: OTHER_ACCOUNT_ID, entityId: 'target-1', clicks: 70 }),
+            ]);
+        await database.db
+            .insert(performanceDaily)
+            .values([
+                daily('2026-11-05', { entityId: 'target-1', clicks: 4, spend: '1.60', purchases: 0, sales: '0.00' }),
+                daily('2026-11-05', { entityId: 'target-zero', impressions: 0, clicks: 0, spend: '0.00', purchases: 0, sales: '0.00' }),
+                daily('2026-11-05', { accountId: OTHER_ACCOUNT_ID, entityId: 'target-1', clicks: 9 }),
+            ]);
 
         const results = await refreshDailyTargetPerformance({ database: database.db, accountId: ACCOUNT_ID, countryCode: 'US', now: NOW });
 
@@ -56,7 +54,6 @@ describe('refreshDailyTargetPerformance', () => {
         ]);
         expect(await dailyRows(database, OTHER_ACCOUNT_ID, '2026-11-05')).toMatchObject([{ entityId: 'target-1', clicks: 9 }]);
 
-        // A second run with unchanged hourly data rewrites nothing.
         const rerun = await refreshDailyTargetPerformance({ database: database.db, accountId: ACCOUNT_ID, countryCode: 'US', now: NOW });
         expect(rerun.find(result => result.bucketDate === '2026-11-05')).toMatchObject({ outcome: 'derived-from-hourly', rowsChanged: 0, rowsRemoved: 0 });
     });
@@ -113,7 +110,6 @@ describe('refreshDailyTargetPerformance', () => {
         expect(stale.find(result => result.bucketDate === '2026-11-07')).toMatchObject({ outcome: 'kept-daily-report', decision: { reason: 'no-hourly-data', streamAsOf: null } });
         expect(await dailyRows(database, ACCOUNT_ID, '2026-11-07')).toMatchObject([{ clicks: 1 }]);
 
-        // A conversion message stored within the window is enough; Stream as-of is that arrival.
         await database.db.insert(amsSpConversion).values(conversionMessage('ENTITY-TEST', '2026-11-08T06:01:00.000Z', 'fresh-conversion'));
         const fresh = await refreshDailyTargetPerformance({ database: database.db, accountId: ACCOUNT_ID, countryCode: 'US', now: NOW });
         expect(fresh.find(result => result.bucketDate === '2026-11-07')).toMatchObject({
@@ -140,14 +136,15 @@ describe('refreshDailyTargetPerformance', () => {
         await database.db
             .insert(reportDatasetMetadata)
             .values([metadata('2026-11-01T07:00:00.000Z', 'daily', '2026-11-02T08:00:30.000Z'), metadata('2026-11-01T07:00:00.000Z', 'hourly', '2026-11-02T11:00:05.000Z')]);
-        await database.db.insert(performanceHourly).values([
-            hourly('2026-11-01T07:00:00.000Z', '2026-11-01', 0, { clicks: 1 }),
-            // 01:00 occurs twice: once in PDT and once in PST.
-            hourly('2026-11-01T08:00:00.000Z', '2026-11-01', 1, { clicks: 2 }),
-            hourly('2026-11-01T09:00:00.000Z', '2026-11-01', 1, { clicks: 4 }),
-            hourly('2026-11-02T07:00:00.000Z', '2026-11-01', 23, { clicks: 8 }),
-            hourly('2026-11-02T08:00:00.000Z', '2026-11-02', 0, { clicks: 16 }),
-        ]);
+        await database.db
+            .insert(performanceHourly)
+            .values([
+                hourly('2026-11-01T07:00:00.000Z', '2026-11-01', 0, { clicks: 1 }),
+                hourly('2026-11-01T08:00:00.000Z', '2026-11-01', 1, { clicks: 2 }),
+                hourly('2026-11-01T09:00:00.000Z', '2026-11-01', 1, { clicks: 4 }),
+                hourly('2026-11-02T07:00:00.000Z', '2026-11-01', 23, { clicks: 8 }),
+                hourly('2026-11-02T08:00:00.000Z', '2026-11-02', 0, { clicks: 16 }),
+            ]);
 
         const results = await refreshDailyTargetPerformance({ database: database.db, accountId: ACCOUNT_ID, countryCode: 'US', now });
 

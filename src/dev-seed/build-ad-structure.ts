@@ -3,16 +3,6 @@ import { SEED_AUTO_MATCH_TYPES, SEED_BID_STRATEGIES, SEED_COMPETITOR_ASINS, SEED
 import type { SeededRandom } from './random';
 import type { SeedAdStructure, SeedTarget } from './types';
 
-/**
- * The advertiser's ad structure: campaigns, their ad groups, the product ads
- * inside them, and the keyword, product, auto, and negative targets underneath.
- *
- * The structure is what every list, search, and entity-detail surface reads, so
- * it deliberately covers the shapes those surfaces branch on — an auto campaign
- * beside manual ones, a paused campaign, one campaign out of budget, negatives
- * that must never accrue spend, and a target of each type.
- */
-
 const AD_PRODUCT = 'SPONSORED_PRODUCTS';
 const CAMPAIGN_KINDS = ['AUTO', 'KEYWORD', 'PRODUCT'] as const;
 const KIND_LABELS: Record<(typeof CAMPAIGN_KINDS)[number], string> = { AUTO: 'Auto', KEYWORD: 'KW', PRODUCT: 'PT' };
@@ -30,8 +20,6 @@ export const buildAdStructure = (input: { accountId: string; campaignCount: numb
             continue;
         }
 
-        // One paused campaign and one that ran out of budget, so the state and
-        // delivery chips are never all the same colour.
         const paused = index === input.campaignCount - 1;
         const outOfBudget = index === 1;
         const campaignId = buildEntityId(input.random);
@@ -78,8 +66,6 @@ export const buildAdStructure = (input: { accountId: string; campaignCount: numb
                 state: groupPaused ? 'PAUSED' : 'ENABLED',
             });
 
-            // The expansion group advertises a neighbouring product too, so the
-            // ad dimension is not a one-to-one restatement of its ad group.
             const advertised = groupIndex === 0 ? [product] : [product, SEED_PRODUCTS[(index + 1) % SEED_PRODUCTS.length] ?? product];
             const adIds = advertised.map(advertisedProduct => {
                 const adId = buildEntityId(input.random);
@@ -129,7 +115,6 @@ export const buildAdStructure = (input: { accountId: string; campaignCount: numb
     return structure;
 };
 
-/** Amazon hands out opaque numeric ids; the seed mints ones that look the part. */
 const buildEntityId = (random: SeededRandom) => String(random.int(100_000_000_000, 999_999_999_999));
 
 const shiftDays = (from: Date, days: number) => new Date(from.getTime() + days * DAY_MS);
@@ -160,8 +145,6 @@ const buildTargetsForAdGroup = (input: {
     const keywords = SEED_KEYWORDS[input.product.theme] ?? [];
 
     const push = (draft: Omit<BuiltTarget, 'serving' | 'bidAmount'> & { bidAmount: number; rank: number }) => {
-        // Traffic rotates through the group's ads so every ad dimension row has
-        // performance behind it, not just the first one.
         const adId = input.adIds[built.length % input.adIds.length] ?? input.adIds[0] ?? '';
         built.push({
             ...draft,
@@ -201,8 +184,6 @@ const buildTargetsForAdGroup = (input: {
         const selected = keywords.slice(0, input.groupIndex === 0 ? 3 : keywords.length);
         for (const [keywordIndex, keyword] of selected.entries()) {
             const matchType = SEED_KEYWORD_MATCH_TYPES[(keywordIndex + input.groupIndex) % SEED_KEYWORD_MATCH_TYPES.length] ?? 'EXACT';
-            // One keyword per account is paused, so the state filter has
-            // something to filter.
             const paused = input.groupIndex === 1 && keywordIndex === selected.length - 1;
             push({
                 bidAmount: Math.round(input.defaultBid * input.random.between(0.7, 1.6) * 100) / 100,
@@ -235,8 +216,6 @@ const buildTargetsForAdGroup = (input: {
         }
     }
 
-    // Negatives exist on every ad group and must never accrue spend: they are
-    // built here but excluded from the serving set the performance builder reads.
     if (input.groupIndex === 0) {
         for (const [negativeIndex, keyword] of SEED_NEGATIVE_KEYWORDS.slice(0, 2).entries()) {
             push({

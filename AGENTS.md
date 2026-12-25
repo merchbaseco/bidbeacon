@@ -33,6 +33,7 @@ Amazon Ads data and controls for people and agents: a Fastify and tRPC API, a wo
 
 ## Code
 
+- No comments. Lint allows one-line `// WARNING:` for a trap the code can't show, mostly about outside systems.
 - Resolve the account with `resolveAdvertiserAccount` in every operation that has one. Never fall back to the selected account.
 - Use `privateProcedure` for anything only the signed-in dashboard may call.
 - Wrap Amazon calls with `withTracking`, and wait for Amazon's answer before responding.

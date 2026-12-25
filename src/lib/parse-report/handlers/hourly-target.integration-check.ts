@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { gzipSync } from 'node:zlib';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,12 +17,10 @@ vi.mock('@/db/index', async () => {
 
 const ACCOUNT_ID = 'amzn1.ads-account.g.test';
 const REPORT_UID = '00000000-0000-4000-8000-0000000000e1';
-// Dec 14, 2026 in America/Los_Angeles, the date the interim report emptied.
 const PERIOD_START = new Date('2026-12-14T08:00:00.000Z');
 const INTERIM_CREATED_AT = new Date('2026-12-16T05:00:27.421Z');
 const FINAL_CREATED_AT = new Date('2026-12-17T08:22:08.218Z');
 
-// Dec 14 17:00, 18:00 and 19:00 PT, with the production Stream totals for those hours.
 const STREAM_HOURS = [
     { hour: 17, bucketStart: '2026-12-15T01:00:00.000Z', impressions: 21_300, clicks: 128, spend: 44.19 },
     { hour: 18, bucketStart: '2026-12-15T02:00:00.000Z', impressions: 24_593, clicks: 160, spend: 53.83 },

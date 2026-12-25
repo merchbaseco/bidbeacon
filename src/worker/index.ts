@@ -15,7 +15,6 @@ const logger = createContextLogger({ component: 'worker' });
 
 logger.info('Starting Amazon Marketing Stream worker');
 
-// Graceful shutdown flag
 let shuttingDown = false;
 
 const accountLookup = createDatabaseAmsAccountLookup(db);
@@ -53,16 +52,11 @@ const startMessage = (message: AmsMessage, limiter: Bottleneck | null): Promise<
     return limiter ? limiter.schedule(() => processMessage(message)) : processMessage(message);
 };
 
-/**
- * Get worker configuration from the database
- */
 const getWorkerConfig = async (): Promise<{ enabled: boolean; messagesPerSecond: number }> => {
     try {
         const control = await db.select().from(workerControl).where(eq(workerControl.id, 'main')).limit(1);
 
-        // If no row exists, default to enabled with unlimited speed (backward compatibility)
         if (control.length === 0) {
-            // Initialize the row with enabled = true and messagesPerSecond = 0 (unlimited)
             try {
                 await db.insert(workerControl).values({ id: 'main', enabled: true, messagesPerSecond: 0 });
             } catch (error) {
@@ -76,19 +70,14 @@ const getWorkerConfig = async (): Promise<{ enabled: boolean; messagesPerSecond:
             messagesPerSecond: control[0].messagesPerSecond ?? 0,
         };
     } catch (error) {
-        // On error, default to enabled with unlimited speed to avoid breaking existing behavior
         logger.error({ err: error }, 'Error checking worker control state');
         return { enabled: true, messagesPerSecond: 0 };
     }
 };
 
-/**
- * Main worker loop
- */
 const runWorker = async (): Promise<void> => {
     while (!shuttingDown) {
         try {
-            // Get worker configuration
             const config = await getWorkerConfig();
             if (!config.enabled) {
                 logger.info('Queue processing is disabled. Waiting 5 seconds before checking again');
@@ -104,7 +93,6 @@ const runWorker = async (): Promise<void> => {
                       })
                     : null;
 
-            // Always use 10 second long polling
             const waitTimeSeconds = 10;
             const messages = await receiveMessages(waitTimeSeconds);
 
@@ -114,13 +102,11 @@ const runWorker = async (): Promise<void> => {
                 logger.error({ err: error }, 'Failed to record AMS poll');
             }
 
-            // If shutting down, exit immediately without processing
             if (shuttingDown) {
                 break;
             }
 
             if (messages.length === 0) {
-                // No messages - wait 60 seconds before polling again
                 await new Promise(resolve => setTimeout(resolve, 60_000));
                 continue;
             }
@@ -128,14 +114,11 @@ const runWorker = async (): Promise<void> => {
             await Promise.allSettled(messages.map(message => startMessage(message, limiter)));
             logger.info({ messageCount: messages.length }, 'Completed processing batch');
         } catch (error) {
-            // If shutting down, exit on error
             if (shuttingDown) {
                 break;
             }
 
-            // Log polling errors but continue (credentials should have been checked at startup)
             logger.error({ err: error }, 'Error during polling');
-            // Wait a bit before retrying to avoid tight error loops
             await new Promise(resolve => setTimeout(resolve, 1000));
         }
     }
@@ -143,31 +126,15 @@ const runWorker = async (): Promise<void> => {
     logger.info('Worker loop exited');
 };
 
-/**
- * Graceful shutdown handler
- *
- * Canonical SQS pattern:
- * 1. Set flag to stop polling for new messages
- * 2. Let current batch finish processing (or timeout and be redelivered)
- * 3. Exit cleanly
- *
- * The visibility timeout (30s) ensures messages we don't finish processing
- * will become visible again and be redelivered to another worker instance.
- */
 const shutdown = (signal: string): void => {
     logger.info({ signal }, 'Received shutdown signal, shutting down gracefully');
     logger.info('Stopping message polling. Current batch will finish processing.');
     shuttingDown = true;
-
-    // Don't call process.exit() here - let the worker loop exit naturally
-    // The main async function will handle cleanup and exit
 };
 
-// Register shutdown handlers
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
-// Handle uncaught errors
 process.on('unhandledRejection', (reason, promise) => {
     logger.error({ err: reason, promise }, 'Unhandled rejection');
 });
@@ -177,14 +144,11 @@ process.on('uncaughtException', error => {
     process.exit(1);
 });
 
-// Start the worker
 (async () => {
     try {
-        // Test database connection
         await testConnection();
         logger.info('Database connection verified');
 
-        // Test AWS credentials and queue access
         let awsReady = false;
         try {
             await testAwsConnection();
@@ -202,15 +166,10 @@ process.on('uncaughtException', error => {
         }
 
         if (!awsReady) {
-            // Keep container alive but don't start polling
             logger.info('Waiting for AWS credentials to be configured');
-            // Wait indefinitely (container stays up, logs visible)
-            await new Promise(() => {
-                // Never resolves - keeps container alive
-            });
+            await new Promise(() => {});
         }
 
-        // Print startup status summary
         logger.info(
             {
                 queue: process.env.BIDBEACON_AMS_QUEUE_URL,
@@ -219,10 +178,8 @@ process.on('uncaughtException', error => {
             'BidBeacon Worker Ready'
         );
 
-        // Start the main loop
         await runWorker();
 
-        // Worker loop exited cleanly
         logger.info('Shutdown complete');
         process.exit(0);
     } catch (error) {

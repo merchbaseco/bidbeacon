@@ -1,10 +1,6 @@
 import { zonedAddDays } from '@/utils/date';
 
-/**
- * Amazon finishes click validation by T+3 (the same boundary as the T+3 daily milestone in
- * `eligibility.ts`). An hourly-grain report created before then is interim: Amazon has been seen
- * to return hours with impressions but almost no clicks or spend that a later report restores.
- */
+// WARNING: T+3 is not always final. Three evening hours were still nearly empty at T+3 (2026-12), and such a report replaces better Stream numbers.
 const FINAL_REPORT_AGE_DAYS = 3;
 
 type HourTotals = { clicks: number; spendCents: number };
@@ -15,18 +11,9 @@ export type HeldHour = {
     stored: { clicks: number; spend: number };
 };
 
-/**
- * A report created on or after T+3 local days is final, and its hours are mirrored exactly.
- * A report without a known creation time is treated as interim.
- */
 export const isFinalHourlyReport = (periodStart: Date, reportCreatedAt: Date | null, timezone: string): boolean =>
     reportCreatedAt !== null && reportCreatedAt >= zonedAddDays(periodStart, FINAL_REPORT_AGE_DAYS, timezone);
 
-/**
- * Return the hours an interim report must not write: those where it reports fewer clicks or
- * less spend than the rows already stored for that hour (Stream, or an earlier report).
- * Until a report is final, it can raise an hour's clicks and spend but never lower them.
- */
 export const findHeldHours = (reportRows: HourRow[], storedRows: HourRow[]): HeldHour[] => {
     const report = sumByHour(reportRows);
     const stored = sumByHour(storedRows);
@@ -53,7 +40,6 @@ const sumByHour = (rows: HourRow[]) => {
         const key = row.bucketStart.toISOString();
         const current = totals.get(key) ?? { clicks: 0, spendCents: 0 };
         current.clicks += row.clicks;
-        // Stored spend is numeric(7,2), so compare in whole cents.
         current.spendCents += Math.round(Number(row.spend) * 100);
         totals.set(key, current);
     }

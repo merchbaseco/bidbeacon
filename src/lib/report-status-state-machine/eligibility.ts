@@ -4,23 +4,13 @@ import { AGGREGATION_TYPES, type AggregationType, ENTITY_TYPES, type EntityType 
 import { zonedAddDays, zonedAddHours } from '@/utils/date';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
-// Daily milestones follow Amazon's revision windows (docs/providers.md):
-// T+1 first numbers, T+3 click validation done, T+15 the 14-day attribution window has
-// closed, T+43 the last 28-day conversion restatement has landed. Shared by every daily source.
+// WARNING: Keep 43. A conversion can be restated up to 42 days after the click, and no earlier report would show it (unverified).
 const DAILY_REFRESH_DAYS = [1, 3, 15, 43] as const;
 const HOURLY_FIRST_DAY_HOURS = [3, 6, 9, 12, 15, 18, 21, 24] as const;
 
-// Temporary verification pull (TECH-23): one account-local date also refreshes at T+60 so
-// its T+60 parse can show whether anything moved after T+43. Delete once that is confirmed.
 const DAILY_VERIFICATION_SAMPLE_DATE = '2026-11-10';
 const DAILY_VERIFICATION_SAMPLE_DAYS = 60;
 
-/**
- * Return the report refresh milestones as UTC instants on the account's local calendar.
- * Hourly-grain reports cover one local date, so their first milestone is three hours
- * after that date closes. The final milestone is three hours inside the 14-day limit.
- * Search-term reports exist only at daily grain.
- */
 export const getRefreshSchedule = (periodStart: Date, aggregation: AggregationType, countryCode: string, entityType: EntityType): Date[] => {
     const timezone = getTimezoneForCountry(countryCode);
 
@@ -63,10 +53,6 @@ export const isEligibleForReport = (
     return getRefreshSchedule(periodStart, aggregation, countryCode, entityType).some(milestone => milestone <= now && (!lastReportCreatedAt || lastReportCreatedAt < milestone));
 };
 
-/**
- * Return the first refresh milestone not yet covered by a created report.
- * In-flight reports are polled every five minutes.
- */
 export const getNextRefreshTime = (
     row: {
         reportId: string | null;
@@ -92,10 +78,6 @@ export const getNextRefreshTime = (
     return getRefreshSchedule(row.periodStart, row.aggregation, row.countryCode, row.entityType).find(milestone => !row.lastReportCreatedAt || row.lastReportCreatedAt < milestone) ?? null;
 };
 
-/**
- * Amazon serves search terms for 65 days. Older search-term rows stay as coverage evidence but
- * are never created or retried; in-flight reports are still polled (callers check reportId first).
- */
 export const isPastReportCreationWindow = (periodStart: Date, entityType: EntityType, countryCode: string, now: Date = new Date()): boolean =>
     entityType === 'search_term' && periodStart < getSearchTermReportWindow(now, getTimezoneForCountry(countryCode)).earliestPeriodStart;
 

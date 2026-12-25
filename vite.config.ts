@@ -12,14 +12,7 @@ export default defineConfig({
                 worker: resolve(__dirname, 'src/worker/index.ts'),
                 'worker-healthcheck': resolve(__dirname, 'src/worker/healthcheck.ts'),
             },
-            external: [
-                // Node.js built-ins
-                /^node:/,
-                // Fastify and plugins (don't bundle well)
-                'fastify',
-                '@fastify/cors',
-                '@fastify/helmet',
-            ],
+            external: [/^node:/, 'fastify', '@fastify/cors', '@fastify/helmet'],
             output: {
                 format: 'es',
                 entryFileNames: '[name].js',

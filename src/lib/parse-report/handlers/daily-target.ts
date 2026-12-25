@@ -72,14 +72,11 @@ export const handleDailyTarget = async (input: ParseReportInput): Promise<ParseR
     const bucketDate = formatInTimeZone(input.periodStart, timezone, 'yyyy-MM-dd');
     const erroredAdIds = [...new Set(errorAdIds)];
 
-    // Set total upfront so progress bar starts at 0%
     await updateProgress(input.reportUid, valuesToInsert.length, 0, errors.length);
     valuesToInsert.sort((left, right) =>
         [left.bucketDate, left.adId, left.entityType, left.entityId].join('|').localeCompare([right.bucketDate, right.adId, right.entityType, right.entityId].join('|'))
     );
 
-    // One transaction per report date: readers never see a half-replaced day, and the hourly
-    // derivation (which takes the same date lock) cannot interleave with the report's rows.
     const { changedCount, removedCount } = await withDatabaseRetry(() =>
         db.transaction(async tx => {
             await lockDailyTargetDate(tx, input.accountId, bucketDate);
@@ -124,9 +121,6 @@ export const handleDailyTarget = async (input: ParseReportInput): Promise<ParseR
                 changed += changedRows.length;
             }
 
-            // The daily report is the whole date: drop rows it no longer contains (for example, targets
-            // an earlier hourly derivation added). An empty report is treated as suspect and removes
-            // nothing, and rows for ads whose report rows failed target lookup are kept.
             const removed =
                 valuesToInsert.length === 0
                     ? []

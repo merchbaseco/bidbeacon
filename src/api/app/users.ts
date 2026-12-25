@@ -14,7 +14,6 @@ export const usersRouter = router({
             return null;
         }
 
-        // Verify user still has access to this account
         if (!ctx.accessibleAccountIds.includes(prefs.selectedAdsAccountId)) {
             return null;
         }
@@ -33,7 +32,6 @@ export const usersRouter = router({
             })
         )
         .mutation(async ({ ctx, input }) => {
-            // Verify user has access to this account
             ctx.assertAccountAccess(input.adsAccountId);
 
             await db

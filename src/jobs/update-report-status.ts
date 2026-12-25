@@ -1,9 +1,3 @@
-/**
- * Job: Update report status for a specific report dataset.
- * Handles the async processing of report status updates including state machine logic,
- * report creation, parsing, and status updates.
- */
-
 import { formatInTimeZone } from 'date-fns-tz';
 import { and, eq, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
@@ -25,10 +19,6 @@ import { getTimezoneForCountry } from '@/utils/timezones';
 import { boss } from './boss';
 import { summarizeDailyTargetStreamForAccountJob } from './summarize-daily-target-stream-for-account';
 
-// ============================================================================
-// Job Definition
-// ============================================================================
-
 const jobInputSchema = z.object({
     accountId: z.string(),
     countryCode: z.string(),
@@ -42,12 +32,9 @@ export const updateReportStatusJob = boss
     .createJob('update-report-status')
     .input(jobInputSchema)
     .options({
-        batchSize: 5, // Fetch and process 5 jobs per handler invocation
+        batchSize: 5,
     })
     .work(async jobs => {
-        // Process all jobs in the batch concurrently
-        // Note: With batchSize: 1 (default), this will be a single job, but we handle batches
-        // in case batchSize is increased in the future
         await Promise.all(
             jobs.map(job => {
                 const { accountId, countryCode, timestamp, aggregation, entityType, claimed = false } = job.data;
@@ -93,7 +80,6 @@ export const updateReportStatusJob = boss
                         let reportDatum: InferSelectModel<typeof reportDatasetMetadata> | undefined;
 
                         try {
-                            // Fetch current row once at the start
                             reportDatum = await db.query.reportDatasetMetadata.findFirst({
                                 where: and(
                                     eq(reportDatasetMetadata.accountId, accountId),
@@ -108,7 +94,6 @@ export const updateReportStatusJob = boss
                                 return;
                             }
 
-                            // Atomically claim the row so duplicate jobs cannot issue duplicate API calls.
                             if (claimed) {
                                 if (!reportDatum.refreshing) {
                                     return;
@@ -121,8 +106,6 @@ export const updateReportStatusJob = boss
                                 reportDatum = claimedReport;
                             }
 
-                            // Determine next action using state machine
-                            // The state machine will fetch report status if reportId exists
                             action = await getNextAction(
                                 reportDatum.periodStart,
                                 reportDatum.aggregation as 'hourly' | 'daily',
@@ -140,7 +123,6 @@ export const updateReportStatusJob = boss
                                 }
 
                                 case 'create': {
-                                    // The off switch is authoritative for new search-term reports, including manual refreshes.
                                     if (!(await isReportSourceEnabled(accountId, entityType))) {
                                         await setNextRefreshAt(reportDatum, getNextRefreshTime(reportDatum));
                                         await setRefreshing(reportDatum, false);
@@ -174,19 +156,13 @@ export const updateReportStatusJob = boss
                                 }
 
                                 case 'process': {
-                                    // Set status to 'parsing' at the start of parsing
                                     await setStatus(reportDatum, 'parsing');
                                     const parseResult = await parseReport(reportDatum.uid);
 
-                                    // Mark report as processed: clear reportId, set lastProcessedReportId
                                     const processedRow = await markReportProcessed(reportDatum, reportDatum.reportId);
                                     await setNextRefreshAt(processedRow, getNextRefreshTime(processedRow));
                                     await setRefreshing(processedRow, false);
 
-                                    // Re-apply source precedence: a new hourly report may outrank the daily report,
-                                    // and a daily report created before the latest Stream rollup must not stick.
-                                    // The report is already processed; a failed enqueue must not mark it as errored.
-                                    // Search-term reports never touch the target archive, so they skip this step.
                                     if (entityType === 'target') {
                                         await summarizeDailyTargetStreamForAccountJob.emit({ accountId, countryCode }).catch(error => {
                                             logger.error({ err: error }, 'Failed to enqueue daily target refresh after report processing');
@@ -295,10 +271,6 @@ export const updateReportStatusJob = boss
         );
     });
 
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
 const releaseClaimedReport = async (input: { accountId: string; aggregation: (typeof AGGREGATION_TYPES)[number]; countryCode: string; date: Date; entityType: (typeof ENTITY_TYPES)[number] }) => {
     const [releasedRow] = await db
         .update(reportDatasetMetadata)
@@ -319,9 +291,6 @@ const releaseClaimedReport = async (input: { accountId: string; aggregation: (ty
     }
 };
 
-/**
- * Atomically claims a report row and emits an update event.
- */
 const claimReport = async (row: InferSelectModel<typeof reportDatasetMetadata>): Promise<InferSelectModel<typeof reportDatasetMetadata> | null> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
@@ -340,9 +309,6 @@ const claimReport = async (row: InferSelectModel<typeof reportDatasetMetadata>):
     return updatedRow;
 };
 
-/**
- * Sets refreshing=false and emits update event.
- */
 const setRefreshing = async (row: InferSelectModel<typeof reportDatasetMetadata>, refreshing: boolean): Promise<void> => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ refreshing }).where(eq(reportDatasetMetadata.uid, row.uid)).returning();
 
@@ -354,9 +320,6 @@ const setRefreshing = async (row: InferSelectModel<typeof reportDatasetMetadata>
     }
 };
 
-/**
- * Updates the status for a report datum and emits update event.
- */
 const setStatus = async (row: InferSelectModel<typeof reportDatasetMetadata>, status: string): Promise<void> => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ status }).where(eq(reportDatasetMetadata.uid, row.uid)).returning();
 
@@ -368,10 +331,6 @@ const setStatus = async (row: InferSelectModel<typeof reportDatasetMetadata>, st
     }
 };
 
-/**
- * Marks a report as processed: clears reportId, sets lastProcessedReportId, and emits update event.
- * Returns the updated row.
- */
 const markReportProcessed = async (row: InferSelectModel<typeof reportDatasetMetadata>, reportId: string | null): Promise<InferSelectModel<typeof reportDatasetMetadata>> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
@@ -426,10 +385,6 @@ const setNextRefreshAt = async (row: InferSelectModel<typeof reportDatasetMetada
     }
 };
 
-/**
- * Sets the reportId and lastReportCreatedAt after a report is created via the Amazon Ads API.
- * Returns the updated row.
- */
 const setReport = async (row: InferSelectModel<typeof reportDatasetMetadata>, reportId: string): Promise<InferSelectModel<typeof reportDatasetMetadata>> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
@@ -452,10 +407,6 @@ const setReport = async (row: InferSelectModel<typeof reportDatasetMetadata>, re
     return updatedRow;
 };
 
-/**
- * Handles errors during report status update job execution.
- * Builds detailed error message, logs error, sets error state, schedules retry, and emits events.
- */
 const setError = async (reportDatum: typeof reportDatasetMetadata.$inferSelect, error: unknown): Promise<void> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)

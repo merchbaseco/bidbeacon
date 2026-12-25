@@ -14,7 +14,6 @@ import { AccountSelector } from './routes/components/account-selector/account-se
 import { useWebSocket } from './routes/hooks/use-websocket';
 
 export const RootRoute = () => {
-    // Initialize WebSocket connection for real-time events
     useWebSocket();
 
     return (

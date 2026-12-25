@@ -14,16 +14,7 @@ import { emitEvent } from '@/utils/events';
 import { withJobMetrics } from '@/utils/job-metrics';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
-// Amazon Ads API data retention periods
 const DAILY_RETENTION_MONTHS = 15;
-
-// ============================================================================
-// Job Definition
-//
-// This job backfills any missing rows into the report_dataset_metadata table
-// for a given account and country code. Due work is dispatched separately by
-// dispatch-due-reports, which can run every minute without repeating maintenance.
-// ============================================================================
 
 const jobInputSchema = z.object({
     accountId: z.string(),
@@ -59,8 +50,6 @@ export const updateReportDatasetForAccountJob = boss
                         const dailyInsert = await insertMissingMetadataRecords(accountId, countryCode, now, 'daily', 'target', timezone);
                         const hourlyInsert = await insertMissingMetadataRecords(accountId, countryCode, now, 'hourly', 'target', timezone);
 
-                        // Search terms: rows are created inside Amazon's 65-day window (a backfill is just rows
-                        // starting at missing) and kept 13 months as coverage evidence. The off switch stops new rows.
                         const searchTermCleanup = await cleanupOutOfBoundsMetadataRecords(accountId, countryCode, now, 'daily', 'search_term', timezone);
                         const searchTermParkedCount = await parkExpiredSearchTermRows(accountId, countryCode, now, timezone);
                         const searchTermInsert = (await isReportSourceEnabled(accountId, 'search_term'))
@@ -122,14 +111,6 @@ export const updateReportDatasetForAccountJob = boss
         );
     });
 
-// ============================================================================
-// Utility Functions
-// ============================================================================
-/**
- * Insert missing metadata records within the retention period.
- * Creates missing rows starting from the most recent period and working backwards
- * until the retention limit is reached. Existing records are ignored via onConflictDoNothing.
- */
 const insertMissingMetadataRecords = async (
     accountId: string,
     countryCode: string,
@@ -142,12 +123,10 @@ const insertMissingMetadataRecords = async (
     let insertedCount = 0;
     let totalPeriods = 0;
 
-    // Start from the most recent period and work backwards
     let periodStart = latestPeriodStart;
     const earliestTime = earliestPeriodStart.getTime();
     while (periodStart.getTime() >= earliestTime) {
         totalPeriods += 1;
-        // Insert metadata row for this time period (ignores if already exists)
         const inserted = await insertMetadata({
             accountId,
             countryCode,
@@ -161,7 +140,6 @@ const insertMissingMetadataRecords = async (
             insertedCount += 1;
         }
 
-        // Move to the previous period
         periodStart = zonedSubtractDays(periodStart, 1, timezone);
     }
 
@@ -231,7 +209,6 @@ const insertMetadata = async (args: {
     return inserted.length > 0;
 };
 
-/** Dates that get a metadata row: the history Amazon can still serve for this source. */
 const getReportCreationWindow = (now: Date, aggregation: AggregationType, entityType: EntityType, timezone: string) => {
     if (entityType === 'search_term') {
         return getSearchTermReportWindow(now, timezone);
@@ -239,7 +216,6 @@ const getReportCreationWindow = (now: Date, aggregation: AggregationType, entity
     return getReportRetentionWindow(now, aggregation, entityType, timezone);
 };
 
-/** Dates whose metadata rows are kept. Search terms keep completed rows 13 months as coverage evidence. */
 const getReportRetentionWindow = (now: Date, aggregation: AggregationType, entityType: EntityType, timezone: string) => {
     if (entityType === 'search_term') {
         const latestPeriodStart = zonedStartOfDay(now, timezone);

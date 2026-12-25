@@ -40,6 +40,7 @@ export const spRequest = async <T>(options: SpRequestOptions<T>, region: ApiRegi
             headers,
             body: JSON.stringify(options.body),
             timeoutMs: 30_000,
+            // WARNING: A create that timed out may have gone through. There is no idempotency key, so a retry could make it twice (unverified).
             retry: AMAZON_ADS_API_RETRY,
             onMetrics: recordRequestMetrics,
         });

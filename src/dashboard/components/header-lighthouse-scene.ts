@@ -22,26 +22,12 @@ import {
 } from 'three';
 import { createLighthouseGlare } from './header-lighthouse-glare';
 
-/** Tunables. The beam's axis tilt, its spread, and the camera flash as it crosses the lens. */
-/** Axis tilt. The camera sits 24.1deg below the lamp; -22 runs the core just over the lens. */
 const BEAM_ELEVATION_DEGREES = -22;
-/** Half-angles of the optic. */
 const BEAM_HALF_WIDTH_DEGREES = 6;
 const BEAM_HALF_HEIGHT_DEGREES = 6;
-/** Angle between the beam's axis and the lens at which the flash falls to ~37% of its peak. */
 const FLASH_WIDTH_DEGREES = 5;
-/** Peak whitening of the canvas, 0..1. */
 const FLASH_PEAK = 0.2;
 
-/**
- * The header lighthouse as a live three.js scene: cel-shaded tower with ink outlines,
- * and a real cone of light turning about the tower axis. The beam starts inside the
- * lantern, so the opaque glass, bars and dome occlude it honestly wherever it points.
- *
- * Framing matches the pre-rendered fallback raster: the camera sees a 1536px virtual
- * frame, and the canvas is a crop of it whose bottom edge is the cut through the
- * upper stripe and whose horizontal centre is the gallery deck.
- */
 export const createLighthouseScene = (canvas: HTMLCanvasElement) => {
     const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
     renderer.toneMapping = NoToneMapping;
@@ -61,8 +47,6 @@ export const createLighthouseScene = (canvas: HTMLCanvasElement) => {
 
     const lampPosition = new Vector3(0, lensY, 0);
     const toCamera = CAMERA_POSITION.clone().sub(lampPosition).normalize();
-    // The flash sits on the lit glass facing the camera, at lamp height: the middle of the window
-    // band the viewer sees, rather than the hidden lamp centre or the rail-covered lower glass.
     const glassExit = new Vector3(toCamera.x, 0, toCamera.z).setLength(LANTERN_RADIUS).add(lampPosition);
     const glare = createLighthouseGlare(scene, glassExit, FLASH_PEAK);
     const cameraAzimuth = Math.atan2(CAMERA_POSITION.z, CAMERA_POSITION.x);
@@ -72,16 +56,11 @@ export const createLighthouseScene = (canvas: HTMLCanvasElement) => {
     const drawingBuffer = new Vector2();
 
     return {
-        /** `angle` is radians from facing the viewer, increasing anticlockwise from above. */
         render: (angle: number, allowFlash = true) => {
             beam.rotation.y = -(cameraAzimuth + angle);
-            // Where the camera sits inside the optic's elliptical cone: 0 on the axis, 1 at its edge.
-            // Angle between the beam's axis and the direction to the camera: the flash peaks when
-            // the core, not the edge, crosses the lens.
             axis.set(Math.cos(BEAM_ELEVATION) * Math.cos(cameraAzimuth + angle), Math.sin(BEAM_ELEVATION), Math.cos(BEAM_ELEVATION) * Math.sin(cameraAzimuth + angle));
             const offAxisDegrees = (Math.acos(Math.min(1, axis.dot(toCamera))) * 180) / Math.PI;
             const exposure = allowFlash ? Math.exp(-((offAxisDegrees / FLASH_WIDTH_DEGREES) ** 2)) : 0;
-            // The glass brightens over a wider swing than the flash.
             const lensGlow = Math.exp(-((offAxisDegrees / (FLASH_WIDTH_DEGREES * 3)) ** 2));
             lamp.color.copy(LAMP_COLOR).lerp(LAMP_FLASH_COLOR, allowFlash ? lensGlow : 0);
             renderer.getDrawingBufferSize(drawingBuffer);
@@ -114,10 +93,8 @@ export const createLighthouseScene = (canvas: HTMLCanvasElement) => {
 
 const HEADER_HEIGHT = 68;
 const VIRTUAL_FRAME = 1536;
-/** Measured from the scene: the deck centre and the upper-stripe cut in the virtual frame. */
 const DECK_CENTER_X = 804.47;
 const CUT_Y = 932.12;
-/** Dome top 5px below the header's top, cut at the hairline. */
 const CSS_PER_VIRTUAL_PX = 0.107_69;
 
 const CAMERA_POSITION = new Vector3(-1.4, 1, 3.6);
@@ -146,7 +123,6 @@ const buildTower = (scene: Scene) => {
         const mesh = new Mesh<BufferGeometry, Material>(geometry, celMaterial(tones));
         mesh.position.y = y;
         scene.add(mesh);
-        // Ink hull: the same shape grown by a constant world offset, back faces only.
         geometry.computeBoundingBox();
         const size = new Vector3();
         geometry.boundingBox?.getSize(size);
@@ -173,7 +149,6 @@ const buildTower = (scene: Scene) => {
     const lanternHeight = 0.58;
     const lanternRadius = LANTERN_RADIUS;
     const lampY = y + lanternHeight / 2;
-    // The lens sits mid-way up the glass the rail leaves visible, so the light reads from the window.
     const lensY = y + railHeight + (lanternHeight - railHeight) / 2;
     const lamp = new MeshBasicMaterial({ color: LAMP_COLOR.clone() });
     const glass = part(new CylinderGeometry(lanternRadius, lanternRadius, lanternHeight, 64), WHITE, lampY);
@@ -195,11 +170,9 @@ const buildTower = (scene: Scene) => {
     return { lamp, lensY };
 };
 
-/** An open cone (no end cap) along +x from the lamp, brightest down its core, fading with distance. */
 const buildBeam = () => {
     const geometry = new ConeGeometry(Math.tan(BEAM_HALF_WIDTH) * BEAM_LENGTH, BEAM_LENGTH, 96, 1, true);
     geometry.translate(0, -BEAM_LENGTH / 2, 0);
-    // Local x becomes vertical once the cone is laid on its side: stretch it to the taller half-angle.
     geometry.scale(Math.tan(BEAM_HALF_HEIGHT) / Math.tan(BEAM_HALF_WIDTH), 1, 1);
     const material = new ShaderMaterial({
         depthWrite: false,

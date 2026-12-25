@@ -3,13 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { buildDevSeedPlan, DEFAULT_SEED_OPTIONS } from './plan';
 import type { DevSeedOptions } from './types';
 
-/**
- * The seed exists so a developer — or a cloud agent that has never seen the
- * product — can open any BidBeacon surface and find a believable week of
- * advertising on it. These assertions are that promise, not a snapshot of the
- * plan's incidental shape.
- */
-
 const NOW = new Date('2026-08-25T19:30:00.000Z');
 
 const buildPlan = (overrides: Partial<DevSeedOptions> = {}) => buildDevSeedPlan({ ...DEFAULT_SEED_OPTIONS, now: NOW, ...overrides });
@@ -35,7 +28,6 @@ describe('buildDevSeedPlan', () => {
         expect(plan.rows.adGroup.length).toBeGreaterThan(plan.rows.campaign.length);
         expect(plan.rows.target.length).toBeGreaterThan(20);
 
-        // The branches every list and detail surface renders differently.
         expect(new Set(plan.rows.campaign.map(row => row.state))).toEqual(new Set(['ENABLED', 'PAUSED']));
         expect(new Set(plan.rows.campaign.map(row => row.deliveryStatus))).toContain('OUT_OF_BUDGET');
         expect(new Set(plan.rows.campaign.map(row => row.targetingSettings))).toEqual(new Set(['AUTO', 'MANUAL']));
@@ -77,9 +69,6 @@ describe('buildDevSeedPlan', () => {
         expect(todaysHours.length).toBeGreaterThan(0);
     });
 
-    // The hourly primary key is (account, bucketStart, ad, entityType, entity),
-    // and the day the clock changes is where a 24-hour assumption breaks it:
-    // the 25-hour day repeats a local hour, and the 23-hour day skips one.
     it('survives the days the clock changes', () => {
         for (const now of [new Date('2026-11-01T20:00:00.000Z'), new Date('2026-03-08T20:00:00.000Z')]) {
             const plan = buildPlan({ now });
@@ -147,8 +136,6 @@ describe('buildDevSeedPlan', () => {
     it('gives the operational surfaces something to plot', () => {
         const plan = buildPlan();
 
-        // The aggregation chart sums this job's `rowsInserted` payload, and the
-        // event stream is scoped by account and country.
         expect(plan.rows.events.some(row => row.jobName === 'summarize-daily-target-stream-for-account')).toBe(true);
         expect(plan.rows.events.every(row => row.accountId === plan.accountId && row.countryCode === plan.countryCode)).toBe(true);
         expect(plan.rows.events.some(row => row.outcome === 'error')).toBe(true);

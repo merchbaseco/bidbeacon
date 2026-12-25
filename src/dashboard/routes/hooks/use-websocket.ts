@@ -100,22 +100,18 @@ export const useWebSocket = () => {
                         utils.accounts.list.invalidate();
                         break;
                     case 'reports:refreshed':
-                        // Invalidate dashboard summary queries to refresh the table
                         utils.reports.summary.invalidate();
                         break;
                     case 'events:updated':
                         utils.metrics.events.invalidate();
                         break;
                     case 'account-dataset-metadata:updated':
-                        // Invalidate account dataset metadata query to refresh the sync status
                         utils.accounts.datasetMetadata.invalidate({
                             accountId: data.accountId,
                             countryCode: data.countryCode,
                         });
                         break;
                     case 'report:refreshed':
-                        // Update the individual report cache directly with the row data from the event
-                        // This avoids re-fetching and allows selective row updates in the UI
                         utils.reports.get.setData({ uid: data.row.uid }, prev => (prev ? { ...prev, ...data.row } : undefined));
                         break;
                     default:

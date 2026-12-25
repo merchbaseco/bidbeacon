@@ -1,21 +1,12 @@
-/**
- * Amazon Ads API - Retrieve Report Bridge
- * Handles retrieving reports via the Amazon Ads API
- */
-
 import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';
 import { refreshAccessToken } from './reauth';
 import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
 
-// ============================================================================
-// Schemas
-// ============================================================================
-
 const datePeriodSchema = z.object({
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD format
-    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD format
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
 const periodSchema = z.object({
@@ -34,21 +25,21 @@ const linkedAccountSchema = z.object({
 const completedReportPartSchema = z.object({
     sizeInBytes: z.number().int(),
     url: z.string().url(),
-    urlExpirationDateTime: z.string(), // ISO datetime
+    urlExpirationDateTime: z.string(),
 });
 
 const reportResponseSchema = z.object({
     reportId: z.string(),
-    status: z.string(), // e.g., "PENDING", "COMPLETED"
-    creationDateTime: z.string(), // ISO datetime
-    lastUpdatedDateTime: z.string(), // ISO datetime
+    status: z.string(),
+    creationDateTime: z.string(),
+    lastUpdatedDateTime: z.string(),
     format: z.string(),
     periods: z.array(periodSchema),
     query: reportQuerySchema,
     linkedAccounts: z.array(linkedAccountSchema),
     completedDateTime: z.string().nullable().optional(),
     completedReportParts: z.array(completedReportPartSchema).nullable().optional(),
-    url: z.string().url().nullable().optional(), // Legacy field, kept for backward compatibility
+    url: z.string().url().nullable().optional(),
     currencyOfView: z.string().nullable().optional(),
     failureCode: z.string().nullable().optional(),
     failureReason: z.string().nullable().optional(),
@@ -71,10 +62,6 @@ const retrieveReportResponseSchema = z.object({
     success: z.array(successItemSchema),
 });
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type RetrieveReportRequest = z.infer<typeof retrieveReportRequestSchema>;
 export type RetrieveReportResponse = z.infer<typeof retrieveReportResponseSchema>;
 export type ReportResponse = z.infer<typeof reportResponseSchema>;
@@ -85,16 +72,6 @@ export interface RetrieveReportOptions {
     reportIds: string[];
 }
 
-// ============================================================================
-// API Bridge Function
-// ============================================================================
-
-/**
- * Retrieves reports via the Amazon Ads API
- * @param options - Request options including reportIds
- * @param region - API region (default: 'na' for North America)
- * @returns The retrieved report response
- */
 export const retrieveReport = async (options: RetrieveReportOptions, region: ApiRegion = 'na'): Promise<RetrieveReportResponse> => {
     return withTracking({ apiName: 'retrieveReport', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
@@ -107,12 +84,10 @@ export const retrieveReport = async (options: RetrieveReportOptions, region: Api
         const baseUrl = getApiBaseUrl(region);
         const url = `${baseUrl}/adsApi/v1/retrieve/reports`;
 
-        // Build request body
         const requestBody: RetrieveReportRequest = {
             reportIds: options.reportIds,
         };
 
-        // Validate request body
         const validatedRequestBody = retrieveReportRequestSchema.parse(requestBody);
 
         const headers: Record<string, string> = {
@@ -130,20 +105,17 @@ export const retrieveReport = async (options: RetrieveReportOptions, region: Api
             onMetrics: recordRequestMetrics,
         });
 
-        // Store status code for tracking (even if error)
         const statusCode = response.status;
 
         if (!response.ok) {
             const errorText = await response.text();
             const error = new Error(`Failed to retrieve report: ${response.status} ${response.statusText}. ${errorText}`);
-            // Attach status code to error for tracking
             (error as Error & { statusCode?: number }).statusCode = statusCode;
             throw error;
         }
 
         const jsonData = await response.json();
         const result = retrieveReportResponseSchema.parse(jsonData);
-        // Attach status code to result for tracking
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });

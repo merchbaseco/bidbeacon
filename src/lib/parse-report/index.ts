@@ -22,10 +22,8 @@ export const parseReport = async (reportUid: InferSelectModel<typeof reportDatas
         throw new Error('No reportId found for this report. Create the report first.');
     }
 
-    // Validate report is ready to be processed
     const reportUrl = await validateReportReady(reportMetadata.reportId);
 
-    // Farm out processing to the appropriate handler
     const aggregation = reportMetadata.aggregation as 'hourly' | 'daily';
     const entityType = reportMetadata.entityType as EntityType;
     const reportConfig = getReportConfig(aggregation, entityType);

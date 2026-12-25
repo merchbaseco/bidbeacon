@@ -8,23 +8,12 @@ import { createSeededRandom } from './random';
 import { createSeedIds } from './seed-ids';
 import type { DevSeedOptions, DevSeedPlan } from './types';
 
-/**
- * Builds the whole synthetic dataset in memory. The plan is a pure function of
- * the seed string and the current time, which is what makes runs reproducible
- * while still always describing this week.
- */
-
 export const DEFAULT_SEED_OPTIONS = {
     accountId: 'amzn1.ads-account.g.dev5eedcedarcoil0000000001',
     accountName: 'Cedar & Coil (dev seed)',
     campaignCount: 6,
     countryCode: 'US',
     dayCount: 14,
-    // The shared Merchbase Dev Sign-In user, so the account the auto sign-in
-    // flow lands on is the account this data belongs to. The value comes from
-    // `@merchbaseco/access/dev` rather than a local literal: the same constant
-    // is what `bootstrapDevAccessProjection` writes into the Access Projection,
-    // and two copies of it could drift into a signed-in user who owns nothing.
     merchbaseUserId: DEV_SIGN_IN_MERCHBASE_USER_ID,
     seed: 'bidbeacon-dev',
 } as const;
@@ -116,8 +105,6 @@ export const buildDevSeedPlan = (options: DevSeedOptions): DevSeedPlan => {
         ],
     };
 
-    // Read back off the rows rather than recomputed from `now`, so the window
-    // the seed reports is the window it actually wrote.
     const dayLabels = [...new Set(performance.daily.map(row => String(row.bucketDate)))].sort();
 
     return {

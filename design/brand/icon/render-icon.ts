@@ -1,7 +1,3 @@
-// Renders the BidBeacon lighthouse icon: scene.html → 512 master → icon.png (128) + favicon.ico (16/32/48).
-// Usage: bun run brand:icon [--out <dir>]
-// Default writes icon.png + favicon.ico to src/dashboard/public and the master next to this file;
-// --out sends all three to <dir> (use it to diff against the shipped files).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -10,7 +6,6 @@ import sharp from 'sharp';
 
 const HERE = import.meta.dir;
 const REPO = path.resolve(HERE, '../../..');
-// three comes from the repo's own dependency, not this folder's tooling.
 const THREE_BUILD = path.dirname(createRequire(path.join(REPO, 'package.json')).resolve('three'));
 const RENDER = 2048;
 const MASTER = 512;
@@ -51,7 +46,6 @@ const renderScene = async () => {
     }
 };
 
-// Lanczos-downsample the 2048 render, lay it on the rounded tile, then clip to the tile shape.
 const composeMaster = async (raw: Buffer) => {
     const art = await sharp(raw).resize(MASTER, MASTER, { kernel: 'lanczos3' }).png().toBuffer();
     const onTile = await sharp(tileSvg(TILE))
@@ -69,7 +63,6 @@ const tileSvg = (fill: string) =>
 
 const resize = (master: Buffer, size: number) => sharp(master).resize(size, size, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toBuffer();
 
-// ICO container with PNG-encoded entries (supported by every current browser).
 const encodeIco = (pngs: Buffer[]) => {
     const header = Buffer.alloc(6);
     header.writeUInt16LE(0, 0);

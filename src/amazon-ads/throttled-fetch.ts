@@ -1,10 +1,3 @@
-/**
- * Amazon Ads API Throttled Fetch
- *
- * Provides rate-limited fetch wrapper using bottleneck to prevent API hammering.
- * Dynamically adjusts rate limits based on Retry-After headers.
- */
-
 import Bottleneck from 'bottleneck';
 import { logger } from '@/utils/logger';
 import { loadRateLimitState, saveRateLimitState } from './rate-limit-store';
@@ -63,6 +56,7 @@ export const AMAZON_ADS_REPORT_CREATE_RETRY: RetryOptions = {
 
 const DEFAULT_MIN_TIME = 500;
 const MAX_FALLBACK_RETRY_AFTER_MS = 60_000;
+// WARNING: Don't shorten this. Amazon doesn't publish its create limit, and faster schemes got 429s that stopped every account in the region.
 const REPORT_CREATE_MIN_TIME_MS = 5 * 60_000;
 const REPORT_CREATE_FALLBACK_COOLDOWN_MS = 60 * 60_000;
 
@@ -93,13 +87,6 @@ export type ThrottledResponse = Response & {
 
 const limiterStates = new Map<string, LimiterState>();
 
-/**
- * Throttled fetch wrapper that respects rate limits and Retry-After headers.
- * Compatible with native fetch API.
- * @param url - Request URL
- * @param options - Fetch options (same as native fetch)
- * @returns Promise resolving to Response
- */
 export const throttledFetch = async (url: string | URL | Request, options?: ThrottledFetchOptions): Promise<ThrottledResponse> => {
     const { retry, timeoutMs, throttle, onMetrics, ...fetchOptions } = options ?? {};
     const throttleGroup = throttle?.group ?? 'default';
@@ -399,24 +386,16 @@ const sleep = (ms: number): Promise<void> => {
     return new Promise(resolve => setTimeout(resolve, ms));
 };
 
-/**
- * Parse Retry-After header value.
- * Supports both numeric (seconds) and HTTP-date formats.
- * @param retryAfter - The Retry-After header value
- * @returns Number of milliseconds to wait, or null if invalid
- */
 const parseRetryAfter = (retryAfter: string | null): number | null => {
     if (!retryAfter) {
         return null;
     }
 
-    // Try parsing as numeric seconds
     const numericValue = Number.parseInt(retryAfter, 10);
     if (!Number.isNaN(numericValue) && numericValue > 0) {
-        return numericValue * 1000; // Convert to milliseconds
+        return numericValue * 1000;
     }
 
-    // Try parsing as HTTP-date
     const dateValue = Date.parse(retryAfter);
     if (!Number.isNaN(dateValue)) {
         const waitMs = dateValue - Date.now();
@@ -426,11 +405,6 @@ const parseRetryAfter = (retryAfter: string | null): number | null => {
     return null;
 };
 
-/**
- * Move the request start gate forward based on Retry-After.
- * The latest deadline wins, so overlapping 429s cannot shorten a cooldown.
- * @param retryAfterMs - Milliseconds to wait from Retry-After header
- */
 const applyCooldown = async (state: LimiterState, retryAfterMs: number): Promise<void> => {
     const observedAt = Date.now();
     state.lastRateLimitAt = observedAt;

@@ -77,7 +77,6 @@ export const dispatchAccountDueReports = async (accountId: string, countryCode: 
     return { claimedCount: target.claimedCount + searchTerm.claimedCount };
 };
 
-// Target reports: unchanged from before search terms existed. They always dispatch first.
 const dispatchAccountDueTargetReports = async (accountId: string, countryCode: string): Promise<{ claimedCount: number; newReportBusy: boolean }> => {
     const now = new Date();
     const baseConditions = [
@@ -113,14 +112,6 @@ const dispatchAccountDueTargetReports = async (accountId: string, countryCode: s
     return { claimedCount: claimed.filter(Boolean).length, newReportBusy: Boolean(newReportInProgress) || newReports.length > 0 };
 };
 
-/**
- * Search-term reports have the lowest priority. In-flight reports are always polled. A new
- * search-term report is offered only when no target report is due, about to come due, or being
- * created for any enabled account in the region (the report-create governor is first-come, so
- * this is what keeps target creates first across accounts), when this account has no other
- * search-term report being created, when its source is switched on, and only for dates inside
- * Amazon's 65-day search-term window.
- */
 const dispatchAccountDueSearchTermReports = async (accountId: string, countryCode: string, targetNewReportBusy: boolean): Promise<{ claimedCount: number }> => {
     const now = new Date();
     const baseConditions = [
@@ -165,11 +156,9 @@ const hasNewReportInProgress = async (accountId: string, entityType: EntityType)
     return Boolean(row);
 };
 
-// One report-create slot plus a minute of dispatcher granularity. A target row deferred by the
-// governor to its next slot (or to the end of a 429 pause) counts as waiting from this far out.
+// WARNING: Keep this above the five-minute report-create interval, or a search-term report takes the slot a target report needs next.
 const TARGET_CREATE_LOOKAHEAD_MS = 6 * 60 * 1000;
 
-/** Whether any enabled account in the region has a target report create due, imminent, or claimed. */
 const isAnyTargetCreateWaiting = async (now: Date): Promise<boolean> => {
     const [row] = await db
         .select({ uid: reportDatasetMetadata.uid })

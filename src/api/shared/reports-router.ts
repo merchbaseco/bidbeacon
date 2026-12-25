@@ -49,12 +49,10 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
 
                 const whereClause = and(...conditions);
 
-                // Get total count for pagination
                 const [totalResult] = await db.select({ count: count() }).from(reportDatasetMetadata).where(whereClause);
 
                 const total = totalResult?.count ?? 0;
 
-                // Get paginated data - return full records so we can populate reports.get cache
                 const data = await db.select().from(reportDatasetMetadata).where(whereClause).orderBy(desc(reportDatasetMetadata.periodStart)).limit(input.limit).offset(input.offset);
 
                 return {
@@ -78,7 +76,6 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
                     throw new Error('Report not found');
                 }
 
-                // Validate user has access to this report's account
                 ctx.assertAccountAccess(report.accountId);
 
                 return report;
@@ -149,7 +146,6 @@ export const buildReportsRouter = (procedure: typeof apiProcedure) =>
             )
             .mutation(async ({ ctx, input }) => {
                 ctx.assertAccountAccess(input.accountId);
-                // Queue the update status job
                 const jobId = await updateReportStatusJob.emit({
                     accountId: input.accountId,
                     countryCode: input.countryCode,

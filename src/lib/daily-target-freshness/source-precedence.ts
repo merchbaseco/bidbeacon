@@ -1,13 +1,8 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { getHourlyStreamOwnershipStart, zonedAddDays, zonedStartOfDay, zonedSubtractDays } from '@/utils/date';
 
-/**
- * Today plus the two most recent closed dates. Older dates keep their daily report:
- * by then a T+3 daily report has been created at the same milestone as the hourly one.
- */
 const FRESHNESS_WINDOW_DAYS = 3;
-/** Without an AMS message stored this recently, Stream data is not treated as fresh. */
-// AMS traffic arrives in hourly bursts with 20-40 minute gaps; 90 minutes tolerates a healthy gap and still catches a stalled Stream.
+// WARNING: Healthy Stream gaps last 20-40 minutes (measured 2026-11-08). A much shorter limit marks a working Stream as stale.
 const STREAM_RECEIPT_MAX_AGE_MS = 90 * 60 * 1000;
 
 type ReportFreshness = {
@@ -32,10 +27,6 @@ export type DailyTargetSourceDecision = {
     hourlyReportAsOf: Date | null;
 };
 
-/**
- * Account-local dates whose daily target rows may be re-derived from hourly data,
- * newest first. Boundaries come from the account-local calendar, so DST days are 23 or 25 hours.
- */
 export const getFreshnessDates = (now: Date, timezone: string): FreshnessDate[] => {
     const todayStart = zonedStartOfDay(now, timezone);
     return Array.from({ length: FRESHNESS_WINDOW_DAYS }, (_, offset) => {
@@ -48,12 +39,6 @@ export const getFreshnessDates = (now: Date, timezone: string): FreshnessDate[] 
     });
 };
 
-/**
- * The instant Stream-derived hourly data reflects, or null when Stream cannot be trusted as fresh.
- * A successful rollup only proves the job ran; the data is as fresh as the older of the rollup start
- * and the latest AMS message actually stored for the advertiser. An account without an entity id
- * has no Stream, and no AMS message in the last 90 minutes means Stream is not fresh.
- */
 export const resolveStreamAsOf = (input: { hasEntityId: boolean; rollupStartedAt: Date | null; latestReceivedAt: Date | null; now: Date }): Date | null => {
     if (!(input.hasEntityId && input.rollupStartedAt && input.latestReceivedAt)) {
         return null;
@@ -64,22 +49,6 @@ export const resolveStreamAsOf = (input: { hasEntityId: boolean; rollupStartedAt
     return input.latestReceivedAt < input.rollupStartedAt ? input.latestReceivedAt : input.rollupStartedAt;
 };
 
-/**
- * Pick the most recently refreshed source for one account-local date.
- *
- * Freshness is the instant the data was observed, not when we parsed it: a report reflects
- * Amazon at its creation time, and Stream reflects what AMS had delivered by the rollup.
- *
- * - Hourly as-of is the later of the Stream as-of (see `resolveStreamAsOf`; only when the
- *   rollup's trailing window reaches into the date) and the creation time of the last processed hourly-grain report.
- *   An hourly report is only trusted while its metadata is settled (completed, nothing in
- *   flight), because otherwise `lastReportCreatedAt` belongs to a different report.
- * - Daily as-of is `lastReportCreatedAt` of the daily report. When a daily report is in
- *   flight this is an upper bound on the processed data, so a pending daily report newer than
- *   the hourly data stops derivation and the existing rows stay until it lands.
- *
- * Ties go to the daily report.
- */
 export const chooseDailyTargetSource = (input: {
     period: Pick<FreshnessDate, 'periodEnd'>;
     daily: Pick<ReportFreshness, 'lastReportCreatedAt'> | null;

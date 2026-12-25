@@ -109,9 +109,6 @@ export type Event =
     | ReportRefreshedEvent
     | ReportDatasetMetadataErrorEvent;
 
-/**
- * Extract accountId from an event if it has one
- */
 const getEventAccountId = (event: Event): string | null => {
     if ('accountId' in event) {
         return event.accountId;
@@ -125,14 +122,10 @@ const getEventAccountId = (event: Event): string | null => {
     return null;
 };
 
-/**
- * Singleton event emitter for WebSocket connections
- */
 class EventBroadcaster {
     private readonly connections = new Map<WebSocket, AuthenticatedConnection>();
 
     constructor() {
-        // Clean up dead connections every 30 seconds
         setInterval(() => {
             for (const [socket] of this.connections) {
                 if (socket.readyState !== 1) {
@@ -142,9 +135,6 @@ class EventBroadcaster {
         }, 30_000);
     }
 
-    /**
-     * Add an authenticated WebSocket connection to the emitter
-     */
     addConnection(socket: WebSocket, accessibleAccountIds: string[], merchbaseUserId: string) {
         socket.on('close', () => {
             this.connections.delete(socket);
@@ -168,9 +158,6 @@ class EventBroadcaster {
         }
     }
 
-    /**
-     * Emit an event to connected clients that have access to the event's account
-     */
     emitEvent(event: Event) {
         const message = JSON.stringify(event);
         const eventAccountId = getEventAccountId(event);
@@ -182,7 +169,6 @@ class EventBroadcaster {
                     continue;
                 }
 
-                // If event has an accountId, only send to connections with access
                 if (eventAccountId && !connection.accessibleAccountIds.includes(eventAccountId)) {
                     continue;
                 }
@@ -196,13 +182,8 @@ class EventBroadcaster {
     }
 }
 
-// Singleton instance
 const eventEmitter = new EventBroadcaster();
 
-/**
- * Utility function to emit events easily from anywhere in the codebase
- * Uses function overloads to preserve discriminated union types
- */
 type EventWithoutTimestamp =
     | Omit<AccountUpdatedEvent, 'timestamp'>
     | Omit<AccountDatasetMetadataUpdatedEvent, 'timestamp'>
@@ -223,9 +204,6 @@ export const emitEvent = (event: EventWithoutTimestamp): void => {
     eventEmitter.emitEvent(eventWithTimestamp);
 };
 
-/**
- * Register an authenticated WebSocket connection with the event emitter
- */
 export const registerWebSocketConnection = (socket: WebSocket, accessibleAccountIds: string[], merchbaseUserId: string) => {
     eventEmitter.addConnection(socket, accessibleAccountIds, merchbaseUserId);
 };

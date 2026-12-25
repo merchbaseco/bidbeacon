@@ -1,8 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
 
-// Reads the same canonical BIDBEACON_DATABASE_* names as the server; run it
-// through `varlock run` (see the db:* scripts) so the schema is the only place
-// these values are declared.
 export default defineConfig({
     dialect: 'postgresql',
     schema: './src/db/schema.ts',

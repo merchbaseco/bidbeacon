@@ -88,7 +88,6 @@ export const queryPerformanceCoverage = async (
             continue;
         }
         if (status === 'expired') {
-            // Aged out of Amazon's window before any report was created: the data cannot be known.
             issues.push({ date, status: 'UNKNOWN' });
             continue;
         }

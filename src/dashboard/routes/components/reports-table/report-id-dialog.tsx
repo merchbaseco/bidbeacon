@@ -20,7 +20,6 @@ export const ReportIdDialog = ({ row, accountId }: ReportIdDialogProps) => {
     const handleOpenChange = (newOpen: boolean) => {
         setOpen(newOpen);
         if (newOpen && !retrieveReportMutation.data && !retrieveReportMutation.isPending && accountId && row.reportId) {
-            // Fetch data when dialog opens
             retrieveReportMutation.mutate({
                 accountId,
                 timestamp: row.periodStart,
@@ -44,9 +43,6 @@ export const ReportIdDialog = ({ row, accountId }: ReportIdDialogProps) => {
 
     return (
         <Dialog onOpenChange={handleOpenChange} open={open}>
-            {/* `render` merges the trigger into the Button. Nesting the Button
-                inside the trigger instead would emit a <button> inside the
-                trigger's own <button>, which is invalid HTML. */}
             <DialogTrigger
                 render={
                     <Button size="sm" variant="secondary">

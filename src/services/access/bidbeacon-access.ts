@@ -144,7 +144,7 @@ export const createBidBeaconAccess = (options: { database: Database; env?: Recor
                           throw error;
                       }
                   } finally {
-                      // Alias ownership can change independently of the previous owner's grant.
+                      // WARNING: Disconnect everyone, not just merchbaseUserId. A snapshot can move a sign-in away from another user, who is not named here.
                       disconnectUserConnections();
                   }
               },

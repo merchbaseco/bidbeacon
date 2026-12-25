@@ -1,14 +1,3 @@
-/**
- * Job: Keep performance_daily target rows on the freshest source for a specific account.
- * Covers today and the two most recent closed account-local dates. A date whose hourly data
- * (Marketing Stream rollup or hourly-grain report) is newer than its latest daily report is
- * re-derived from performance_hourly; otherwise the daily report rows stay.
- *
- * Emitted after every successful hourly Stream rollup and after any report is processed;
- * the 15-minute `summarize-daily-target-stream` schedule is a fallback. A per-date event is
- * recorded only when that date's source or derived row count changes.
- */
-
 import { formatInTimeZone } from 'date-fns-tz';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -90,10 +79,6 @@ const refreshDailyForAccount = async (accountId: string, countryCode: string, re
     }
 };
 
-/**
- * Latest recorded state per date, so a run only writes events for dates whose source or row
- * count changed. Dates leave the refresh window after three days, which bounds the lookback.
- */
 const loadLastRecordedDateStates = async (accountId: string, countryCode: string) => {
     const rows = await db
         .selectDistinctOn([sql`${events.payload} ->> 'bucketDate'`], { payload: events.payload })

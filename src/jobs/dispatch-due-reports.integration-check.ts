@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advertiserAccount, reportDatasetMetadata, reportSourceControl } from '@/db/schema';
 import type { TestDatabase } from '@/operations/testing/create-test-database';
@@ -133,7 +131,6 @@ describe('dispatchAccountDueReports', () => {
         await dispatchAccountDueReports(ACCOUNT_ID, 'US');
         expect(emitted()).toEqual([['search_term', 'daily', '2026-11-20']]);
 
-        // A target create claimed and waiting for its slot on another account also holds them back.
         await getDb().delete(reportDatasetMetadata);
         emitMock.mockClear();
         await insertRows([row('search_term', '2026-12-03', { reportId: null }), row('target', '2026-12-02', { accountId: OTHER_ACCOUNT_ID, reportId: null, refreshing: true })]);

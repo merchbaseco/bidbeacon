@@ -1,14 +1,7 @@
 import { z } from 'zod';
 import type { ReportConfig } from '@/types/reports';
 
-/**
- * Daily report configuration.
- *
- * Daily reports capture performance data at a daily granularity.
- * Uses 'date.value' for time dimension.
- */
-
-// Complete schema for daily report rows
+// WARNING: Don't add matchedTarget.value or searchTerm.value. They are extra dimensions and split rows (2025-12).
 export const dailyReportRowSchema = z.object({
     'date.value': z.string(),
     'budgetCurrency.value': z.string(),
@@ -26,7 +19,6 @@ export const dailyReportRowSchema = z.object({
     'metric.totalCost': z.number(),
 });
 
-// Derive fields array from schema keys
 const fields = Object.keys(dailyReportRowSchema.shape) as string[];
 
 export const dailyTargetReportConfig: ReportConfig = {

@@ -1,10 +1,5 @@
 import { bigint, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
-/**
- * ----------------------------------------------------------------------------
- * Ad Structure
- * ----------------------------------------------------------------------------
- */
 export const campaign = pgTable(
     'campaign',
     {
@@ -17,13 +12,13 @@ export const campaign = pgTable(
         state: text('state').notNull(),
         deliveryStatus: text('delivery_status').notNull(),
         startDate: date('start_date').notNull(),
-        endDate: date('end_date'), // Optional - only some campaigns have this
-        targetingSettings: text('targeting_settings').notNull(), // AUTO or MANUAL
-        bidStrategy: text('bid_strategy'), // From optimization.bidStrategy
+        endDate: date('end_date'),
+        targetingSettings: text('targeting_settings').notNull(),
+        bidStrategy: text('bid_strategy'),
         placementBidAdjustments: jsonb('placement_bid_adjustments'),
-        budgetType: text('budget_type'), // From budgetCaps.budgetType
-        budgetPeriod: text('budget_period'), // From budgetCaps.recurrenceTimePeriod
-        budgetAmount: numeric('budget_amount', { precision: 6, scale: 2 }), // From budgetCaps.budgetValue.monetaryBudget.amount
+        budgetType: text('budget_type'),
+        budgetPeriod: text('budget_period'),
+        budgetAmount: numeric('budget_amount', { precision: 6, scale: 2 }),
         creationDateTime: timestamp('creation_date_time').notNull(),
         lastUpdatedDateTime: timestamp('last_updated_date_time').notNull(),
     },
@@ -40,7 +35,7 @@ export const adGroup = pgTable(
         adProduct: text('ad_product').notNull(),
         state: text('state').notNull(),
         deliveryStatus: text('delivery_status').notNull(),
-        bidAmount: numeric('bid_amount', { precision: 4, scale: 2 }), // From bid.defaultBid
+        bidAmount: numeric('bid_amount', { precision: 4, scale: 2 }),
         creationDateTime: timestamp('creation_date_time').notNull(),
         lastUpdatedDateTime: timestamp('last_updated_date_time').notNull(),
     },
@@ -57,10 +52,10 @@ export const ad = pgTable(
         adProduct: text('ad_product').notNull(),
         adType: text('ad_type').notNull(),
         state: text('state').notNull(),
-        deliveryStatus: text('delivery_status').notNull(), // vvvv below is from creative.products[0] array.
-        productAsin: text('product_asin'), // May need to support multiple ASINs in the future with a M:M...
-        creationDateTime: timestamp('creation_date_time').notNull(), // but for now, since we only support SP,
-        lastUpdatedDateTime: timestamp('last_updated_date_time').notNull(), // just take the first in the export.
+        deliveryStatus: text('delivery_status').notNull(),
+        productAsin: text('product_asin'),
+        creationDateTime: timestamp('creation_date_time').notNull(),
+        lastUpdatedDateTime: timestamp('last_updated_date_time').notNull(),
     },
     table => [
         uniqueIndex('ad_ad_id_idx').on(table.adId),
@@ -76,7 +71,7 @@ export const target = pgTable(
         id: text('id').primaryKey(),
         campaignId: text('campaign_id').notNull(),
         targetId: text('target_id').notNull(),
-        adGroupId: text('ad_group_id'), // Campaign-level targets won't have an adGroupId.
+        adGroupId: text('ad_group_id'),
         adProduct: text('ad_product').notNull(),
         state: text('state').notNull(),
         negative: boolean('negative').notNull(),
@@ -92,15 +87,6 @@ export const target = pgTable(
     table => [uniqueIndex('target_target_id_idx').on(table.targetId), index('target_ad_group_id_idx').on(table.adGroupId)]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * Entity Change History
- * ----------------------------------------------------------------------------
- *
- * Canonical history for optimization-impacting entity changes. Sub-daily sources
- * (BidBeacon + AMS) and daily authoritative sources (Amazon Change History API)
- * all write into this table.
- */
 export const entityChangeHistory = pgTable(
     'entity_change_history',
     {
@@ -108,14 +94,14 @@ export const entityChangeHistory = pgTable(
         accountId: text('account_id').notNull(),
         countryCode: text('country_code'),
         localDate: date('local_date').notNull(),
-        entityType: text('entity_type').notNull(), // campaign | adGroup | ad | target
+        entityType: text('entity_type').notNull(),
         entityId: text('entity_id').notNull(),
-        eventType: text('event_type').notNull(), // bid_change | state_change | budget_change
-        fieldName: text('field_name').notNull(), // bidAmount | state | budgetAmount
+        eventType: text('event_type').notNull(),
+        fieldName: text('field_name').notNull(),
         previousValue: text('previous_value'),
         newValue: text('new_value'),
         changedAt: timestamp('changed_at', { withTimezone: true, mode: 'date' }).notNull(),
-        source: text('source').notNull(), // bidbeacon | ams | change_history
+        source: text('source').notNull(),
         rawPayload: jsonb('raw_payload'),
         createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     },
@@ -136,10 +122,6 @@ export const entityChangeHistory = pgTable(
     ]
 );
 
-/**
- * Tracks which local calendar dates have been reconciled from the authoritative
- * Amazon Change History API for each account.
- */
 export const changeHistorySyncState = pgTable(
     'change_history_sync_state',
     {
@@ -151,26 +133,18 @@ export const changeHistorySyncState = pgTable(
     table => [primaryKey({ columns: [table.accountId, table.countryCode, table.localDate] })]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * Account Dataset Metadata
- * ----------------------------------------------------------------------------
- * Tracks when ad entity exports (campaigns, ad groups, ads, targets) were last
- * synced for a given account+countryCode combination.
- */
 export const accountDatasetMetadata = pgTable(
     'account_dataset_metadata',
     {
         accountId: text('account_id').notNull(),
         countryCode: text('country_code').notNull(),
-        lastSyncStarted: timestamp('last_sync_started', { withTimezone: false, mode: 'date' }), // utc
-        lastSyncCompleted: timestamp('last_sync_completed', { withTimezone: false, mode: 'date' }), // utc
+        lastSyncStarted: timestamp('last_sync_started', { withTimezone: false, mode: 'date' }),
+        lastSyncCompleted: timestamp('last_sync_completed', { withTimezone: false, mode: 'date' }),
         campaignsCount: integer('campaigns_count'),
         adGroupsCount: integer('ad_groups_count'),
         adsCount: integer('ads_count'),
         targetsCount: integer('targets_count'),
         error: text('error'),
-        // Per-export type fetching status
         fetchingCampaigns: boolean('fetching_campaigns').default(false),
         fetchingCampaignsPollCount: integer('fetching_campaigns_poll_count').default(0),
         fetchingAdGroups: boolean('fetching_ad_groups').default(false),
@@ -183,13 +157,6 @@ export const accountDatasetMetadata = pgTable(
     table => [primaryKey({ columns: [table.accountId, table.countryCode] })]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * Report Dataset Metadata
- * ----------------------------------------------------------------------------
- * Tracks when report datasets were last synced for a given account+countryCode combination.
- * Each row represents a specific aggregation + entityType combination at a timestamp.
- */
 export const reportDatasetMetadata = pgTable(
     'report_dataset_metadata',
     {
@@ -197,11 +164,11 @@ export const reportDatasetMetadata = pgTable(
         accountId: text('account_id').notNull(),
         countryCode: text('country_code').notNull(),
         periodStart: timestamp('period_start', { withTimezone: true, mode: 'date' }).notNull(),
-        aggregation: text('aggregation').notNull(), // hourly, daily
-        entityType: text('entity_type').notNull(), // target; historical product rows may remain
+        aggregation: text('aggregation').notNull(),
+        entityType: text('entity_type').notNull(),
 
-        status: text('status').notNull(), // enum: missing, fetching, parsing, completed, failed
-        refreshing: boolean('refreshing').notNull().default(false), // whether a refresh is currently in progress
+        status: text('status').notNull(),
+        refreshing: boolean('refreshing').notNull().default(false),
         totalRecords: integer('total_records').notNull().default(0),
         successRecords: integer('success_records').notNull().default(0),
         errorRecords: integer('error_records').notNull().default(0),
@@ -218,73 +185,22 @@ export const reportDatasetMetadata = pgTable(
     ]
 );
 
-/**
- * =====================================================================================
- * Performance Tables
- * =====================================================================================
- *
- * We use four performance tables, one per granularity:
- *   - performance_hourly
- *   - performance_daily
- *   - performance_monthly
- *   - performance_annual
- *
- * Each table stores performance data exactly as reported by Amazon at that resolution.
- * We do not derive higher-level aggregates from lower-level data, since different
- * reports can have different backfill windows and may not perfectly reconcile.
- * Exception: performance_daily Target rows for today and the two most recent closed
- * dates are re-derived from performance_hourly when it is fresher than the daily
- * report (see docs/decisions.md).
- *
- * Time columns:
- *   - bucketStart (TIMESTAMPTZ, UTC)
- *       Canonical bucket identity used for ordering, uniqueness, and Timescale
- *       hypertables. This represents the actual start instant of the bucket.
- *
- *   - Local calendar labels
- *       • Hourly:  bucketDate (DATE), bucketHour (0–23)
- *       • Daily:   bucketDate (DATE)
- *       • Monthly: bucketMonth (DATE, first of month)
- *       • Annual:  bucketYear (INT)
- *
- * Local calendar labels match the account’s reporting timezone and are what most
- * queries and UI views should use.
- *
- * DST handling:
- *   - On DST fall-back days, the same local hour can occur twice.
- *   - Hourly tables allow duplicate (bucketDate, bucketHour) values.
- *   - bucketStart remains unique and unambiguous.
- *   - To combine duplicate hours for display, group by bucketDate and bucketHour.
- *
- * Query patterns:
- *   - Daily totals:        GROUP BY bucketDate
- *   - Hourly breakdowns:  GROUP BY bucketDate, bucketHour
- *   - Precise windows:    filter by bucketStart
- *
- * Entity model:
- *   - entityType: 'target' | 'asin'
- *   - entityId:   targetId or ASIN
- *   - targetMatchType applies only to target rows and is nullable for ASIN rows.
- *
- * =====================================================================================
- */
-
 export const performanceHourly = pgTable(
     'performance_hourly',
     {
         accountId: text('account_id').notNull(),
 
-        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(), // UTC
-        bucketDate: date('bucket_date').notNull(), // account-local day label
-        bucketHour: smallint('bucket_hour').notNull(), // 0–23 (can duplicate on DST)
+        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(),
+        bucketDate: date('bucket_date').notNull(),
+        bucketHour: smallint('bucket_hour').notNull(),
 
         campaignId: text('campaign_id').notNull(),
         adGroupId: text('ad_group_id').notNull(),
         adId: text('ad_id').notNull(),
 
-        entityType: text('entity_type').notNull(), // 'target' | 'asin' | 'search_term'
-        entityId: text('entity_id').notNull(), // targetId, ASIN, or search term
-        targetMatchType: text('target_match_type'), // nullable for ASIN and search term rows
+        entityType: text('entity_type').notNull(),
+        entityId: text('entity_id').notNull(),
+        targetMatchType: text('target_match_type'),
 
         impressions: integer('impressions').notNull(),
         clicks: integer('clicks').notNull(),
@@ -309,16 +225,16 @@ export const performanceDaily = pgTable(
     {
         accountId: text('account_id').notNull(),
 
-        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(), // UTC start-of-day
-        bucketDate: date('bucket_date').notNull(), // account-local day label
+        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(),
+        bucketDate: date('bucket_date').notNull(),
 
         campaignId: text('campaign_id').notNull(),
         adGroupId: text('ad_group_id').notNull(),
         adId: text('ad_id').notNull(),
 
-        entityType: text('entity_type').notNull(), // 'target' | 'asin' | 'search_term'
-        entityId: text('entity_id').notNull(), // targetId, ASIN, or search term
-        targetMatchType: text('target_match_type'), // nullable for ASIN and search term rows
+        entityType: text('entity_type').notNull(),
+        entityId: text('entity_id').notNull(),
+        targetMatchType: text('target_match_type'),
 
         impressions: integer('impressions').notNull(),
         clicks: integer('clicks').notNull(),
@@ -338,28 +254,21 @@ export const performanceDaily = pgTable(
     ]
 );
 
-/**
- * Daily Sponsored Products search terms, one row per ad, target and customer search term
- * for one account-local date. Separate from performance_daily, which keeps its
- * target-only meaning. Amazon names only terms that received clicks; unnamed impressions
- * arrive as the `(Other)` term, and the rare clicked row with no term is stored as `(Unknown)`.
- * Kept 13 months (cleanup-ams-metrics); report metadata uses entity_type 'search_term'.
- */
 export const searchTermDaily = pgTable(
     'search_term_daily',
     {
         accountId: text('account_id').notNull(),
-        countryCode: text('country_code').notNull(), // marketplace of the report-dataset row that produced it
-        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(), // UTC start-of-day
-        bucketDate: date('bucket_date').notNull(), // account-local day label
+        countryCode: text('country_code').notNull(),
+        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(),
+        bucketDate: date('bucket_date').notNull(),
 
         campaignId: text('campaign_id').notNull(),
         adGroupId: text('ad_group_id').notNull(),
         adId: text('ad_id').notNull(),
-        asin: text('asin'), // advertised ASIN of ad_id at parse time
+        asin: text('asin'),
         targetId: text('target_id').notNull(),
-        keywordText: text('keyword_text'), // raw target.value from the report
-        matchType: text('match_type'), // raw target.matchType from the report
+        keywordText: text('keyword_text'),
+        matchType: text('match_type'),
         searchTerm: text('search_term').notNull(),
 
         impressions: integer('impressions').notNull(),
@@ -380,15 +289,10 @@ export const searchTermDaily = pgTable(
     ]
 );
 
-/**
- * Per-account switch for an optional report source (today only `search_term`). A missing row
- * means the source is enabled. Off stops new planning and report creation for that account's
- * source; in-flight reports still finish. Target reports never consult it.
- */
 export const reportSourceControl = pgTable(
     'report_source_control',
     {
-        accountId: text('account_id').notNull(), // Amazon ads account id, like report_dataset_metadata.account_id
+        accountId: text('account_id').notNull(),
         entityType: text('entity_type').notNull(),
         enabled: boolean('enabled').notNull().default(true),
         updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
@@ -401,16 +305,16 @@ export const performanceMonthly = pgTable(
     {
         accountId: text('account_id').notNull(),
 
-        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(), // UTC start-of-month
-        bucketMonth: date('bucket_month').notNull(), // e.g. 2023-12-01
+        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(),
+        bucketMonth: date('bucket_month').notNull(),
 
         campaignId: text('campaign_id').notNull(),
         adGroupId: text('ad_group_id').notNull(),
         adId: text('ad_id').notNull(),
 
-        entityType: text('entity_type').notNull(), // 'target' | 'asin' | 'search_term'
-        entityId: text('entity_id').notNull(), // targetId, ASIN, or search term
-        targetMatchType: text('target_match_type'), // nullable for ASIN and search term rows
+        entityType: text('entity_type').notNull(),
+        entityId: text('entity_id').notNull(),
+        targetMatchType: text('target_match_type'),
 
         impressions: integer('impressions').notNull(),
         clicks: integer('clicks').notNull(),
@@ -433,16 +337,16 @@ export const performanceAnnual = pgTable(
     {
         accountId: text('account_id').notNull(),
 
-        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(), // UTC Jan 1
-        bucketYear: integer('bucket_year').notNull(), // e.g. 2023
+        bucketStart: timestamp('bucket_start', { withTimezone: true, mode: 'date' }).notNull(),
+        bucketYear: integer('bucket_year').notNull(),
 
         campaignId: text('campaign_id').notNull(),
         adGroupId: text('ad_group_id').notNull(),
         adId: text('ad_id').notNull(),
 
-        entityType: text('entity_type').notNull(), // 'target' | 'asin' | 'search_term'
-        entityId: text('entity_id').notNull(), // targetId, ASIN, or search term
-        targetMatchType: text('target_match_type'), // nullable for 'target' and 'asin' entities
+        entityType: text('entity_type').notNull(),
+        entityId: text('entity_id').notNull(),
+        targetMatchType: text('target_match_type'),
 
         impressions: integer('impressions').notNull(),
         clicks: integer('clicks').notNull(),
@@ -460,11 +364,6 @@ export const performanceAnnual = pgTable(
     ]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * Marketing Streams
- * ----------------------------------------------------------------------------
- */
 export const amsCmCampaigns = pgTable(
     'ams_cm_campaigns',
     {
@@ -472,8 +371,8 @@ export const amsCmCampaigns = pgTable(
         campaignId: text('campaign_id').notNull(),
         portfolioId: text('portfolio_id'),
         adProduct: text('ad_product').notNull(),
-        marketplaceScope: text('marketplace_scope'), // enum: GLOBAL vs SINGLE_MARKETPLACE
-        marketplaces: jsonb('marketplaces'), // enum[] - Array of marketplace strings
+        marketplaceScope: text('marketplace_scope'),
+        marketplaces: jsonb('marketplaces'),
         name: text('name').notNull(),
         skanAppId: text('skan_app_id'),
         startDateTime: timestamp('start_date_time', { withTimezone: true, mode: 'date' }),
@@ -484,21 +383,20 @@ export const amsCmCampaigns = pgTable(
             mode: 'date',
         }),
         targetsAmazonDeal: boolean('targets_amazon_deal'),
-        brandId: text('brand_id'), // 16 chars
-        costType: text('cost_type'), // enum: CPC / vCPM
-        salesChannel: text('sales_channel'), // enum: AMAZON / OFF_AMAZON
+        brandId: text('brand_id'),
+        costType: text('cost_type'),
+        salesChannel: text('sales_channel'),
         isMultiAdGroupsEnabled: boolean('is_multi_ad_groups_enabled'),
         purchaseOrderNumber: text('purchase_order_number'),
-        // Nested objects stored as jsonb
-        state: jsonb('state'), // { state: enum, marketplace_settings: [...] }
-        status: jsonb('status'), // { delivery_status: enum, delivery_reasons: [], marketplace_settings: [...] }
-        tags: jsonb('tags'), // Array of { key: string, value: string }
-        budgets: jsonb('budgets'), // Mixed structure - all budget caps and marketplace budget settings
-        frequencies: jsonb('frequencies'), // Mixed structure - frequency capping settings
-        autoCreationSettings: jsonb('auto_creation_settings'), // { auto_create_targets: boolean }
-        optimizations: jsonb('optimizations'), // Mixed structure - bid strategies, goals, budget allocation
-        fee: jsonb('fee'), // Mixed structure - third-party fee metadata
-        flights: jsonb('flights'), // Mixed structure - flight scheduling and budgets
+        state: jsonb('state'),
+        status: jsonb('status'),
+        tags: jsonb('tags'),
+        budgets: jsonb('budgets'),
+        frequencies: jsonb('frequencies'),
+        autoCreationSettings: jsonb('auto_creation_settings'),
+        optimizations: jsonb('optimizations'),
+        fee: jsonb('fee'),
+        flights: jsonb('flights'),
     },
     table => [primaryKey({ columns: [table.campaignId] })]
 );
@@ -510,8 +408,8 @@ export const amsCmAdgroups = pgTable(
         adGroupId: text('ad_group_id').notNull(),
         campaignId: text('campaign_id').notNull(),
         adProduct: text('ad_product').notNull(),
-        marketplaceScope: text('marketplace_scope'), // enum: Global/single marketplace
-        marketplaces: jsonb('marketplaces'), // enum[] - Array of marketplace strings
+        marketplaceScope: text('marketplace_scope'),
+        marketplaces: jsonb('marketplaces'),
         name: text('name').notNull(),
         creationDateTime: timestamp('creation_date_time', { withTimezone: true, mode: 'date' }),
         lastUpdatedDateTime: timestamp('last_updated_date_time', {
@@ -520,21 +418,20 @@ export const amsCmAdgroups = pgTable(
         }),
         startDateTime: timestamp('start_date_time', { withTimezone: true, mode: 'date' }),
         endDateTime: timestamp('end_date_time', { withTimezone: true, mode: 'date' }),
-        inventoryType: text('inventory_type'), // enum: What inventory this ad group can appear on
-        creativeRotationType: text('creative_rotation_type'), // enum: RANDOM / WEIGHTED
+        inventoryType: text('inventory_type'),
+        creativeRotationType: text('creative_rotation_type'),
         purchaseOrderNumber: text('purchase_order_number'),
-        advertisedProductCategoryIds: jsonb('advertised_product_category_ids'), // string[] - Product category IDs
-        // Nested objects stored as jsonb
-        state: jsonb('state'), // { state: enum, marketplace_settings: {...} }
-        status: jsonb('status'), // Delivery info - enum
-        bid: jsonb('bid'), // { bid: { default_bid, base_bid, currency_code, max_average_bid }, marketplace_settings: {...} }
-        optimization: jsonb('optimization'), // { bid_strategy: enum, budget_settings: {...} }
-        budgets: jsonb('budgets'), // Budget caps and marketplace budget settings
-        pacing: jsonb('pacing'), // Delivery pacing
-        frequencies: jsonb('frequencies'), // Frequency caps
-        targetingSettings: jsonb('targeting_settings'), // Language, viewability, audience, etc.
-        tags: jsonb('tags'), // Array of { key: string, value: string }
-        fees: jsonb('fees'), // Fee metadata
+        advertisedProductCategoryIds: jsonb('advertised_product_category_ids'),
+        state: jsonb('state'),
+        status: jsonb('status'),
+        bid: jsonb('bid'),
+        optimization: jsonb('optimization'),
+        budgets: jsonb('budgets'),
+        pacing: jsonb('pacing'),
+        frequencies: jsonb('frequencies'),
+        targetingSettings: jsonb('targeting_settings'),
+        tags: jsonb('tags'),
+        fees: jsonb('fees'),
     },
     table => [primaryKey({ columns: [table.adGroupId, table.campaignId] })]
 );
@@ -544,23 +441,22 @@ export const amsCmAds = pgTable(
     {
         datasetId: text('dataset_id').notNull(),
         adId: text('ad_id').notNull(),
-        adGroupId: text('ad_group_id'), // Optional - may be missing due to AMS data quality issues
-        campaignId: text('campaign_id'), // Optional - may be missing due to AMS data quality issues
-        adProduct: text('ad_product').notNull(), // enum: SP / SB / DSP
-        marketplaceScope: text('marketplace_scope'), // enum: Global/single marketplace
-        marketplaces: jsonb('marketplaces'), // enum[] - Array of marketplace strings
+        adGroupId: text('ad_group_id'),
+        campaignId: text('campaign_id'),
+        adProduct: text('ad_product').notNull(),
+        marketplaceScope: text('marketplace_scope'),
+        marketplaces: jsonb('marketplaces'),
         name: text('name').notNull(),
         creationDateTime: timestamp('creation_date_time', { withTimezone: true, mode: 'date' }),
         lastUpdatedDateTime: timestamp('last_updated_date_time', {
             withTimezone: true,
             mode: 'date',
         }),
-        adType: text('ad_type'), // enum: VIDEO / COMPONENT / PRODUCT_AD
-        // Nested objects stored as jsonb
-        state: jsonb('state'), // { state: enum, marketplace_settings: {...} }
-        status: jsonb('status'), // { delivery_status: enum, delivery_reasons: enum[], marketplace_settings: {...} }
-        creative: jsonb('creative'), // { product_creative: {...} } - Advertised product + headline + store settings
-        tags: jsonb('tags'), // Array of { key: string, value: string }
+        adType: text('ad_type'),
+        state: jsonb('state'),
+        status: jsonb('status'),
+        creative: jsonb('creative'),
+        tags: jsonb('tags'),
     },
     table => [primaryKey({ columns: [table.adId] })]
 );
@@ -572,23 +468,22 @@ export const amsCmTargets = pgTable(
         targetId: text('target_id').notNull(),
         adGroupId: text('ad_group_id').notNull(),
         campaignId: text('campaign_id').notNull(),
-        adProduct: text('ad_product').notNull(), // enum: Ad product
-        marketplaceScope: text('marketplace_scope'), // enum: Global/single marketplace
-        marketplaces: jsonb('marketplaces'), // enum[] - Array of marketplace strings
-        negative: boolean('negative'), // Is negative target
-        targetLevel: text('target_level'), // enum: CAMPAIGN / AD_GROUP
+        adProduct: text('ad_product').notNull(),
+        marketplaceScope: text('marketplace_scope'),
+        marketplaces: jsonb('marketplaces'),
+        negative: boolean('negative'),
+        targetLevel: text('target_level'),
         creationDateTime: timestamp('creation_date_time', { withTimezone: true, mode: 'date' }),
         lastUpdatedDateTime: timestamp('last_updated_date_time', {
             withTimezone: true,
             mode: 'date',
         }),
-        targetType: text('target_type'), // enum: Massive list of target types
-        // Nested objects stored as jsonb
-        state: jsonb('state'), // { state: enum, marketplace_settings: {...} }
-        status: jsonb('status'), // Delivery info - enum
-        bid: jsonb('bid'), // { bid: { bid: double, currency_code: enum }, marketplace_settings: {...} }
-        targetDetails: jsonb('target_details'), // { keyword_target: { match_type: enum, keyword: {...}, native_language_locale: enum } }
-        tags: jsonb('tags'), // Array of { key: string, value: string }
+        targetType: text('target_type'),
+        state: jsonb('state'),
+        status: jsonb('status'),
+        bid: jsonb('bid'),
+        targetDetails: jsonb('target_details'),
+        tags: jsonb('tags'),
     },
     table => [primaryKey({ columns: [table.targetId] })]
 );
@@ -615,7 +510,6 @@ export const amsSpTraffic = pgTable(
         clicks: bigint('clicks', { mode: 'number' }).notNull(),
         impressions: bigint('impressions', { mode: 'number' }).notNull(),
         cost: doublePrecision('cost').notNull(),
-        // When the worker last stored this message; proves Stream data is still arriving.
         receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     },
     table => [
@@ -682,7 +576,6 @@ export const amsSpConversion = pgTable(
         attributedUnitsOrdered30dSameSku: bigint('attributed_units_ordered_30d_same_sku', {
             mode: 'number',
         }),
-        // When the worker last stored this message; proves Stream data is still arriving.
         receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     },
     table => [
@@ -720,53 +613,37 @@ export const amsMetrics = pgTable(
     {
         id: uuid('id').primaryKey().defaultRandom(),
         timestamp: timestamp('timestamp', { withTimezone: true, mode: 'date' }).notNull(),
-        entityType: text('entity_type').notNull(), // 'campaign' | 'adGroup' | 'ad' | 'target' | 'spTraffic' | 'spConversion' | 'budgetUsage'
+        entityType: text('entity_type').notNull(),
         success: boolean('success').notNull(),
         durationMs: integer('duration_ms').notNull(),
-        error: text('error'), // Only populated on failure
+        error: text('error'),
     },
     table => [index('ams_metrics_timestamp_idx').on(table.timestamp)]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * Amazon Ads API Authentication & Account Management
- * ----------------------------------------------------------------------------
- */
 export const advertiserAccount = pgTable(
     'advertiser_account',
     {
-        id: uuid('id').primaryKey().defaultRandom(), // Random UUID primary key
+        id: uuid('id').primaryKey().defaultRandom(),
         adsAccountId: text('ads_account_id').notNull(),
         accountName: text('account_name').notNull(),
-        status: text('status').notNull(), // e.g., "CREATED"
-        countryCode: text('country_code').notNull(), // Individual country code (denormalized)
-        profileId: text('profile_id'), // Optional profile ID from alternateIds
-        entityId: text('entity_id'), // Optional entity ID from alternateIds
-        enabled: boolean('enabled').notNull().default(true), // Whether this account is enabled
+        status: text('status').notNull(),
+        countryCode: text('country_code').notNull(),
+        profileId: text('profile_id'),
+        entityId: text('entity_id'),
+        enabled: boolean('enabled').notNull().default(true),
     },
     table => [
-        // Unique constraint to prevent duplicate entries for the same combination
         uniqueIndex('advertiser_account_unique_idx').on(table.adsAccountId, table.countryCode, table.profileId, table.entityId),
-        // Unique constraint: adsAccountId + profileId should be unique
         uniqueIndex('advertiser_account_ads_account_id_profile_id_idx').on(table.adsAccountId, table.profileId),
-        // Index for querying by adsAccountId
         index('advertiser_account_ads_account_id_idx').on(table.adsAccountId),
     ]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * Worker Control
- * ----------------------------------------------------------------------------
- *
- * Worker control table - stores whether the queue processor is enabled
- * This table should only ever have one row (id = 'main')
- */
 export const workerControl = pgTable('worker_control', {
     id: text('id').primaryKey().default('main'),
     enabled: boolean('enabled').notNull().default(true),
-    messagesPerSecond: bigint('messages_per_second', { mode: 'number' }).notNull().default(0), // max messages per second (0 = unlimited)
+    messagesPerSecond: bigint('messages_per_second', { mode: 'number' }).notNull().default(0),
     lastPolledAt: timestamp('last_polled_at', {
         withTimezone: true,
         mode: 'date',
@@ -779,45 +656,32 @@ export const workerControl = pgTable('worker_control', {
         .defaultNow(),
 });
 
-/**
- * ----------------------------------------------------------------------------
- * API Metrics Tracking
- * ----------------------------------------------------------------------------
- *
- * Tracks invocations of external APIs (e.g., Amazon Ads API) for monitoring
- * and analytics purposes. Aggregated by hour for efficient querying.
- */
 export const apiMetrics = pgTable(
     'api_metrics',
     {
         id: uuid('id').primaryKey().defaultRandom(),
-        apiName: text('api_name').notNull(), // e.g., 'createReport', 'retrieveReport', 'listAdvertiserAccounts'
-        region: text('region').notNull(), // e.g., 'na', 'eu', 'fe'
-        statusCode: integer('status_code'), // HTTP status code (null if request failed before response)
-        success: boolean('success').notNull(), // Whether the request succeeded
-        durationMs: integer('duration_ms').notNull(), // Request duration in milliseconds
-        attemptCount: integer('attempt_count').notNull().default(1), // Total HTTP attempts, including the initial request
-        retryCount: integer('retry_count').notNull().default(0), // Retry attempts after the initial request
-        rateLimitCount: integer('rate_limit_count').notNull().default(0), // 429 responses across all attempts
-        amazonRetryAfterMs: integer('amazon_retry_after_ms'), // Largest Retry-After value Amazon actually returned
-        governorCooldownMs: integer('governor_cooldown_ms'), // Largest effective local cooldown applied
-        rateLimitRequestId: text('rate_limit_request_id'), // Amazon request ID from the latest 429
-        rateLimitResponseContentType: text('rate_limit_response_content_type'), // Distinguishes API JSON from edge HTML responses
-        rateLimitResponseServer: text('rate_limit_response_server'), // Identifies the server layer that issued the latest 429
-        queueWaitMs: integer('queue_wait_ms').notNull().default(0), // Total time spent waiting in the API governor
-        itemCount: integer('item_count'), // Number of logical items in a batched request
+        apiName: text('api_name').notNull(),
+        region: text('region').notNull(),
+        statusCode: integer('status_code'),
+        success: boolean('success').notNull(),
+        durationMs: integer('duration_ms').notNull(),
+        attemptCount: integer('attempt_count').notNull().default(1),
+        retryCount: integer('retry_count').notNull().default(0),
+        rateLimitCount: integer('rate_limit_count').notNull().default(0),
+        amazonRetryAfterMs: integer('amazon_retry_after_ms'),
+        governorCooldownMs: integer('governor_cooldown_ms'),
+        rateLimitRequestId: text('rate_limit_request_id'),
+        rateLimitResponseContentType: text('rate_limit_response_content_type'),
+        rateLimitResponseServer: text('rate_limit_response_server'),
+        queueWaitMs: integer('queue_wait_ms').notNull().default(0),
+        itemCount: integer('item_count'),
         timestamp: timestamp('timestamp', {
             withTimezone: true,
             mode: 'date',
-        }).notNull(), // When the API call was made
-        error: text('error'), // Error message if request failed
+        }).notNull(),
+        error: text('error'),
     },
-    table => [
-        // Index for querying metrics by API name and time range
-        index('api_metrics_api_name_timestamp_idx').on(table.apiName, table.timestamp),
-        // Index for querying by timestamp (for time-series queries)
-        index('api_metrics_timestamp_idx').on(table.timestamp),
-    ]
+    table => [index('api_metrics_api_name_timestamp_idx').on(table.apiName, table.timestamp), index('api_metrics_timestamp_idx').on(table.timestamp)]
 );
 
 export const apiRateLimitState = pgTable('api_rate_limit_state', {
@@ -828,21 +692,13 @@ export const apiRateLimitState = pgTable('api_rate_limit_state', {
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
-/**
- * ----------------------------------------------------------------------------
- * Job Metrics + Events
- * ----------------------------------------------------------------------------
- *
- * Job metrics capture end-to-end metadata for each pg-boss job execution.
- * Events capture user-visible milestones tied to those runs.
- */
 export const jobMetrics = pgTable(
     'job_metrics',
     {
         id: uuid('id').primaryKey().defaultRandom(),
         jobName: text('job_name').notNull(),
         bossJobId: text('boss_job_id').notNull(),
-        status: text('status').notNull().default('running'), // running, succeeded, failed
+        status: text('status').notNull().default('running'),
         startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }).notNull(),
         finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
         error: text('error'),
@@ -861,7 +717,7 @@ export const events = pgTable(
         jobName: text('job_name').notNull(),
         accountId: text('account_id'),
         countryCode: text('country_code'),
-        outcome: text('outcome').notNull(), // ok, error
+        outcome: text('outcome').notNull(),
         message: text('message'),
         badges: jsonb('badges'),
         payload: jsonb('payload'),
@@ -875,20 +731,11 @@ export const events = pgTable(
     ]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * User Account Access
- * ----------------------------------------------------------------------------
- *
- * Links stable Merchbase Users to shared advertiser accounts they can access.
- * A user can access multiple accounts, and an account can be accessed by multiple users.
- */
 export const userAccountAccess = pgTable(
     'user_account_access',
     {
         id: uuid('id').defaultRandom().primaryKey(),
         merchbaseUserId: text('merchbase_user_id').notNull(),
-        // PRD-185 compatibility bridge for the legacy dashboard and adapters.
         adsAccountId: text('ads_account_id').notNull(),
         advertiserAccountId: uuid('advertiser_account_id')
             .notNull()
@@ -902,14 +749,6 @@ export const userAccountAccess = pgTable(
     ]
 );
 
-/**
- * ----------------------------------------------------------------------------
- * User Preferences
- * ----------------------------------------------------------------------------
- *
- * Stores per-user preferences like last selected account/profile.
- * One row per stable Merchbase User.
- */
 export const userPreferences = pgTable('user_preferences', {
     merchbaseUserId: text('merchbase_user_id').primaryKey(),
     selectedAdsAccountId: text('selected_ads_account_id'),
@@ -917,15 +756,6 @@ export const userPreferences = pgTable('user_preferences', {
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
 
-/**
- * ----------------------------------------------------------------------------
- * Merchbase Access Projection
- * ----------------------------------------------------------------------------
- *
- * Verified authority snapshots and local cold-load reconciliation project the
- * shared Access Profile into this product database. The event table makes
- * deliveries idempotent; the projection source timestamp is monotonic.
- */
 export const accessProjectionEvent = pgTable(
     'access_projection_event',
     {

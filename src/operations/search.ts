@@ -74,7 +74,6 @@ export const search = async (context: OperationContext, input: unknown, options:
     return searchOutputSchema.parse(result);
 };
 
-// Search terms page in SQL: rows arrive filtered, ordered, and limited, with the summary computed in the same pass.
 const searchSearchTerms = async (
     context: OperationContext,
     account: Awaited<ReturnType<typeof resolveAdvertiserAccount>>,

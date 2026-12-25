@@ -19,8 +19,6 @@ export const useRefreshReportsTable = (accountId: string | null) => {
         },
     });
 
-    // Listen for the reports:refreshed event for this account
-    // This event fires when the update-report-dataset-for-account job completes
     useWebSocketEvents('reports:refreshed', event => {
         if (event.accountId === accountId) {
             setIsWaitingForCompletion(false);

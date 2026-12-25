@@ -103,6 +103,7 @@ export const getChangeHistory = async (options: GetChangeHistoryOptions, region:
         const accessToken = await refreshAccessToken();
         const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
         const baseUrl = getApiBaseUrl(region);
+        // WARNING: Use the regional host. The host in Amazon's docs answers 403 (measured 2026-02-12).
         const url = `${baseUrl}/history`;
 
         if (!clientId) {

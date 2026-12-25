@@ -1,32 +1,10 @@
 #!/usr/bin/env node
 
-/**
- * Peek at DLQ messages without deleting them
- *
- * Usage:
- *   bun run peek-dlq [--limit N] [--dataset DATASET_ID]
- *
- * Environment comes from the committed .env.schema through `varlock run`; this
- * script never reads a .env file itself.
- *
- * Options:
- *   --limit N        Number of messages to peek at (default: 10)
- *   --dataset ID      Filter by dataset_id (optional)
- *
- * Environment variables:
- *   BIDBEACON_AMS_QUEUE_URL - Main queue URL or ARN
- *   BIDBEACON_AWS_REGION - AWS region
- *   BIDBEACON_AWS_ACCESS_KEY_ID, BIDBEACON_AWS_SECRET_ACCESS_KEY - AWS credentials
- */
-
 import { GetQueueAttributesCommand, ReceiveMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { awsClientConfig } from '@/worker/aws-client-config';
 
 const sqsClient = new SQSClient(awsClientConfig());
 
-/**
- * Get DLQ URL from main queue's RedrivePolicy attribute
- */
 const getDlqUrlFromMainQueue = async (mainQueueUrl: string): Promise<string | null> => {
     try {
         const command = new GetQueueAttributesCommand({
@@ -41,7 +19,6 @@ const getDlqUrlFromMainQueue = async (mainQueueUrl: string): Promise<string | nu
             return null;
         }
 
-        // Parse RedrivePolicy JSON
         const policy = JSON.parse(redrivePolicy);
         const dlqArn = policy.deadLetterTargetArn;
 
@@ -49,9 +26,6 @@ const getDlqUrlFromMainQueue = async (mainQueueUrl: string): Promise<string | nu
             return null;
         }
 
-        // Convert ARN to queue URL
-        // ARN format: arn:aws:sqs:REGION:ACCOUNT_ID:QUEUE_NAME
-        // URL format: https://sqs.REGION.amazonaws.com/ACCOUNT_ID/QUEUE_NAME
         const arnParts = dlqArn.split(':');
         if (arnParts.length !== 6 || arnParts[0] !== 'arn' || arnParts[1] !== 'aws' || arnParts[2] !== 'sqs') {
             console.warn('[SQS] Invalid DLQ ARN format:', dlqArn);
@@ -70,9 +44,6 @@ const getDlqUrlFromMainQueue = async (mainQueueUrl: string): Promise<string | nu
     }
 };
 
-/**
- * Parse AMS payload (handles both SNS envelope and raw payload)
- */
 const parseAmsPayload = (body: string | undefined): unknown => {
     if (!body) {
         throw new Error('Message body is empty');
@@ -81,22 +52,16 @@ const parseAmsPayload = (body: string | undefined): unknown => {
     try {
         const parsed = JSON.parse(body);
 
-        // Check if it's an SNS envelope
         if (parsed.Type === 'Notification' && parsed.Message) {
-            // Parse the inner message
             return JSON.parse(parsed.Message);
         }
 
-        // Otherwise, it's a raw AMS payload
         return parsed;
     } catch (error) {
         throw new Error(`Failed to parse message body: ${error instanceof Error ? error.message : String(error)}`);
     }
 };
 
-/**
- * Extract error information from message
- */
 const extractErrorInfo = (
     payload: unknown
 ): {
@@ -106,12 +71,10 @@ const extractErrorInfo = (
 } => {
     const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
 
-    // Try to extract error information from the payload
     let errorType = 'Unknown';
     let errorDetails = '';
 
     if (typeof payload === 'object' && payload !== null) {
-        // Check for common error fields
         if ('error' in payload) {
             errorType = 'Error field';
             errorDetails = JSON.stringify(payload.error);
@@ -127,9 +90,6 @@ const extractErrorInfo = (
     return { datasetId, errorType, errorDetails };
 };
 
-/**
- * Peek at DLQ messages
- */
 const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: string): Promise<void> => {
     console.log(`\n🔍 Peeking at DLQ messages (limit: ${limit}${filterDataset ? `, dataset: ${filterDataset}` : ''})...\n`);
 
@@ -142,14 +102,14 @@ const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: st
     }> = [];
 
     let receivedCount = 0;
-    const maxAttempts = Math.ceil(limit / 10); // SQS returns max 10 messages per request
+    const maxAttempts = Math.ceil(limit / 10);
 
     for (let attempt = 0; attempt < maxAttempts && receivedCount < limit; attempt++) {
         const command = new ReceiveMessageCommand({
             QueueUrl: dlqUrl,
             MaxNumberOfMessages: Math.min(10, limit - receivedCount),
-            WaitTimeSeconds: 0, // Don't wait, just peek
-            VisibilityTimeout: 30, // Hide messages for 30 seconds (they'll reappear)
+            WaitTimeSeconds: 0,
+            VisibilityTimeout: 30,
             MessageSystemAttributeNames: ['ApproximateReceiveCount', 'SentTimestamp'],
         });
 
@@ -161,7 +121,6 @@ const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: st
                 const payload = parseAmsPayload(message.Body);
                 const { datasetId } = extractErrorInfo(payload);
 
-                // Filter by dataset if specified
                 if (filterDataset && datasetId !== filterDataset) {
                     continue;
                 }
@@ -181,7 +140,7 @@ const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: st
         }
 
         if (batch.length === 0) {
-            break; // No more messages
+            break;
         }
     }
 
@@ -190,7 +149,6 @@ const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: st
         return;
     }
 
-    // Group by dataset
     const byDataset = new Map<string, typeof messages>();
     for (const msg of messages) {
         const existing = byDataset.get(msg.datasetId);
@@ -203,28 +161,24 @@ const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: st
 
     console.log(`📊 Found ${messages.length} message(s) in DLQ:\n`);
 
-    // Display summary by dataset
     console.log('📈 Summary by dataset:');
     for (const [datasetId, msgs] of byDataset.entries()) {
         console.log(`   ${datasetId}: ${msgs.length} message(s)`);
     }
     console.log('');
 
-    // Display details
     for (const [datasetId, msgs] of byDataset.entries()) {
         console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
         console.log(`📦 Dataset: ${datasetId} (${msgs.length} message(s))`);
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
         for (const msg of msgs.slice(0, 5)) {
-            // Show max 5 per dataset
             console.log(`Message ID: ${msg.messageId}`);
             console.log(`Received: ${msg.receivedAt.toISOString()}`);
             if (msg.approximateReceiveCount) {
                 console.log(`Receive Count: ${msg.approximateReceiveCount}`);
             }
 
-            // Check for missing fields
             const payload = msg.payload as Record<string, unknown>;
             const missingFields: string[] = [];
             if (!('ad_id' in payload)) {
@@ -268,7 +222,6 @@ const main = async () => {
     let limit = 10;
     let filterDataset: string | undefined;
 
-    // Parse arguments
     for (let i = 0; i < args.length; i++) {
         if (args[i] === '--limit' && args[i + 1]) {
             limit = Number.parseInt(args[i + 1], 10);
@@ -306,7 +259,6 @@ Examples:
         }
     }
 
-    // Accepts either a queue URL or an ARN.
     let mainQueueUrl = process.env.BIDBEACON_AMS_QUEUE_URL;
 
     if (!mainQueueUrl) {
@@ -315,7 +267,6 @@ Examples:
         process.exit(1);
     }
 
-    // If it's an ARN, convert it to a URL
     if (mainQueueUrl.startsWith('arn:aws:sqs:')) {
         const arnParts = mainQueueUrl.split(':');
         if (arnParts.length === 6 && arnParts[0] === 'arn' && arnParts[1] === 'aws' && arnParts[2] === 'sqs') {
@@ -328,7 +279,6 @@ Examples:
     }
 
     try {
-        // Get DLQ URL from RedrivePolicy
         console.log('🔗 Getting DLQ URL from main queue RedrivePolicy...');
         const dlqUrl = await getDlqUrlFromMainQueue(mainQueueUrl);
 
@@ -339,7 +289,6 @@ Examples:
 
         console.log(`✅ Found DLQ: ${dlqUrl}\n`);
 
-        // Peek at messages
         await peekDlqMessages(dlqUrl, limit, filterDataset);
     } catch (error) {
         console.error('Error:', error instanceof Error ? error.message : String(error));

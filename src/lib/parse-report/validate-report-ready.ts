@@ -1,7 +1,6 @@
 import { retrieveReport } from '@/amazon-ads/retrieve-report';
 
 export const validateReportReady = async (reportId: string): Promise<string> => {
-    // Retrieve report and validate it's ready
     const retrieveResponse = await retrieveReport(
         {
             reportIds: [reportId],
@@ -18,12 +17,10 @@ export const validateReportReady = async (reportId: string): Promise<string> => 
         throw new Error(`Report is not ready. Current status: ${report.status}`);
     }
 
-    // Extract URL from completedReportParts array (even if there's only 1 part)
     let reportUrl: string | null | undefined;
     if (report.completedReportParts && report.completedReportParts.length > 0) {
         reportUrl = report.completedReportParts[0].url;
     } else {
-        // Fallback to legacy url field for backward compatibility
         reportUrl = report.url;
     }
 

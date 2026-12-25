@@ -1,7 +1,5 @@
 import { assertDevCloudflareAccessTarget } from '@merchbaseco/access/dev';
 
-// Every value below is declared once, in .env.schema, and delivered by varlock.
-// Nothing is defaulted here: a second default would be a second owner.
 const getDatabaseConfig = () => {
     const port = Number(process.env.BIDBEACON_DATABASE_PORT);
     const password = process.env.BIDBEACON_DATABASE_PASSWORD;

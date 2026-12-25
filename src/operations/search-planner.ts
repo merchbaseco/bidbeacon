@@ -19,7 +19,6 @@ import {
 } from './search-field-registry';
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-// Bounds the per-page aggregation over the search-term archive. Amazon serves 65 days and BidBeacon keeps 13 months.
 const SEARCH_TERM_MAX_DATE_COUNT = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -152,7 +151,6 @@ export const planSearch = (input: unknown, options: { timezone: string; now?: Da
     const filters = resolveFilters(resource, parsedInput.data.filters ?? []);
     const requestedOrder = resolveOrder(resource, parsedInput.data.orderBy ?? []);
     const usedFields = [...fields, ...filters.map(filter => filter.field), ...requestedOrder.map(order => order.field)];
-    // A search term exists only as performance, so the search_term resource always reads a date range.
     const performance = resource === 'search_term' || usedFields.some(isSearchPerformanceField);
     const segmentFields: SearchField[] = [];
     const segmented = false;
@@ -372,7 +370,6 @@ const appendTieBreakers = (resource: SearchResource, orderBy: readonly SearchOrd
         }
     }
     if (resource === 'search_term') {
-        // A search-term row is unique by term, ad and target.
         for (const field of ['searchTerm.text', 'ad.id', 'target.id'] as const) {
             if (!resolved.some(order => order.field === field)) {
                 resolved.push({ field, direction: 'asc' });

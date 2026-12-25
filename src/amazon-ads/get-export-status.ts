@@ -1,17 +1,8 @@
-/**
- * Amazon Ads API - Get Export Status Bridge
- * Handles retrieving the status of export requests via the Amazon Ads API
- */
-
 import { z } from 'zod';
 import { withTracking } from '@/utils/api-tracker';
 import { type ApiRegion, getApiBaseUrl } from './config';
 import { refreshAccessToken } from './reauth';
 import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
-
-// ============================================================================
-// Schemas
-// ============================================================================
 
 const exportResponseSchema = z.object({
     exportId: z.string(),
@@ -29,30 +20,17 @@ const exportResponseSchema = z.object({
         .optional(),
 });
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type ExportStatusResponse = z.infer<typeof exportResponseSchema>;
 
 export type ExportContentType = 'application/vnd.campaignsexport.v1+json' | 'application/vnd.adgroupsexport.v1+json' | 'application/vnd.adsexport.v1+json' | 'application/vnd.targetsexport.v1+json';
 
 export interface GetExportStatusOptions {
-    profileId: number; // Required for Amazon-Advertising-API-Scope header
+    profileId: number;
     exportId: string;
-    contentType: ExportContentType; // Must match the content type used to create the export
+    // WARNING: Use the media type that created the export, as Amazon's exports guide does. What another type does is untested.
+    contentType: ExportContentType;
 }
 
-// ============================================================================
-// API Bridge Function
-// ============================================================================
-
-/**
- * Gets the status of an export request via the Amazon Ads API
- * @param options - Request options including profileId, exportId, and contentType
- * @param region - API region (default: 'na' for North America)
- * @returns The export status response
- */
 export const getExportStatus = async (options: GetExportStatusOptions, region: ApiRegion = 'na'): Promise<ExportStatusResponse> => {
     return withTracking({ apiName: 'getExportStatus', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
@@ -80,20 +58,17 @@ export const getExportStatus = async (options: GetExportStatusOptions, region: A
             onMetrics: recordRequestMetrics,
         });
 
-        // Store status code for tracking (even if error)
         const statusCode = response.status;
 
         if (!response.ok) {
             const errorText = await response.text();
             const error = new Error(`Failed to get export status: ${response.status} ${response.statusText}. ${errorText}`);
-            // Attach status code to error for tracking
             (error as Error & { statusCode?: number }).statusCode = statusCode;
             throw error;
         }
 
         const jsonData = await response.json();
         const result = exportResponseSchema.parse(jsonData);
-        // Attach status code to result for tracking
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });

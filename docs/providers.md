@@ -21,7 +21,7 @@ Amazon's docs pages need JavaScript. The same pages are plain markdown at `https
 | --- | --- |
 | Ads account id | Reports. **Not unique:** one id covers several countries, each with its own profile and currency |
 | Profile id | Header on create, update, archive and history calls |
-| Entity id | Marketing Stream's `advertiser_id`, for non-seller accounts |
+| Entity id | Marketing Stream's `advertiser_id`, for non-seller accounts. Can be the same in several marketplaces (unverified), and our Stream rollup filters on it alone: add `marketplace_id` before enabling a second country |
 
 - `performance_hourly`, `performance_daily` and the unique index on `report_dataset_metadata` have no country column. If two countries of one account are ever enabled together, their numbers mix and one gets no reports. Only one US account had data on 2026-12-24.
 - Reports, exports and the account list always call the North America host.

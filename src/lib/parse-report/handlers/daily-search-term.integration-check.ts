@@ -1,5 +1,3 @@
-// PGlite database-simulation suite. The `.integration-check.ts` suffix keeps this file in the
-// heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { gzipSync } from 'node:zlib';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,7 +68,6 @@ describe('handleDailySearchTerm', () => {
             ['ad-1', 'B0SHIRT001', 'target-loose', 'funny hamster shirt', 'loose-match', 'TARGETING_EXPRESSION_PREDEFINED', 3, '1.20'],
             ['ad-2', 'B0SHIRT002', 'target-loose', 'funny hamster shirt', 'loose-match', 'TARGETING_EXPRESSION_PREDEFINED', 1, '0.35'],
         ]);
-        // The target archive is untouched.
         expect(await getDb().select().from(performanceDaily)).toEqual([]);
     });
 
@@ -88,7 +85,6 @@ describe('handleDailySearchTerm', () => {
         const identical = await handleDailySearchTerm(input());
         expect(identical).toMatchObject({ changedCount: 0, removedCount: 0 });
 
-        // Next pull: gerbil is gone, hamster restated, and ad-9's row can no longer resolve its target.
         stubReport([
             reportRow({ adId: 'ad-1', term: 'hamster', clicks: 2, purchases: 1, sales: 17.99 }),
             reportRow({ adId: 'ad-9', term: 'kept', clicks: 1, targetValue: 'unsynced', matchType: 'PHRASE' }),

@@ -1,15 +1,6 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
 import './header-lighthouse.css';
 
-/**
- * The lighthouse that rises from the header's bottom hairline, its beam turning
- * around the lantern.
- *
- * Purely decorative: the brand's accessible name stays on the header wordmark. The
- * header must be `relative overflow-hidden`; it clips the canvas at the hairline and
- * wherever the beam leaves the bar. A pre-rendered raster of the tower shows until the
- * lazily loaded three.js scene draws its first frame, and stays if WebGL is unavailable.
- */
 export const HeaderLighthouse = () => {
     const [isLive, setIsLive] = useState(false);
     const handleReady = useCallback(() => setIsLive(true), []);

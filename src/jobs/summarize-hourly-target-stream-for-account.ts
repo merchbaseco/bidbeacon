@@ -1,10 +1,3 @@
-/**
- * Job: Summarize hourly target stream data from AMS into performanceHourly table for a specific account.
- * Aggregates delta data from amsSpConversion and amsSpTraffic for the trailing 24 hours
- * into performanceHourly, grouped by hour, then asks the daily refresh to re-derive
- * performance_daily dates whose hourly data is now the freshest source.
- */
-
 import { formatInTimeZone } from 'date-fns-tz';
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -46,7 +39,7 @@ export const summarizeHourlyTargetStreamForAccountJob = boss
                     }
                 );
 
-                // The rollup's job metric is final here, so the daily refresh sees it as the Stream as-of time.
+                // WARNING: Queue the daily refresh only after withJobMetrics returns. It ignores a rollup not yet marked succeeded.
                 if (rolledUp) {
                     await summarizeDailyTargetStreamForAccountJob.emit({ accountId: job.data.accountId, countryCode: job.data.countryCode });
                 }
@@ -181,6 +174,7 @@ const summarizeHourlyForAccount = async (accountId: string, countryCode: string,
             purchases: row.purchases,
         };
     });
+    // WARNING: Sort before upserting. The hourly report parser can write the same rows, and locking them in a different order deadlocks.
     insertValues.sort((left, right) =>
         [left.bucketStart.toISOString(), left.adId, left.entityType, left.entityId].join('|').localeCompare([right.bucketStart.toISOString(), right.adId, right.entityType, right.entityId].join('|'))
     );

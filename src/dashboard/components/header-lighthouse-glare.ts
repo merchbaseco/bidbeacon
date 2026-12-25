@@ -1,11 +1,5 @@
 import { AdditiveBlending, CanvasTexture, Color, Mesh, NormalBlending, PlaneGeometry, type Scene, ShaderMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, type Vector3 } from 'three';
 
-/**
- * The camera's response to looking down the beam: a glow and two thin streaks on the
- * lamp, and a veil that lifts the whole canvas toward white, strongest around the lamp.
- * Everything is driven by one `exposure` value in 0..1 and is invisible at 0, so the cel
- * look is untouched at rest.
- */
 export const createLighthouseGlare = (scene: Scene, lamp: Vector3, peak: number) => {
     const glowTexture = radialTexture();
     const streakTexture = streakTextureFor();
@@ -40,7 +34,6 @@ export const createLighthouseGlare = (scene: Scene, lamp: Vector3, peak: number)
     }
 
     return {
-        /** `lampPixel` is the lamp in drawing-buffer pixels, origin bottom left. */
         update: (exposure: number, lampPixel: Vector2, pixelRatio: number) => {
             const visible = exposure > 0.001;
             for (const object of [veil, glow, streak, tilted]) {

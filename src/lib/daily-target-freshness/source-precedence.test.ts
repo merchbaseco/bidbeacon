@@ -3,7 +3,6 @@ import { chooseDailyTargetSource, getFreshnessDates, resolveStreamAsOf } from '@
 
 const PACIFIC = 'America/Los_Angeles';
 
-// Production metadata shapes from the US account on 2026-11-07 22:07 PT.
 const NOW = new Date('2026-11-08T06:07:45.000Z');
 const STREAM_ROLLUP = new Date('2026-11-08T06:05:00.000Z');
 

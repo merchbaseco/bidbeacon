@@ -506,8 +506,6 @@ const AD_PRODUCT_OPTIONS = [
     { value: 'AMAZON_DSP', label: 'Amazon DSP' },
 ] as const;
 
-// Keyed by column identity, not by width: five of these columns share
-// `w-[110px]`, so using the class as the React key collides.
 const METRIC_COLUMNS = [
     { id: 'status', width: 'w-[80px]' },
     { id: 'spend', width: 'w-[110px]' },

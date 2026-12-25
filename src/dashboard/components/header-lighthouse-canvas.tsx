@@ -1,12 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createLighthouseScene } from './header-lighthouse-scene';
 
-/**
- * Live WebGL lighthouse for the header. Spins the beam with real elapsed time, pauses
- * while the tab is hidden or the header is off screen, and holds one resting frame
- * when motion is reduced. Calls `onReady` after its first frame so the static raster
- * underneath can step aside; if WebGL is unavailable it never does, and the raster stays.
- */
 export const HeaderLighthouseCanvas = ({ onReady }: { onReady: () => void }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -90,7 +84,5 @@ export const HeaderLighthouseCanvas = ({ onReady }: { onReady: () => void }) => 
     return <canvas className="header-lighthouse-canvas" ref={canvasRef} />;
 };
 
-/** One revolution every ten seconds. */
 const RADIANS_PER_SECOND = (Math.PI * 2) / 10;
-/** Resting angle for reduced motion: the beam reaching out to the upper left. */
 const REST_ANGLE = (70 * Math.PI) / 180;

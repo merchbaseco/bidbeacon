@@ -1,8 +1,3 @@
-/**
- * Amazon Ads API Authentication
- * Handles refreshing access tokens using refresh tokens via Login with Amazon (LWA) OAuth2 flow
- */
-
 import { z } from 'zod';
 
 const lwaTokenResponseSchema = z.object({
@@ -12,12 +7,6 @@ const lwaTokenResponseSchema = z.object({
     refresh_token: z.string().optional(),
 });
 
-/**
- * Refresh an Amazon Ads API access token using a refresh token
- * Reads BIDBEACON_ADS_API_CLIENT_ID, BIDBEACON_ADS_API_CLIENT_SECRET, and BIDBEACON_ADS_API_REFRESH_TOKEN from environment variables
- * @returns The access token
- * @throws {Error} if credentials are missing or token refresh fails
- */
 export const refreshAccessToken = async (): Promise<string> => {
     const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
     const clientSecret = process.env.BIDBEACON_ADS_API_CLIENT_SECRET;
@@ -27,7 +16,6 @@ export const refreshAccessToken = async (): Promise<string> => {
         throw new Error('Missing BIDBEACON_ADS_API_CLIENT_ID, BIDBEACON_ADS_API_CLIENT_SECRET, or BIDBEACON_ADS_API_REFRESH_TOKEN environment variables');
     }
 
-    // Build x-www-form-urlencoded body
     const body = new URLSearchParams({
         grant_type: 'refresh_token',
         client_id: clientId,
@@ -42,7 +30,7 @@ export const refreshAccessToken = async (): Promise<string> => {
                 'Content-Type': 'application/x-www-form-urlencoded',
             },
             body: body.toString(),
-            signal: AbortSignal.timeout(15_000), // 15 second timeout
+            signal: AbortSignal.timeout(15_000),
         });
 
         if (!response.ok) {

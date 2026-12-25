@@ -28,16 +28,9 @@ const t = initTRPC.context<Context>().create({
     },
 });
 
-/**
- * Base router and procedure helpers
- */
 export const router = t.router;
 export const publicProcedure = t.procedure;
 
-/**
- * API procedure that requires a shared Merchbase credential.
- * Provides assertAccountAccess helper to validate account access.
- */
 export const apiProcedure = t.procedure.use(({ ctx, next }) => {
     if (ctx.accessError === 'access_denied') {
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Merchbase Access denied' });
@@ -67,9 +60,6 @@ export const apiProcedure = t.procedure.use(({ ctx, next }) => {
     });
 });
 
-/**
- * Private procedure that requires a interactive web session.
- */
 export const privateProcedure = apiProcedure.use(({ ctx, next }) => {
     if (ctx.authType !== 'access' || ctx.credentialKind !== 'session') {
         throw new TRPCError({ code: 'UNAUTHORIZED', message: 'A interactive web session is required' });

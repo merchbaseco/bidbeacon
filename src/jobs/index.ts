@@ -1,9 +1,5 @@
-/**
- * Central job bootstrapper - starts PgBoss and registers all jobs.
- */
 import { boss } from './boss';
 
-// Import all job definitions (this registers them with the boss singleton)
 import './update-report-status';
 import './update-report-dataset-for-account';
 import './update-report-datasets';

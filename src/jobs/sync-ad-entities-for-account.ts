@@ -1,9 +1,3 @@
-/**
- * Job: Sync all Amazon Ads entities (campaigns, ad groups, ads, targets).
- * Creates exports for all 4 entity types in parallel, polls for completion,
- * downloads and parses the data, then inserts into the database.
- */
-
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
 import { and, eq, type InferInsertModel, inArray } from 'drizzle-orm';
@@ -24,11 +18,6 @@ import { withJobMetrics } from '@/utils/job-metrics';
 
 const gunzipAsync = promisify(gunzip);
 
-// ============================================================================
-// Zod Schemas for Export Data Validation
-// ============================================================================
-
-// Campaign schema
 const optimizationSchema = z
     .object({
         bidStrategy: z.string(),
@@ -70,7 +59,6 @@ const campaignExportSchema = z.object({
 
 const campaignsExportSchema = z.array(campaignExportSchema);
 
-// Ad Group schema
 const adGroupBidSchema = z.object({
     defaultBid: z.number(),
     currencyCode: z.string(),
@@ -91,10 +79,9 @@ const adGroupExportSchema = z.object({
 
 const adGroupsExportSchema = z.array(adGroupExportSchema);
 
-// Ad schema
 const productSchema = z.object({
     productIdType: z.string(),
-    productId: z.string(), // This is the ASIN
+    productId: z.string(),
 });
 
 const creativeSchema = z.object({
@@ -117,7 +104,6 @@ const adExportSchema = z.object({
 
 const adsExportSchema = z.array(adExportSchema);
 
-// Target schema
 const targetDetailsSchema = z.object({
     matchType: z.string(),
     asin: z.string().optional(),
@@ -130,7 +116,7 @@ const targetBidSchema = z.object({
 });
 
 const targetExportSchema = z.object({
-    adGroupId: z.string().optional(), // Optional because campaign-level negative targets don't have adGroupId
+    adGroupId: z.string().optional(),
     campaignId: z.string(),
     targetId: z.string(),
     adProduct: z.string(),
@@ -148,18 +134,10 @@ const targetExportSchema = z.object({
 
 const targetsExportSchema = z.array(targetExportSchema);
 
-// ============================================================================
-// Job Input Schema
-// ============================================================================
-
 const jobInputSchema = z.object({
     accountId: z.string(),
     countryCode: z.string(),
 });
-
-// ============================================================================
-// Helper Types
-// ============================================================================
 
 type EntityType = 'campaigns' | 'adGroups' | 'ads' | 'targets';
 
@@ -172,16 +150,8 @@ interface ExportState {
     error?: string;
 }
 
-// ============================================================================
-// Polling Configuration
-// ============================================================================
-
-const POLL_INTERVAL_MS = 15_000; // 15 seconds
-const MAX_POLLS = 20; // 5 minutes max
-
-// ============================================================================
-// Job Definition
-// ============================================================================
+const POLL_INTERVAL_MS = 15_000;
+const MAX_POLLS = 20;
 
 export const syncAdEntitiesForAccountJob = boss
     .createJob('sync-ad-entities-for-account')
@@ -203,7 +173,6 @@ export const syncAdEntitiesForAccountJob = boss
                         return;
                     }
 
-                    // Update metadata to indicate sync is starting
                     await db
                         .insert(accountDatasetMetadata)
                         .values({
@@ -236,7 +205,6 @@ export const syncAdEntitiesForAccountJob = boss
                             },
                         });
 
-                    // Emit event when metadata is updated
                     emitEvent({
                         type: 'account-dataset-metadata:updated',
                         accountId,
@@ -244,7 +212,6 @@ export const syncAdEntitiesForAccountJob = boss
                     });
 
                     try {
-                        // Look up advertiser account to get profileId
                         const account = await db.query.advertiserAccount.findFirst({
                             where: and(eq(advertiserAccount.adsAccountId, accountId), eq(advertiserAccount.countryCode, countryCode)),
                             columns: {
@@ -263,7 +230,6 @@ export const syncAdEntitiesForAccountJob = boss
 
                         const profileId = Number(account.profileId);
 
-                        // Step 1: Create all exports in parallel
                         const [campaignsExport, adGroupsExport, adsExport, targetsExport] = await Promise.all([
                             exportCampaigns({
                                 profileId,
@@ -283,7 +249,6 @@ export const syncAdEntitiesForAccountJob = boss
                             }),
                         ]);
 
-                        // Initialize export states
                         const exports: ExportState[] = [
                             {
                                 entityType: 'campaigns',
@@ -315,7 +280,6 @@ export const syncAdEntitiesForAccountJob = boss
                             },
                         ];
 
-                        // Step 2: Poll for all exports to complete
                         let pollCount = 0;
                         while (pollCount < MAX_POLLS) {
                             const pendingExports = exports.filter(e => e.status === 'PROCESSING');
@@ -326,10 +290,8 @@ export const syncAdEntitiesForAccountJob = boss
 
                             await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
 
-                            // Track which exports just completed this poll cycle
                             const justCompleted: EntityType[] = [];
 
-                            // Poll all pending exports in parallel
                             await Promise.all(
                                 pendingExports.map(async exportState => {
                                     const previousStatus = exportState.status;
@@ -349,7 +311,6 @@ export const syncAdEntitiesForAccountJob = boss
                                         exportState.error = status.error?.message ?? 'Unknown error';
                                     }
 
-                                    // Track if this export just completed
                                     if (previousStatus === 'PROCESSING' && status.status === 'COMPLETED') {
                                         justCompleted.push(exportState.entityType);
                                     }
@@ -358,7 +319,6 @@ export const syncAdEntitiesForAccountJob = boss
 
                             pollCount++;
 
-                            // Update poll counts and fetching flags for each export type
                             const updateData: Partial<{
                                 fetchingCampaigns: boolean;
                                 fetchingCampaignsPollCount: number;
@@ -408,7 +368,6 @@ export const syncAdEntitiesForAccountJob = boss
                                     .set(updateData)
                                     .where(and(eq(accountDatasetMetadata.accountId, accountId), eq(accountDatasetMetadata.countryCode, countryCode)));
 
-                                // Emit event when metadata is updated
                                 emitEvent({
                                     type: 'account-dataset-metadata:updated',
                                     accountId,
@@ -417,10 +376,8 @@ export const syncAdEntitiesForAccountJob = boss
                             }
                         }
 
-                        // Check for failures
                         const failedExports = exports.filter(e => e.status === 'FAILED');
                         if (failedExports.length > 0) {
-                            // Set fetching flags to false for failed exports
                             const updateData: Partial<{
                                 fetchingCampaigns: boolean;
                                 fetchingAdGroups: boolean;
@@ -459,7 +416,6 @@ export const syncAdEntitiesForAccountJob = boss
 
                         const incompleteExports = exports.filter(e => e.status !== 'COMPLETED');
                         if (incompleteExports.length > 0) {
-                            // Set fetching flags to false for incomplete exports
                             const updateData: Partial<{
                                 fetchingCampaigns: boolean;
                                 fetchingAdGroups: boolean;
@@ -496,8 +452,6 @@ export const syncAdEntitiesForAccountJob = boss
                             throw new Error(`Exports did not complete within timeout: ${incompleteExports.map(e => e.entityType).join(', ')}`);
                         }
 
-                        // Step 3: Download and parse all exports in parallel
-                        // Helper to get URL safely (we've already verified all exports are COMPLETED)
                         const getExportUrl = (entityType: EntityType): string => {
                             const exportState = exports.find(e => e.entityType === entityType);
                             if (!exportState?.url) {
@@ -513,7 +467,6 @@ export const syncAdEntitiesForAccountJob = boss
                             downloadAndParse(getExportUrl('targets'), targetsExportSchema),
                         ]);
 
-                        // Update metadata to indicate downloads are complete (set fetching flags to false)
                         await db
                             .update(accountDatasetMetadata)
                             .set({
@@ -524,22 +477,17 @@ export const syncAdEntitiesForAccountJob = boss
                             })
                             .where(and(eq(accountDatasetMetadata.accountId, accountId), eq(accountDatasetMetadata.countryCode, countryCode)));
 
-                        // Emit event when metadata is updated
                         emitEvent({
                             type: 'account-dataset-metadata:updated',
                             accountId,
                             countryCode,
                         });
 
-                        // Step 4: Transform and insert into database
-                        // Extract IDs from export data to scope deletions to this account only
                         const campaignIds = campaignsData.map(c => c.campaignId);
                         const adGroupIds = adGroupsData.map(ag => ag.adGroupId);
                         const adIds = adsData.map(a => a.adId);
                         const targetIds = targetsData.map(t => t.targetId);
                         await db.transaction(async tx => {
-                            // Delete existing data for this account only (scoped to exported IDs)
-                            // Delete in reverse dependency order to respect foreign key constraints
                             if (targetIds.length > 0) {
                                 await tx.delete(target).where(inArray(target.targetId, targetIds));
                             }
@@ -553,7 +501,6 @@ export const syncAdEntitiesForAccountJob = boss
                                 await tx.delete(campaign).where(inArray(campaign.campaignId, campaignIds));
                             }
 
-                            // Insert campaigns
                             if (campaignsData.length > 0) {
                                 const campaignRecords: InferInsertModel<typeof campaign>[] = campaignsData.map(c => ({
                                     id: c.campaignId,
@@ -579,7 +526,6 @@ export const syncAdEntitiesForAccountJob = boss
                                 await batchInsert(campaignRecords, batch => tx.insert(campaign).values(batch));
                             }
 
-                            // Insert ad groups
                             if (adGroupsData.length > 0) {
                                 const adGroupRecords: InferInsertModel<typeof adGroup>[] = adGroupsData.map(ag => ({
                                     id: ag.adGroupId,
@@ -597,7 +543,6 @@ export const syncAdEntitiesForAccountJob = boss
                                 await batchInsert(adGroupRecords, batch => tx.insert(adGroup).values(batch));
                             }
 
-                            // Insert ads
                             if (adsData.length > 0) {
                                 const adRecords: InferInsertModel<typeof ad>[] = adsData.map(a => {
                                     const product = a.creative.products[0];
@@ -620,10 +565,8 @@ export const syncAdEntitiesForAccountJob = boss
                                 await batchInsert(adRecords, batch => tx.insert(ad).values(batch));
                             }
 
-                            // Insert targets
                             if (targetsData.length > 0) {
                                 const targetRecords: InferInsertModel<typeof target>[] = targetsData.map(t => {
-                                    // Handle bid amount - could be number or bid object with currencyCode and bid
                                     let bidAmount: string | null = null;
                                     if (t.bid !== undefined) {
                                         if (typeof t.bid === 'number') {
@@ -656,7 +599,6 @@ export const syncAdEntitiesForAccountJob = boss
                             }
                         });
 
-                        // Update metadata with success
                         await db
                             .update(accountDatasetMetadata)
                             .set({
@@ -669,7 +611,6 @@ export const syncAdEntitiesForAccountJob = boss
                             })
                             .where(and(eq(accountDatasetMetadata.accountId, accountId), eq(accountDatasetMetadata.countryCode, countryCode)));
 
-                        // Emit event when metadata is updated
                         emitEvent({
                             type: 'account-dataset-metadata:updated',
                             accountId,
@@ -715,7 +656,6 @@ export const syncAdEntitiesForAccountJob = boss
                             },
                         });
                     } catch (error) {
-                        // Update metadata with error
                         await db
                             .update(accountDatasetMetadata)
                             .set({
@@ -723,7 +663,6 @@ export const syncAdEntitiesForAccountJob = boss
                             })
                             .where(and(eq(accountDatasetMetadata.accountId, accountId), eq(accountDatasetMetadata.countryCode, countryCode)));
 
-                        // Emit event when metadata is updated
                         emitEvent({
                             type: 'account-dataset-metadata:updated',
                             accountId,
@@ -737,10 +676,6 @@ export const syncAdEntitiesForAccountJob = boss
             );
         }
     });
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
 
 const downloadAndParse = async <T>(url: string, schema: z.ZodType<T>): Promise<T> => {
     const response = await fetch(url);

@@ -7,8 +7,7 @@ export const createServer = () =>
     Fastify({
         logger: false,
         routerOptions: {
-            // tRPC batch queries encode comma-separated procedure paths into a single route param.
-            // Fastify's default maxParamLength (100) is too small and causes false 404s under concurrency.
+            // WARNING: tRPC joins batched procedure names into one path param. By default Fastify answers 404 when it is longer than 100 characters.
             maxParamLength: TRPC_MAX_PATH_PARAM_LENGTH,
         },
     });

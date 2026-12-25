@@ -4,12 +4,6 @@ import { reportDatasetMetadata } from '@/db/schema';
 import { getSearchTermReportWindow } from '@/lib/report-retention';
 import { emitEvent } from '@/utils/events';
 
-/**
- * Retire search-term rows that fell out of Amazon's 65-day window without a report in flight.
- * They stay as coverage evidence for 13 months but are never dispatched again: nextRefreshAt
- * is cleared, and a date that never produced a report is marked `expired`. Rows with a report
- * in flight or a claim in progress are left alone, so polling and parsing still finish.
- */
 export const parkExpiredSearchTermRows = async (accountId: string, countryCode: string, now: Date, timezone: string): Promise<number> => {
     const { earliestPeriodStart } = getSearchTermReportWindow(now, timezone);
     const parked = await db
