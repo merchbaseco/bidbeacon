@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -793,7 +794,7 @@ const readPackageJson = async () => {
     return { version: '0.0.0' };
 };
 
-const readStdin = async () => readFile(0, 'utf8');
+const readStdin = async () => readFileSync(0, 'utf8');
 
 const printOutput = (value: unknown) => {
     process.stdout.write(`${JSON.stringify(value)}\n`);

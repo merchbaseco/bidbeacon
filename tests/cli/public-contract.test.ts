@@ -415,15 +415,23 @@ describe('canonical bb public contract', () => {
     });
 });
 
-const runCli = async (server: { port: number } | null, args: string[], options: { apiKey?: string | null; input?: string } = {}) => {
+describe('bb on Node, as published', () => {
+    it('reads --json - from standard input', async () => {
+        const result = await runCli(null, ['create', 'sponsored-products-campaign', '--account', accountId, '--json', '-'], { input: '[]', runtime: 'node' });
+
+        expect(result.stderr).toContain('"code":"INVALID_INPUT"');
+    });
+});
+
+const runCli = async (server: { port: number } | null, args: string[], options: { apiKey?: string | null; input?: string; runtime?: 'bun' | 'node' } = {}) => {
     const tempDir = await mkdtemp(join(tmpdir(), 'bidbeacon-cli-contract-'));
     tempPaths.push(tempDir);
     await mkdir(tempDir, { recursive: true });
 
     return new Promise<{ code: number; signal: NodeJS.Signals | null; stdout: string; stderr: string }>(resolveResult => {
         const child = execFile(
-            'bun',
-            [cliSource, ...args],
+            options.runtime ?? 'bun',
+            [...(options.runtime === 'node' ? ['--import', 'tsx'] : []), cliSource, ...args],
             {
                 cwd: repoRoot,
                 env: {
