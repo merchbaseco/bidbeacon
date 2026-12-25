@@ -2,10 +2,10 @@ import { useSetAtom } from 'jotai';
 import { useCallback, useEffect } from 'react';
 import useWebSocketLib, { ReadyState } from 'react-use-websocket';
 import { toast } from 'sonner';
+import { apiBaseUrl } from '@/dashboard/lib/api-base-url';
+import { api } from '@/dashboard/lib/trpc';
+import { type ConnectionStatus, connectionStatusAtom } from '@/dashboard/routes/atoms';
 import { BIDBEACON_REALTIME_PROTOCOL } from '@/realtime-protocol';
-import { api } from '../../lib/trpc';
-import { apiBaseUrl } from '../../router';
-import { type ConnectionStatus, connectionStatusAtom } from '../atoms';
 import { useRealtimeTicket } from './use-realtime-ticket';
 
 type Event =
@@ -121,8 +121,8 @@ export const useWebSocket = () => {
                     default:
                         break;
                 }
-            } catch {
-                // Ignore malformed messages
+            } catch (error) {
+                reportError(error);
             }
         },
         [utils]
@@ -131,7 +131,7 @@ export const useWebSocket = () => {
     const { readyState } = useWebSocketLib(ticket ? WS_BASE_URL : null, {
         onMessage: handleMessage,
         onClose: () => {
-            refresh().catch(() => undefined);
+            refresh();
         },
         protocols: ticket ? [BIDBEACON_REALTIME_PROTOCOL, ticket] : undefined,
         heartbeat: {

@@ -45,7 +45,7 @@ describe('Marketing Stream messages', () => {
         ['a target bid number', targetSchema, { ...target, bid: { bid: 0.45, marketplace_settings: [] } }],
         ['a target bid object', targetSchema, { ...target, bid: { bid: { bid: 0.45, currency_code: 'USD' } } }],
         ['negative traffic deltas', spTrafficSchema, buildTrafficMessage({ impressions: -12, clicks: -1, cost: -0.45 })],
-    ])('accepts %s and keeps its values', (_label, schema, message) => {
+    ])('accepts %s and keeps its values', (label, schema, message) => {
         expect(schema.safeParse(message)).toEqual({ success: true, data: message });
     });
 });

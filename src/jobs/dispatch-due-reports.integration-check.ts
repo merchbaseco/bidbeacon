@@ -2,10 +2,11 @@
 // heavy `test:integration` lane (`vitest.integration.config.ts`), not the fast `*.test.ts` lane.
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advertiserAccount, reportDatasetMetadata, reportSourceControl } from '@/db/schema';
+import type { TestDatabase } from '@/operations/testing/create-test-database';
 import { buildAdvertiserAccount, buildReportDatasetMetadata } from '@/operations/testing/fixtures';
 import { dispatchAccountDueReports } from './dispatch-due-reports';
 
-const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | Awaited<ReturnType<typeof import('@/operations/testing/create-test-database').createTestDatabase>> }));
+const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | TestDatabase }));
 const emitMock = vi.hoisted(() => vi.fn(async (job: { entityType: string; aggregation: string; timestamp: string }) => (job ? 'job-id' : null)));
 
 vi.mock('@/db/index', async () => {

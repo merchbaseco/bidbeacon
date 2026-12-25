@@ -1,10 +1,11 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
-import { getDatabaseConfig } from './database-config.js';
+import { logger } from '@/utils/logger';
+import { getDatabaseConfig } from './database-config';
 
-export async function runMigrations() {
-    console.log('Starting database migrations');
+export const runMigrations = async () => {
+    logger.info('Starting database migrations');
 
     try {
         const databaseConfig = getDatabaseConfig();
@@ -17,7 +18,7 @@ export async function runMigrations() {
             username: databaseConfig.user,
             password: databaseConfig.password,
             max: 1, // Single connection for migrations
-            onnotice: process.env.NODE_ENV === 'development' ? console.log : undefined,
+            onnotice: process.env.NODE_ENV === 'development' ? notice => logger.info(notice, 'Postgres notice') : undefined,
         });
 
         const migrationDb = drizzle(migrationClient);
@@ -28,14 +29,14 @@ export async function runMigrations() {
             migrationsTable: '__drizzle_migrations',
         });
 
-        console.log('All migrations completed successfully');
+        logger.info('All migrations completed successfully');
 
         // Close the migration connection
         await migrationClient.end();
     } catch (error) {
-        console.error('Database migration failed', error);
+        logger.error({ err: error }, 'Database migration failed');
         throw error;
     }
-}
+};
 
 // Helpers live in src/db/database-config.ts

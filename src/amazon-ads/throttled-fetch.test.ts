@@ -58,7 +58,7 @@ describe('throttledFetch retries', () => {
         const fetchMock = vi.mocked(global.fetch);
         const attemptSignals: AbortSignal[] = [];
 
-        fetchMock.mockImplementation(async (_url, options) => {
+        fetchMock.mockImplementation(async (url, options) => {
             const signal = options?.signal as AbortSignal;
             attemptSignals.push(signal);
 

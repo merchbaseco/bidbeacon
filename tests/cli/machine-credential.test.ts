@@ -14,7 +14,7 @@ describe('native Merchbase credential transport', () => {
 
     it.each([true, false])('never forwards native secrets across redirects (batch=%s)', async batch => {
         let destinationRequests = 0;
-        const destination = createServer((_request, response) => {
+        const destination = createServer((request, response) => {
             destinationRequests += 1;
             response.end('{}');
         });

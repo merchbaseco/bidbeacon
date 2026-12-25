@@ -1,4 +1,4 @@
-import { retrieveReport } from '@/amazon-ads/retrieve-report.js';
+import { retrieveReport } from '@/amazon-ads/retrieve-report';
 import type { AggregationType, EntityType } from '@/types/reports';
 import { isEligibleForReport } from './eligibility';
 import type { NextAction } from './types';
@@ -21,9 +21,9 @@ import type { NextAction } from './types';
  * @param countryCode - Country code for timezone calculations
  * @param now - Current time (defaults to new Date())
  * @returns The next action to take
- * @throws Error if reportId exists but report cannot be fetched
+ * @throws {Error} if reportId exists but report cannot be fetched
  */
-export async function getNextAction(
+export const getNextAction = async (
     timestamp: Date,
     aggregation: AggregationType,
     entityType: EntityType,
@@ -31,7 +31,7 @@ export async function getNextAction(
     reportId: string | null,
     countryCode: string,
     now: Date = new Date()
-): Promise<NextAction> {
+): Promise<NextAction> => {
     // If reportId exists, fetch its status
     if (reportId) {
         try {
@@ -58,10 +58,10 @@ export async function getNextAction(
             return 'none';
         } catch (error) {
             // Wrap error with context about what we were trying to do
-            if (error instanceof Error) {
-                throw new Error(`Failed to retrieve report status for reportId ${reportId} (${aggregation} ${entityType}, timestamp: ${timestamp.toISOString()}): ${error.message}`, { cause: error });
+            if (!(error instanceof Error)) {
+                throw error;
             }
-            throw error;
+            throw new Error(`Failed to retrieve report status for reportId ${reportId} (${aggregation} ${entityType}, timestamp: ${timestamp.toISOString()}): ${error.message}`, { cause: error });
         }
     }
 
@@ -70,4 +70,4 @@ export async function getNextAction(
     }
 
     return 'none';
-}
+};

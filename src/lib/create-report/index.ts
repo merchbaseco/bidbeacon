@@ -1,11 +1,11 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { eq } from 'drizzle-orm';
-import { createReport } from '@/amazon-ads/create-report.js';
-import { getReportConfig } from '@/config/reports/configs.js';
-import { db } from '@/db/index.js';
-import { advertiserAccount } from '@/db/schema.js';
-import { isReportSourceEnabled } from '@/lib/report-source-control.js';
-import type { AggregationType, EntityType } from '@/types/reports.js';
+import { createReport } from '@/amazon-ads/create-report';
+import { getReportConfig } from '@/config/reports/configs';
+import { db } from '@/db/index';
+import { advertiserAccount } from '@/db/schema';
+import { isReportSourceEnabled } from '@/lib/report-source-control';
+import type { AggregationType, EntityType } from '@/types/reports';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
 export type CreateReportForDatasetInput = {
@@ -20,7 +20,7 @@ export type CreateReportForDatasetInput = {
  * Creates a report via Amazon Ads API.
  * Returns the reportId if successful, throws an error otherwise.
  */
-export async function createReportForDataset(input: CreateReportForDatasetInput): Promise<string> {
+export const createReportForDataset = async (input: CreateReportForDatasetInput): Promise<string> => {
     const reportConfig = getReportConfig(input.aggregation, input.entityType);
 
     // Every creation path (dispatcher, manual refresh, reports.create) honors the source's off switch.
@@ -93,17 +93,17 @@ export async function createReportForDataset(input: CreateReportForDatasetInput)
         }
     } catch (error) {
         // Wrap error with context about what we were trying to create
-        if (error instanceof Error) {
-            throw new Error(
-                `Failed to create ${input.aggregation} ${input.entityType} report for account ${input.accountId} (period: ${input.timestamp}, date range: ${startDate} to ${endDate}): ${error.message}`,
-                { cause: error }
-            );
+        if (!(error instanceof Error)) {
+            throw error;
         }
-        throw error;
+        throw new Error(
+            `Failed to create ${input.aggregation} ${input.entityType} report for account ${input.accountId} (period: ${input.timestamp}, date range: ${startDate} to ${endDate}): ${error.message}`,
+            { cause: error }
+        );
     }
 
     return reportId;
-}
+};
 
 // Lower numbers run first when creates are queued in the governor at the same moment. The
 // governor itself is first-come at slot time, so cross-account target-first ordering is

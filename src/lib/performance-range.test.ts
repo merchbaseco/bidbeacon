@@ -2,7 +2,7 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { describe, expect, it } from 'vitest';
 import { getPerformanceRange } from '@/lib/performance-range';
 
-const formatDate = (value: Date, timezone: string) => formatInTimeZone(value, timezone, 'yyyy-MM-dd');
+const formatDate = (value: Date | undefined, timezone: string) => (value ? formatInTimeZone(value, timezone, 'yyyy-MM-dd') : null);
 
 describe('getPerformanceRange', () => {
     it('aligns this_week comparisons to the previous week-to-date window', () => {
@@ -12,8 +12,8 @@ describe('getPerformanceRange', () => {
         const result = getPerformanceRange({ range: 'this_week', timezone, now });
 
         expect(formatDate(result.rangeStartUtc, timezone)).toBe('2026-01-11');
-        expect(formatDate(result.compareStartUtc!, timezone)).toBe('2026-01-04');
-        expect(formatDate(result.compareEndExclusiveUtc!, timezone)).toBe('2026-01-08');
+        expect(formatDate(result.compareStartUtc, timezone)).toBe('2026-01-04');
+        expect(formatDate(result.compareEndExclusiveUtc, timezone)).toBe('2026-01-08');
     });
 
     it('clamps this_month comparisons to the previous month length', () => {
@@ -22,8 +22,8 @@ describe('getPerformanceRange', () => {
 
         const result = getPerformanceRange({ range: 'this_month', timezone, now });
 
-        expect(formatDate(result.compareStartUtc!, timezone)).toBe('2026-02-01');
-        expect(formatDate(result.compareEndExclusiveUtc!, timezone)).toBe('2026-03-01');
+        expect(formatDate(result.compareStartUtc, timezone)).toBe('2026-02-01');
+        expect(formatDate(result.compareEndExclusiveUtc, timezone)).toBe('2026-03-01');
     });
 
     it('clamps this_year comparisons for leap-day', () => {
@@ -32,8 +32,8 @@ describe('getPerformanceRange', () => {
 
         const result = getPerformanceRange({ range: 'this_year', timezone, now });
 
-        expect(formatDate(result.compareStartUtc!, timezone)).toBe('2023-01-01');
-        expect(formatDate(result.compareEndExclusiveUtc!, timezone)).toBe('2023-03-01');
+        expect(formatDate(result.compareStartUtc, timezone)).toBe('2023-01-01');
+        expect(formatDate(result.compareEndExclusiveUtc, timezone)).toBe('2023-03-01');
     });
 
     it('supports custom ranges with rolling comparisons', () => {

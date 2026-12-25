@@ -19,6 +19,7 @@ Amazon Ads data and controls for people and agents: a Fastify and tRPC API, a wo
 
 - `bun run check:fast` is what CI runs. `bun run check` adds the integration tests and the build. Run it before pushing server code: **CI doesn't run most of the tests that check what we send to Amazon.**
 - Use `bun run test`, not `bun test`.
+- `bun run fix` formats and repairs lint. Fix the code instead of disabling a rule; our own rules are in `lint/`, the settings and every exception's reason in `oxlint.config.ts`.
 - To see a change working, use the `verify-bidbeacon` skill. It runs on synthetic data and a fake Amazon.
 
 ## Shipping

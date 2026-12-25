@@ -8,6 +8,7 @@
 import { db } from '@/db/index';
 import { apiMetrics } from '@/db/schema';
 import { type ApiMetricsUpdatedEvent, emitEvent } from '@/utils/events';
+import { logger } from '@/utils/logger';
 
 const STATUS_MESSAGE_REGEX = /(?:status|Status|HTTP)\s*:?\s*(\d{3})|(\d{3})\s+(?:error|Error|status|Status)/i;
 const STATUS_PREFIX_REGEX = /^(\d{3})\s/;
@@ -41,7 +42,7 @@ export interface ApiRequestMetrics {
  * @param statusCode - HTTP status code (if available)
  * @param error - Error message (if failed)
  */
-export async function trackApiCall(options: ApiCallOptions, startTime: number, success: boolean, statusCode?: number, error?: string): Promise<void> {
+export const trackApiCall = async (options: ApiCallOptions, startTime: number, success: boolean, statusCode?: number, error?: string): Promise<void> => {
     const durationMs = Math.round(performance.now() - startTime);
     const timestamp = new Date();
 
@@ -94,10 +95,10 @@ export async function trackApiCall(options: ApiCallOptions, startTime: number, s
             },
         };
         emitEvent(event);
-    } catch {
-        // Silently fail - we don't want tracking failures to break the app
+    } catch (trackingError) {
+        logger.warn({ err: trackingError }, 'Failed to record an API metric');
     }
-}
+};
 
 /**
  * Wraps an async function to automatically track API calls.
@@ -106,7 +107,7 @@ export async function trackApiCall(options: ApiCallOptions, startTime: number, s
  * @param fn - The function to wrap (should return a Response-like object with status, or the actual result)
  * @returns The result of the wrapped function
  */
-export async function withTracking<T>(options: ApiCallOptions, fn: (recordRequestMetrics: (metrics: ApiRequestMetrics) => void) => Promise<T>): Promise<T> {
+export const withTracking = async <T>(options: ApiCallOptions, fn: (recordRequestMetrics: (metrics: ApiRequestMetrics) => void) => Promise<T>): Promise<T> => {
     const requestMetrics: ApiRequestMetrics = {};
     const trackedOptions = { ...options, requestMetrics };
     const startTime = performance.now();
@@ -146,4 +147,4 @@ export async function withTracking<T>(options: ApiCallOptions, fn: (recordReques
         // Track the call - await to ensure metrics are written before events are emitted
         await trackApiCall(trackedOptions, startTime, success, statusCode, error);
     }
-}
+};

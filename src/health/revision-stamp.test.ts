@@ -44,7 +44,7 @@ describe('revisionBuildAlias', () => {
         expect(aliases).toHaveLength(1);
         const find = aliases[0]?.find;
         if (!(find instanceof RegExp)) {
-            throw new Error('revision alias find must be a regular expression');
+            throw new TypeError('revision alias find must be a regular expression');
         }
         expect('@/health/deployed-revision'.replace(find, stampPath)).toBe(stampPath);
         expect('@/health/deployed-revision.ts'.replace(find, stampPath)).toBe('@/health/deployed-revision.ts');

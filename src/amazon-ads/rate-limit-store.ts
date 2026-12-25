@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { apiRateLimitState } from '@/db/schema';
+import { logger } from '@/utils/logger';
 
 export type StoredRateLimitState = {
     cooldownUntil: number;
@@ -46,7 +47,7 @@ export const saveRateLimitState = async (key: string, state: StoredRateLimitStat
                     updatedAt: new Date(),
                 },
             });
-    } catch {
-        // Rate-limit persistence must never replace the original Amazon response.
+    } catch (error) {
+        logger.warn({ err: error }, 'Failed to save the Amazon rate-limit state');
     }
 };

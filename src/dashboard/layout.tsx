@@ -1,8 +1,3 @@
-import { ThemeProvider } from 'next-themes';
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { RouterProvider } from 'react-router';
-import { router } from './router';
 import '@fontsource/geist-mono/300.css';
 import '@fontsource/geist-mono/400.css';
 import '@fontsource/geist-mono/500.css';
@@ -14,13 +9,11 @@ import { LighthouseIcon } from '@hugeicons-pro/core-solid-rounded';
 import { Outlet } from 'react-router';
 import { HeaderLighthouse } from './components/header-lighthouse';
 import { MoreMenu } from './components/more-menu';
-import { Toaster } from './components/ui/toast';
-import { TRPCProvider } from './lib/trpc-provider';
 import { AccountEnabledSwitch } from './routes/components/account-selector/account-enabled-switch';
 import { AccountSelector } from './routes/components/account-selector/account-selector';
 import { useWebSocket } from './routes/hooks/use-websocket';
 
-export function RootRoute() {
+export const RootRoute = () => {
     // Initialize WebSocket connection for real-time events
     useWebSocket();
 
@@ -60,20 +53,4 @@ export function RootRoute() {
             </div>
         </div>
     );
-}
-
-const rootElement = document.getElementById('root');
-if (!rootElement) {
-    throw new Error('Root element not found');
-}
-
-createRoot(rootElement).render(
-    <StrictMode>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-            <TRPCProvider>
-                <RouterProvider router={router} />
-                <Toaster position="bottom-right" />
-            </TRPCProvider>
-        </ThemeProvider>
-    </StrictMode>
-);
+};

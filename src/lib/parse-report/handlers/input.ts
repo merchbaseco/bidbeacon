@@ -1,5 +1,5 @@
+import type { HeldHour } from '@/lib/parse-report/utils/interim-hour-guard';
 import type { ReportConfig } from '@/types/reports';
-import type { HeldHour } from '../utils/interim-hour-guard';
 
 export type ParseReportInput = {
     reportUid: string;

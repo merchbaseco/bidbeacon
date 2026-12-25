@@ -55,18 +55,15 @@ describeLive('Sponsored Products live smoke', () => {
             expect(updatedAdGroup.defaultBid).toBe(0.55);
         } finally {
             if (created) {
+                const { adGroup, campaign } = created;
                 for (const target of created.targets) {
                     await attemptCleanup(cleanupErrors, `target ${target.id}`, () => client.update_target.mutate({ accountId, targetId: target.id, changes: { state: 'ARCHIVED' } }));
                 }
                 for (const ad of created.ads) {
                     await attemptCleanup(cleanupErrors, `ad ${ad.id}`, () => client.update_ad.mutate({ accountId, adId: ad.id, changes: { state: 'ARCHIVED' } }));
                 }
-                await attemptCleanup(cleanupErrors, `ad group ${created.adGroup.id}`, () =>
-                    client.update_ad_group.mutate({ accountId, adGroupId: created!.adGroup.id, changes: { state: 'ARCHIVED' } })
-                );
-                await attemptCleanup(cleanupErrors, `campaign ${created.campaign.id}`, () =>
-                    client.update_campaign.mutate({ accountId, campaignId: created!.campaign.id, changes: { state: 'ARCHIVED' } })
-                );
+                await attemptCleanup(cleanupErrors, `ad group ${adGroup.id}`, () => client.update_ad_group.mutate({ accountId, adGroupId: adGroup.id, changes: { state: 'ARCHIVED' } }));
+                await attemptCleanup(cleanupErrors, `campaign ${campaign.id}`, () => client.update_campaign.mutate({ accountId, campaignId: campaign.id, changes: { state: 'ARCHIVED' } }));
             }
         }
 

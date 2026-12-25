@@ -23,11 +23,11 @@ export interface SeedProduct {
 export const SEED_PRODUCTS: readonly SeedProduct[] = [
     { asin: 'B0DEV5EED01', price: 42.99, share: 1, theme: 'Trail Runner Belt', title: `${SEED_BRAND} Trail Runner Hydration Belt` },
     { asin: 'B0DEV5EED02', price: 28.5, share: 0.74, theme: 'Merino Socks', title: `${SEED_BRAND} Merino Wool Hiking Socks, 3-Pack` },
-    { asin: 'B0DEV5EED03', price: 64.0, share: 0.61, theme: 'Packable Rain Shell', title: `${SEED_BRAND} Packable Rain Shell, Unisex` },
+    { asin: 'B0DEV5EED03', price: 64, share: 0.61, theme: 'Packable Rain Shell', title: `${SEED_BRAND} Packable Rain Shell, Unisex` },
     { asin: 'B0DEV5EED04', price: 19.95, share: 0.48, theme: 'Camp Mug', title: `${SEED_BRAND} Enamel Camp Mug, 16 oz` },
-    { asin: 'B0DEV5EED05', price: 89.0, share: 0.4, theme: 'Down Quilt', title: `${SEED_BRAND} Ultralight Down Camp Quilt` },
+    { asin: 'B0DEV5EED05', price: 89, share: 0.4, theme: 'Down Quilt', title: `${SEED_BRAND} Ultralight Down Camp Quilt` },
     { asin: 'B0DEV5EED06', price: 34.25, share: 0.31, theme: 'Headlamp', title: `${SEED_BRAND} Rechargeable Trail Headlamp` },
-    { asin: 'B0DEV5EED07', price: 52.0, share: 0.22, theme: 'Trekking Poles', title: `${SEED_BRAND} Carbon Trekking Poles, Pair` },
+    { asin: 'B0DEV5EED07', price: 52, share: 0.22, theme: 'Trekking Poles', title: `${SEED_BRAND} Carbon Trekking Poles, Pair` },
     { asin: 'B0DEV5EED08', price: 24.99, share: 0.16, theme: 'Dry Bag', title: `${SEED_BRAND} Roll-Top Dry Bag, 10 L` },
 ];
 

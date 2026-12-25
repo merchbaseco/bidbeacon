@@ -1,6 +1,6 @@
-import { Card } from '../../components/ui/card';
-import { Frame } from '../../components/ui/frame';
-import { Skeleton } from '../../components/ui/skeleton';
+import { Card } from '@/dashboard/components/ui/card';
+import { Frame } from '@/dashboard/components/ui/frame';
+import { Skeleton } from '@/dashboard/components/ui/skeleton';
 import { DashboardLayout } from './dashboard-layout';
 
 const DashboardSkeleton = () => {

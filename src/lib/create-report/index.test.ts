@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createReport } from '@/amazon-ads/create-report.js';
-import { db } from '@/db/index.js';
-import { isReportSourceEnabled } from '@/lib/report-source-control.js';
+import { createReport } from '@/amazon-ads/create-report';
+import { db } from '@/db/index';
+import { isReportSourceEnabled } from '@/lib/report-source-control';
 import { createReportForDataset } from './index';
 
-vi.mock('@/amazon-ads/create-report.js', () => ({
+vi.mock('@/amazon-ads/create-report', () => ({
     createReport: vi.fn(),
 }));
 
-vi.mock('@/lib/report-source-control.js', () => ({
+vi.mock('@/lib/report-source-control', () => ({
     isReportSourceEnabled: vi.fn(),
 }));
 
-vi.mock('@/db/index.js', () => ({
+vi.mock('@/db/index', () => ({
     db: {
         query: {
             advertiserAccount: {
@@ -33,7 +33,7 @@ describe('createReportForDataset', () => {
         sourceEnabledMock.mockReset();
         sourceEnabledMock.mockResolvedValue(true);
 
-        findFirstMock.mockResolvedValue({ adsAccountId: 'amzn-account' });
+        findFirstMock.mockResolvedValue({ adsAccountId: 'amzn-account' } as Awaited<ReturnType<typeof db.query.advertiserAccount.findFirst>>);
         createReportMock.mockResolvedValue({
             success: [{ report: { reportId: 'report-123' } }],
         } as Awaited<ReturnType<typeof createReport>>);

@@ -1,5 +1,5 @@
 import { useAtom, useSetAtom } from 'jotai';
-import { ToggleGroup, ToggleGroupItem } from '../../../components/ui/toggle-group';
+import { ToggleGroup, ToggleGroupItem } from '@/dashboard/components/ui/toggle-group';
 import { offsetAtom, sourceAtom } from './atoms';
 
 export const ReportSourceFilter = () => {

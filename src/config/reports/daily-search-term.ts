@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ReportConfig } from '@/types/reports.js';
+import type { ReportConfig } from '@/types/reports';
 
 /**
  * Daily Sponsored Products search-term report (unified v1 reporting).

@@ -21,7 +21,7 @@ if (!queueUrl) {
  * Test AWS credentials and queue access at startup
  * Throws if credentials are missing or invalid
  */
-export async function testAwsConnection(): Promise<void> {
+export const testAwsConnection = async (): Promise<void> => {
     try {
         // Try to get queue attributes - this will fail if credentials are missing
         const command = new GetQueueAttributesCommand({
@@ -38,14 +38,14 @@ export async function testAwsConnection(): Promise<void> {
         }
         throw error;
     }
-}
+};
 
 /**
  * Receive messages from SQS queue using long polling
  * @param waitTimeSeconds - How long to wait for messages (default: 10)
  * @returns Array of messages, or empty array if none received
  */
-export async function receiveMessages(waitTimeSeconds = 10): Promise<Message[]> {
+export const receiveMessages = async (waitTimeSeconds = 10): Promise<Message[]> => {
     const command = new ReceiveMessageCommand({
         QueueUrl: queueUrl,
         WaitTimeSeconds: waitTimeSeconds,
@@ -55,35 +55,35 @@ export async function receiveMessages(waitTimeSeconds = 10): Promise<Message[]> 
 
     const response = await sqsClient.send(command);
     return response.Messages || [];
-}
+};
 
 /**
  * Delete a message from the SQS queue after successful processing
  * @param receiptHandle - The receipt handle from the message
  */
-export async function deleteMessage(receiptHandle: string): Promise<void> {
+export const deleteMessage = async (receiptHandle: string): Promise<void> => {
     const command = new DeleteMessageCommand({
         QueueUrl: queueUrl,
         ReceiptHandle: receiptHandle,
     });
 
     await sqsClient.send(command);
-}
+};
 
 /**
  * Extract queue name from SQS queue URL
  * Example: https://sqs.us-east-1.amazonaws.com/123456789012/MyQueue -> MyQueue
  */
-function extractQueueName(queueUrl: string): string {
+const extractQueueName = (queueUrl: string): string => {
     const parts = queueUrl.split('/');
     return parts.at(-1) ?? '';
-}
+};
 
 /**
  * Get DLQ URL from main queue's RedrivePolicy attribute
  * Returns null if no DLQ is configured
  */
-export async function getDlqUrlFromMainQueue(mainQueueUrl: string): Promise<string | null> {
+export const getDlqUrlFromMainQueue = async (mainQueueUrl: string): Promise<string | null> => {
     try {
         const command = new GetQueueAttributesCommand({
             QueueUrl: mainQueueUrl,
@@ -123,7 +123,7 @@ export async function getDlqUrlFromMainQueue(mainQueueUrl: string): Promise<stri
         logger.warn({ err: error }, 'Error getting DLQ URL from RedrivePolicy');
         return null;
     }
-}
+};
 
 /**
  * Get queue metrics from CloudWatch
@@ -133,7 +133,7 @@ export async function getDlqUrlFromMainQueue(mainQueueUrl: string): Promise<stri
  * @param endTime - End time for metrics query
  * @returns Array of metric values (one per minute)
  */
-async function getQueueMetric(queueUrl: string, metricName: string, startTime: Date, endTime: Date): Promise<number[]> {
+const getQueueMetric = async (queueUrl: string, metricName: string, startTime: Date, endTime: Date): Promise<number[]> => {
     const queueName = extractQueueName(queueUrl);
 
     const command = new GetMetricStatisticsCommand({
@@ -173,12 +173,12 @@ async function getQueueMetric(queueUrl: string, metricName: string, startTime: D
     }
 
     return values;
-}
+};
 
 /**
  * Get approximate number of messages visible in queue
  */
-async function getApproximateVisibleMessages(queueUrl: string): Promise<number> {
+const getApproximateVisibleMessages = async (queueUrl: string): Promise<number> => {
     const command = new GetQueueAttributesCommand({
         QueueUrl: queueUrl,
         AttributeNames: ['ApproximateNumberOfMessages'],
@@ -187,14 +187,14 @@ async function getApproximateVisibleMessages(queueUrl: string): Promise<number> 
     const response = await sqsClient.send(command);
     const attr = response.Attributes?.ApproximateNumberOfMessages;
     return attr ? Number.parseInt(attr, 10) : 0;
-}
+};
 
 /**
  * Get approximate age of oldest message in queue (seconds) from CloudWatch
  * Returns 0 if metric is not available or queue is empty
  * Note: This is a CloudWatch metric, not a queue attribute
  */
-async function getOldestMessageAge(queueUrl: string): Promise<number> {
+const getOldestMessageAge = async (queueUrl: string): Promise<number> => {
     try {
         const queueName = extractQueueName(queueUrl);
         const now = new Date();
@@ -232,12 +232,12 @@ async function getOldestMessageAge(queueUrl: string): Promise<number> {
         // Return 0 as a safe default
         return 0;
     }
-}
+};
 
 /**
  * Get total count of a metric over a time period
  */
-async function getMetricTotal(queueUrl: string, metricName: string, startTime: Date, endTime: Date): Promise<number> {
+const getMetricTotal = async (queueUrl: string, metricName: string, startTime: Date, endTime: Date): Promise<number> => {
     const queueName = extractQueueName(queueUrl);
 
     const command = new GetMetricStatisticsCommand({
@@ -259,14 +259,16 @@ async function getMetricTotal(queueUrl: string, metricName: string, startTime: D
     const datapoints = response.Datapoints || [];
 
     return datapoints.reduce((sum, point) => sum + (point.Sum || 0), 0);
-}
+};
 
 /**
  * Get comprehensive queue metrics for monitoring
  * @param queueUrl - The SQS queue URL
  * @returns Queue metrics including sparkline data and summary stats
  */
-export async function getQueueMetrics(queueUrl: string): Promise<{
+export const getQueueMetrics = async (
+    queueUrl: string
+): Promise<{
     sparkline: number[];
     sparklineSent: number[];
     sparklineReceived: number[];
@@ -284,7 +286,7 @@ export async function getQueueMetrics(queueUrl: string): Promise<{
     messagesSentLast60s: number;
     messagesReceivedLast60s: number;
     messagesDeletedLast60s: number;
-}> {
+}> => {
     const now = new Date();
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
     const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -344,4 +346,4 @@ export async function getQueueMetrics(queueUrl: string): Promise<{
         messagesReceivedLast60s,
         messagesDeletedLast60s,
     };
-}
+};

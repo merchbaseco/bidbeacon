@@ -1,4 +1,4 @@
-import { api } from '../../lib/trpc';
+import { api } from '@/dashboard/lib/trpc';
 
 export const useSearchTermSource = (accountId: string) => {
     const apiUtils = api.useUtils();

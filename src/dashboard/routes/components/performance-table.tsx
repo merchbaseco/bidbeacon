@@ -435,7 +435,7 @@ const renderPrimaryCell = (row: {
     dimension: PerformanceDimension;
     name?: string;
     campaignId?: string;
-    adGroupId?: string;
+    adGroupId?: string | null;
     adId?: string;
     productAsin?: string | null;
     targetDisplay?: string;

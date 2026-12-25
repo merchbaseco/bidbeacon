@@ -20,8 +20,7 @@ export const HeaderLighthouseCanvas = ({ onReady }: { onReady: () => void }) => 
         let lighthouse: ReturnType<typeof createLighthouseScene>;
         try {
             lighthouse = createLighthouseScene(canvas);
-        } catch (error) {
-            console.warn('[HeaderLighthouse] WebGL unavailable; keeping the static lighthouse', error);
+        } catch {
             return;
         }
 

@@ -2,11 +2,12 @@ import { asc } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeHistoryEvent, GetChangeHistoryOptions, GetChangeHistoryResponse } from '@/amazon-ads/get-change-history';
 import { advertiserAccount, changeHistorySyncState, entityChangeHistory } from '@/db/schema';
+import type { TestDatabase } from '@/operations/testing/create-test-database';
 import { runJob } from '@/operations/testing/fake-boss';
 import { buildAdvertiserAccount, buildEntityChangeHistory } from '@/operations/testing/fixtures';
 import './sync-change-history-for-account';
 
-const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | Awaited<ReturnType<typeof import('@/operations/testing/create-test-database').createTestDatabase>> }));
+const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | TestDatabase }));
 const getChangeHistory = vi.hoisted(() => vi.fn<(options: GetChangeHistoryOptions) => Promise<GetChangeHistoryResponse>>());
 
 vi.mock('@/db/index', async () => {

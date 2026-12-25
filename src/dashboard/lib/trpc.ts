@@ -1,6 +1,6 @@
 import { createTRPCReact } from '@trpc/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
-import type { AppRouter } from '../../api/router.js';
+import type { AppRouter } from '@/api/router';
 
 export const api = createTRPCReact<AppRouter>();
 

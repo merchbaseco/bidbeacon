@@ -141,7 +141,7 @@ describe('BidBeacon MCP HTTP routes', () => {
     it.each([
         ['access denied', new ServiceAccessError('access_denied'), 403],
         ['access unavailable', new ServiceAccessError('access_unavailable'), 503],
-    ])('maps %s OAuth failures at the HTTP boundary', async (_label, error, statusCode) => {
+    ])('maps %s OAuth failures at the HTTP boundary', async (label, error, statusCode) => {
         const app = await createApp({ authorize: vi.fn().mockRejectedValue(error) });
         const response = await app.inject({ headers: { host: 'bidbeacon-api.merchbase.co', 'cf-access-jwt-assertion': 'oat_test' }, method: 'POST', payload: initializePayload, url: '/mcp' });
 

@@ -6,17 +6,18 @@ import { hourlyReportRowSchema } from '@/config/reports/hourly-target';
 import { db } from '@/db/index';
 import { withDatabaseRetry } from '@/db/retry';
 import { performanceHourly, reportDatasetMetadata } from '@/db/schema';
+import { findHeldHours, isFinalHourlyReport } from '@/lib/parse-report/utils/interim-hour-guard';
+import { normalizeHourlyValue, parseHourlyTimestamp } from '@/lib/parse-report/utils/parse-period-start-timestamp';
+import { TargetCache } from '@/lib/parse-report/utils/target-cache';
 import { getHourlyStreamOwnershipStart } from '@/utils/date';
 import { emitEvent } from '@/utils/events';
+import { logger } from '@/utils/logger';
 import { getTimezoneForCountry } from '@/utils/timezones';
-import { findHeldHours, isFinalHourlyReport } from '../utils/interim-hour-guard';
-import { normalizeHourlyValue, parseHourlyTimestamp } from '../utils/parse-period-start-timestamp';
-import { TargetCache } from '../utils/target-cache';
 import type { ParseReportInput, ParseReportOutput } from './input';
 
 const gunzipAsync = promisify(gunzip);
 
-export async function handleHourlyTarget(input: ParseReportInput): Promise<ParseReportOutput> {
+export const handleHourlyTarget = async (input: ParseReportInput): Promise<ParseReportOutput> => {
     const timezone = getTimezoneForCountry(input.countryCode);
     const streamOwnershipCutoff = getHourlyStreamOwnershipStart(new Date(), timezone);
 
@@ -84,7 +85,7 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
         const heldBuckets = new Set(heldHours.map(hour => hour.bucketStart));
         heldRowCount = valuesToInsert.filter(value => heldBuckets.has(value.bucketStart.toISOString())).length;
         valuesToInsert = valuesToInsert.filter(value => !heldBuckets.has(value.bucketStart.toISOString()));
-        console.warn(
+        logger.warn(
             `[hourly-target] Held ${heldHours.length} interim report hour(s) below stored clicks or spend`,
             JSON.stringify({ accountId: input.accountId, periodStart: input.periodStart.toISOString(), reportUid: input.reportUid, heldRowCount, heldHours })
         );
@@ -156,7 +157,7 @@ export async function handleHourlyTarget(input: ParseReportInput): Promise<Parse
         errorSamples: [...new Set(errors.map(error => error.error))].slice(0, 5),
         heldHours,
     };
-}
+};
 
 const loadStoredHours = async (input: ParseReportInput, values: (typeof performanceHourly.$inferInsert)[]) => {
     if (values.length === 0) {
@@ -183,10 +184,10 @@ const loadStoredHours = async (input: ParseReportInput, values: (typeof performa
     );
 };
 
-async function updateProgress(reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) {
+const updateProgress = async (reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ totalRecords, successRecords, errorRecords }).where(eq(reportDatasetMetadata.uid, reportUid)).returning();
     emitEvent({
         type: 'report:refreshed',
         row: updatedRow,
     });
-}
+};

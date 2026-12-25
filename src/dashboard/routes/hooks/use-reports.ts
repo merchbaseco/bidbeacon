@@ -2,9 +2,9 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { api, type RouterOutputs } from '../../lib/trpc';
-import { aggregationAtom, limitAtom, offsetAtom, sourceAtom, statusFilterAtom } from '../components/reports-table/atoms';
-import { roundUpToNearestMinute } from '../utils';
+import { api, type RouterOutputs } from '@/dashboard/lib/trpc';
+import { aggregationAtom, limitAtom, offsetAtom, sourceAtom, statusFilterAtom } from '@/dashboard/routes/components/reports-table/atoms';
+import { roundUpToNearestMinute } from '@/dashboard/routes/utils';
 import { useSelectedAccountId } from './use-selected-accountid';
 import { useSelectedCountryCode } from './use-selected-country-code';
 

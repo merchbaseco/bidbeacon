@@ -334,7 +334,7 @@ describe('Campaign Search operation', () => {
             'metrics.cvr': 14.29,
         });
 
-        const secondPage = await search(createSearchContext(database), { ...input, cursor: firstPage.nextCursor! });
+        const secondPage = await search(createSearchContext(database), { ...input, cursor: firstPage.nextCursor ?? undefined });
         expect(secondPage.rows).toEqual([{ 'campaign.id': 'campaign-search-2', 'metrics.acos': null, 'metrics.roas': 0, 'metrics.cvr': 0 }]);
         expect(secondPage.summary).toEqual(firstPage.summary);
 

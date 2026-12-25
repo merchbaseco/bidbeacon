@@ -1,18 +1,18 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { SecondBracketSquareIcon } from '@hugeicons-pro/core-solid-rounded';
 import { useState } from 'react';
+import { Button } from '@/dashboard/components/ui/button';
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '@/dashboard/components/ui/dialog';
+import { api } from '@/dashboard/lib/trpc';
+import type { ReportDatasetMetadata } from '@/dashboard/routes/hooks/use-reports';
 import type { EntityType } from '@/types/reports';
-import { Button } from '../../../components/ui/button';
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '../../../components/ui/dialog';
-import { api } from '../../../lib/trpc.js';
-import type { ReportDatasetMetadata } from '../../hooks/use-reports';
 
 interface ReportIdDialogProps {
     row: ReportDatasetMetadata;
     accountId: string | null;
 }
 
-export function ReportIdDialog({ row, accountId }: ReportIdDialogProps) {
+export const ReportIdDialog = ({ row, accountId }: ReportIdDialogProps) => {
     const [open, setOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const retrieveReportMutation = api.reports.retrieve.useMutation();
@@ -82,4 +82,4 @@ export function ReportIdDialog({ row, accountId }: ReportIdDialogProps) {
             </DialogPopup>
         </Dialog>
     );
-}
+};

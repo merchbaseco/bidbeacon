@@ -43,6 +43,10 @@ export const createEntityHistoryRouter = (database: EntityHistoryDatabase, now: 
                     throw new TRPCError({ code: 'NOT_FOUND', message: 'Target not found for this account.' });
                 }
 
+                if (accountTarget.countryCode === null) {
+                    return null;
+                }
+
                 const localDate = formatInTimeZone(now(), getTimezoneForCountry(accountTarget.countryCode), 'yyyy-MM-dd');
                 const [change] = await database
                     .select({

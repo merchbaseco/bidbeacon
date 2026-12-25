@@ -118,7 +118,7 @@ const PREDEFINED_MATCH_TYPE_MAP = {
 } as const;
 const ASIN_REGEX = /asin(?:-expanded)?="([^"]+)"/;
 
-function parseAsinFromTargetValue(targetValue: string): string | null {
+const parseAsinFromTargetValue = (targetValue: string): string | null => {
     const match = targetValue.match(ASIN_REGEX);
     return match?.[1] ?? null;
-}
+};

@@ -1,6 +1,6 @@
 import { retrieveReport } from '@/amazon-ads/retrieve-report';
 
-export async function validateReportReady(reportId: string): Promise<string> {
+export const validateReportReady = async (reportId: string): Promise<string> => {
     // Retrieve report and validate it's ready
     const retrieveResponse = await retrieveReport(
         {
@@ -32,4 +32,4 @@ export async function validateReportReady(reportId: string): Promise<string> {
     }
 
     return reportUrl;
-}
+};

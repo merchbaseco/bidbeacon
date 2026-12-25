@@ -1,11 +1,11 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowReloadHorizontalIcon } from '@hugeicons-pro/core-solid-rounded';
-import { Button } from '../../../components/ui/button';
-import { ButtonGroup } from '../../../components/ui/button-group';
-import { Spinner } from '../../../components/ui/spinner';
-import { useRefreshReportsTable } from '../../hooks/use-refresh-reports-table';
-import { useReports } from '../../hooks/use-reports';
-import { useSelectedAccountId } from '../../hooks/use-selected-accountid';
+import { Button } from '@/dashboard/components/ui/button';
+import { ButtonGroup } from '@/dashboard/components/ui/button-group';
+import { Spinner } from '@/dashboard/components/ui/spinner';
+import { useRefreshReportsTable } from '@/dashboard/routes/hooks/use-refresh-reports-table';
+import { useReports } from '@/dashboard/routes/hooks/use-reports';
+import { useSelectedAccountId } from '@/dashboard/routes/hooks/use-selected-accountid';
 
 export const RefreshButton = () => {
     const accountId = useSelectedAccountId();

@@ -33,7 +33,7 @@ describe('WebSocket authentication', () => {
         authMocks.evaluateAccess.mockResolvedValue({
             merchbaseUserId: 'mbu_one',
             credentialKind: 'session',
-            expiresAt: Date.now() + 60_000,
+            expiresAt: Date.parse('2099-01-01T00:00:00.000Z'),
             principal: { legacyAdsAccountIds: ['account-1'], accessibleAccountIds: ['account-1'], merchbaseUserId: 'mbu_one' },
         });
         authMocks.consume.mockReturnValue(null);

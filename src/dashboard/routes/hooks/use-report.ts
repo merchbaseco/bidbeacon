@@ -1,4 +1,4 @@
-import { api } from '../../lib/trpc';
+import { api } from '@/dashboard/lib/trpc';
 import { useWebSocketEvents } from './use-websocket-events';
 
 interface UseReportOptions {

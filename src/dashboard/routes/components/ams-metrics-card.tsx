@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { Bar, BarChart, YAxis } from 'recharts';
+import { Bar, BarChart, type BarProps, YAxis } from 'recharts';
+import { Card } from '@/dashboard/components/ui/card';
+import { Spinner } from '@/dashboard/components/ui/spinner';
 import { api } from '@/dashboard/lib/trpc';
-import { Card } from '../../components/ui/card';
-import { Spinner } from '../../components/ui/spinner';
 
 // The sparkline is a fixed-size ornament, so the chart is sized directly
 // instead of through a ResponsiveContainer. The container measured its parent
@@ -11,7 +11,7 @@ import { Spinner } from '../../components/ui/spinner';
 const SPARKLINE_WIDTH = 72;
 const SPARKLINE_HEIGHT = 24;
 
-type MetricRow = {
+type MetricRowData = {
     label: string;
     entityType: 'campaign' | 'adGroup' | 'ad' | 'target' | 'spTraffic' | 'spConversion' | 'dlq' | 'total';
     sparklineData: number[];
@@ -52,7 +52,7 @@ const Sparkline = ({ data, globalMax }: { data: number[]; globalMax?: number }) 
                     dataKey="value"
                     isAnimationActive={false}
                     radius={[2, 2, 0, 0]}
-                    shape={(props: any) => {
+                    shape={(props: BarProps & { payload?: { opacity?: number } }) => {
                         const { x = 0, y = 0, width = 0, height = 0, payload } = props ?? {};
                         const opacity = payload?.opacity ?? 0.5;
                         return <rect className="text-indigo-500" fill="currentColor" height={height} opacity={opacity} rx={2} width={width} x={x} y={y} />;
@@ -93,7 +93,7 @@ export const AmsMetricsCard = () => {
 
     const isLoading = isLoadingAms || isLoadingWorker;
 
-    const { metrics, globalMax } = useMemo((): { metrics: MetricRow[]; globalMax: number } => {
+    const { metrics, globalMax } = useMemo((): { metrics: MetricRowData[]; globalMax: number } => {
         if (!(amsData && workerData)) {
             return { metrics: [], globalMax: 10 };
         }

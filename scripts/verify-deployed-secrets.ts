@@ -111,4 +111,4 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-console.log(`Delivered environment matches the schema — ${summaries.join('; ')}; ${requiredInProduction.size} production-required items verified on ${serverContainer}.`);
+console.log(`Delivered environment matches the schema: ${summaries.join('; ')}; ${requiredInProduction.size} production-required items verified on ${serverContainer}.`);

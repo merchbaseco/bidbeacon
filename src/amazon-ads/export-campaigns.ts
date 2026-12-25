@@ -4,10 +4,10 @@
  */
 
 import { z } from 'zod';
-import { withTracking } from '@/utils/api-tracker.js';
-import { type ApiRegion, getApiBaseUrl } from './config.js';
-import { refreshAccessToken } from './reauth.js';
-import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch.js';
+import { withTracking } from '@/utils/api-tracker';
+import { type ApiRegion, getApiBaseUrl } from './config';
+import { refreshAccessToken } from './reauth';
+import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
 
 // ============================================================================
 // Schemas
@@ -61,7 +61,7 @@ export interface ExportCampaignsOptions {
  * @param region - API region (default: 'na' for North America)
  * @returns The export response with exportId and status
  */
-export async function exportCampaigns(options: ExportCampaignsOptions, region: ApiRegion = 'na'): Promise<ExportCampaignsResponse> {
+export const exportCampaigns = async (options: ExportCampaignsOptions, region: ApiRegion = 'na'): Promise<ExportCampaignsResponse> => {
     return withTracking({ apiName: 'exportCampaigns', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
         const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
@@ -119,4 +119,4 @@ export async function exportCampaigns(options: ExportCampaignsOptions, region: A
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });
-}
+};

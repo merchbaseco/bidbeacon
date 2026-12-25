@@ -23,7 +23,7 @@ export type McpAuthResult =
     | { status: 'unavailable' };
 
 export const createBidBeaconMcpAuth = (access: Pick<BidBeaconAccess, 'authorizeMcpRequest'>): McpAuthDependencies => ({
-    authorize: async (_assertion, request) => {
+    authorize: async (assertion, request) => {
         if (!request) {
             throw new ServiceAccessError('unauthenticated');
         }

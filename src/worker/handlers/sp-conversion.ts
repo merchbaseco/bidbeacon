@@ -2,12 +2,12 @@ import { db } from '@/db/index';
 import { amsSpConversion } from '@/db/schema';
 import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
-import { spConversionSchema } from '../schemas';
+import { spConversionSchema } from '@/worker/schemas';
 
 /**
  * Handle Sponsored Products Conversion events
  */
-export async function handleSpConversion(payload: unknown): Promise<void> {
+export const handleSpConversion = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('spConversion', async () => {
         // Validate payload with Zod (AMS uses snake_case)
         const validationResult = spConversionSchema.safeParse(payload);
@@ -67,4 +67,4 @@ export async function handleSpConversion(payload: unknown): Promise<void> {
             set: record,
         });
     });
-}
+};

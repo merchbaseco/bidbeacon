@@ -16,9 +16,9 @@ const lwaTokenResponseSchema = z.object({
  * Refresh an Amazon Ads API access token using a refresh token
  * Reads BIDBEACON_ADS_API_CLIENT_ID, BIDBEACON_ADS_API_CLIENT_SECRET, and BIDBEACON_ADS_API_REFRESH_TOKEN from environment variables
  * @returns The access token
- * @throws Error if credentials are missing or token refresh fails
+ * @throws {Error} if credentials are missing or token refresh fails
  */
-export async function refreshAccessToken(): Promise<string> {
+export const refreshAccessToken = async (): Promise<string> => {
     const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
     const clientSecret = process.env.BIDBEACON_ADS_API_CLIENT_SECRET;
     const refreshToken = process.env.BIDBEACON_ADS_API_REFRESH_TOKEN;
@@ -63,4 +63,4 @@ export async function refreshAccessToken(): Promise<string> {
         }
         throw new Error(`Failed to fetch LWA token: ${String(error)}`);
     }
-}
+};

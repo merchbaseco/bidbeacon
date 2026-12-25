@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
-import { parseCommitSha, readExpectedRevision, removeRevisionStamp, writeRevisionStamp } from '../src/health/revision-stamp';
+import { parseCommitSha, readExpectedRevision, removeRevisionStamp, writeRevisionStamp } from '@/health/revision-stamp';
 
 /**
  * The production deploy runs under the deploy-agent role: every venue that
@@ -101,7 +101,7 @@ if (expectedRevision !== undefined) {
 if (existsSync('.env')) {
     console.error(
         'A .env file exists in the deploy checkout. Varlock loads it at higher precedence than .env.schema, ' +
-            'which silently overrides resolved values and breaks op() resolution. Move it aside before deploying — ' +
+            'which silently overrides resolved values and breaks op() resolution. Move it aside before deploying: ' +
             'every value it holds now lives in 1Password.'
     );
     process.exit(1);
@@ -190,7 +190,7 @@ if (dryRun) {
     process.exit(0);
 }
 
-console.log('Building images. Compose warnings about unset runtime variables are expected here — the build only consumes build arguments and the install tokens.');
+console.log('Building images. Compose warnings about unset runtime variables are expected here: the build only consumes build arguments and the install tokens.');
 
 const headSha = readHeadCommitSha();
 assertRevisionMatchesExpected(headSha);

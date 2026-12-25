@@ -4,10 +4,10 @@
  */
 
 import { z } from 'zod';
-import { withTracking } from '@/utils/api-tracker.js';
-import { type ApiRegion, getApiBaseUrl } from './config.js';
-import { refreshAccessToken } from './reauth.js';
-import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch.js';
+import { withTracking } from '@/utils/api-tracker';
+import { type ApiRegion, getApiBaseUrl } from './config';
+import { refreshAccessToken } from './reauth';
+import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
 
 // ============================================================================
 // Schemas
@@ -67,7 +67,7 @@ export interface ListAdsAccountsOptions {
  * @param region - API region (default: 'na' for North America)
  * @returns Response with accounts and optional nextToken
  */
-export async function listAdvertiserAccounts(options?: ListAdsAccountsOptions, region: ApiRegion = 'na'): Promise<{ adsAccounts: AdsAccountWithMetadata[]; nextToken?: string }> {
+export const listAdvertiserAccounts = async (options?: ListAdsAccountsOptions, region: ApiRegion = 'na'): Promise<{ adsAccounts: AdsAccountWithMetadata[]; nextToken?: string }> => {
     return withTracking({ apiName: 'listAdvertiserAccounts', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
         const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
@@ -119,4 +119,4 @@ export async function listAdvertiserAccounts(options?: ListAdsAccountsOptions, r
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });
-}
+};

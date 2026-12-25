@@ -151,7 +151,7 @@ const TOPICS: Record<HelpTopicKey, HelpTopic> = {
 };
 
 export const resolveHelpTopicKey = (pathSegments: string[]): HelpTopicKey => {
-    const first = pathSegments.map(segment => segment.trim().toLowerCase()).filter(Boolean)[0];
+    const first = pathSegments.map(segment => segment.trim().toLowerCase()).find(Boolean);
     if (first === 'auth' || first === 'config' || first === 'search' || first === 'performance' || first === 'create' || first === 'update' || first === 'changelog') {
         return first;
     }

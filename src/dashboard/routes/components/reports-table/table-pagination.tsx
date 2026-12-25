@@ -1,5 +1,6 @@
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '../../../components/ui/pagination';
-import { cn } from '../../../lib/utils.js';
+import type { ReactElement } from 'react';
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/dashboard/components/ui/pagination';
+import { cn } from '@/dashboard/lib/utils';
 
 type TablePaginationProps = {
     currentPage: number;
@@ -9,22 +10,23 @@ type TablePaginationProps = {
 
 export const TablePagination = ({ currentPage, totalPages, onPageChange }: TablePaginationProps) => {
     const renderPaginationItems = () => {
-        const items: JSX.Element[] = [];
+        const items: ReactElement[] = [];
         const maxVisiblePages = 5;
 
         if (totalPages <= maxVisiblePages) {
             // Show all pages if total pages is less than max visible
             for (let i = 1; i <= totalPages; i++) {
+                const page = i;
                 items.push(
-                    <PaginationItem key={i}>
+                    <PaginationItem key={page}>
                         <PaginationLink
-                            isActive={i === currentPage}
+                            isActive={page === currentPage}
                             onClick={e => {
                                 e.preventDefault();
-                                onPageChange(i);
+                                onPageChange(page);
                             }}
                         >
-                            {i}
+                            {page}
                         </PaginationLink>
                     </PaginationItem>
                 );
@@ -70,16 +72,17 @@ export const TablePagination = ({ currentPage, totalPages, onPageChange }: Table
 
             // Add visible pages
             for (let i = start; i <= end; i++) {
+                const page = i;
                 items.push(
-                    <PaginationItem key={i}>
+                    <PaginationItem key={page}>
                         <PaginationLink
-                            isActive={i === currentPage}
+                            isActive={page === currentPage}
                             onClick={e => {
                                 e.preventDefault();
-                                onPageChange(i);
+                                onPageChange(page);
                             }}
                         >
-                            {i}
+                            {page}
                         </PaginationLink>
                     </PaginationItem>
                 );

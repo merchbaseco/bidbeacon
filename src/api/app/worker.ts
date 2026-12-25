@@ -1,7 +1,8 @@
+import { privateProcedure, router } from '@/api/trpc';
 import { db } from '@/db/index';
 import { workerControl } from '@/db/schema';
+import { logger } from '@/utils/logger';
 import { getDlqUrlFromMainQueue, getQueueMetrics } from '@/worker/sqs-client';
-import { privateProcedure, router } from '../trpc';
 
 // Cache for worker metrics - CloudWatch API calls are slow and data is delayed anyway
 type WorkerMetricsResult = Awaited<ReturnType<typeof getQueueMetrics>>;
@@ -108,7 +109,7 @@ export const workerRouter = router({
                 const isAccessDenied = errorMessage.includes('not authorized') || errorMessage.includes('AccessDenied');
 
                 if (!isAccessDenied) {
-                    console.error('Error getting DLQ metrics', error);
+                    logger.error({ err: error }, 'Error getting DLQ metrics');
                 }
 
                 dlqMetrics = emptyMetrics;

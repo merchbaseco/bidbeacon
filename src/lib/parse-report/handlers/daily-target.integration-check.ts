@@ -5,10 +5,11 @@ import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dailyTargetReportConfig } from '@/config/reports/daily-target';
 import { performanceDaily, reportDatasetMetadata, target } from '@/db/schema';
+import type { TestDatabase } from '@/operations/testing/create-test-database';
 import { buildPerformanceDaily, buildReportDatasetMetadata, buildTarget } from '@/operations/testing/fixtures';
 import { handleDailyTarget } from './daily-target';
 
-const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | Awaited<ReturnType<typeof import('@/operations/testing/create-test-database').createTestDatabase>> }));
+const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | TestDatabase }));
 
 vi.mock('@/db/index', async () => {
     const { createTestDatabase } = await import('@/operations/testing/create-test-database');

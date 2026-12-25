@@ -464,7 +464,7 @@ const startFixtureServer = async (requests: RecordedRequest[], responder?: Fixtu
         const rawInput = url.searchParams.get('input') ?? (await readRequestBody(request));
         const inputEnvelope = rawInput ? (JSON.parse(rawInput) as { json?: Record<string, unknown>; '0'?: { json?: Record<string, unknown> } }) : { json: {} };
         const candidate = inputEnvelope.json ?? inputEnvelope['0'] ?? {};
-        const input = 'json' in candidate ? (candidate.json ?? {}) : candidate;
+        const input = ('json' in candidate ? (candidate.json ?? {}) : candidate) as Record<string, unknown>;
         const recordedRequest = { path: url.pathname, input };
         requests.push(recordedRequest);
         const customResponse = responder?.(recordedRequest, requests.length - 1);
@@ -480,7 +480,7 @@ const startFixtureServer = async (requests: RecordedRequest[], responder?: Fixtu
     await new Promise<void>(resolveServer => server.listen(0, '127.0.0.1', resolveServer));
     const address = server.address();
     if (!address || typeof address === 'string') {
-        await closeFixtureServer(server);
+        await closeFixtureServer({ server });
         throw new Error('Fixture server did not expose a TCP port.');
     }
     return { server, port: address.port };

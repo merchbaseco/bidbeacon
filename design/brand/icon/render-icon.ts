@@ -44,7 +44,7 @@ const renderScene = async () => {
             return route.fulfill({ body: readFileSync(source), contentType: file.endsWith('.html') ? 'text/html' : 'text/javascript' });
         });
         await page.goto(`http://local/scene.html?size=${RENDER}`);
-        await page.waitForFunction(() => (window as unknown as { __done?: boolean }).__done === true);
+        await page.waitForFunction(() => (window as unknown as { iconRendered?: boolean }).iconRendered === true);
         return await page.locator('canvas').screenshot({ omitBackground: true });
     } finally {
         await browser.close();

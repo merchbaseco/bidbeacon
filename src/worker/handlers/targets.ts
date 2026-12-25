@@ -1,16 +1,16 @@
 import { and, eq, isNull, lte, or } from 'drizzle-orm';
-import { db } from '@/db/index.js';
-import { amsCmTargets, campaign, target } from '@/db/schema.js';
-import { recordEntityChange } from '@/lib/entity-change-history.js';
-import { trackAmsEvent } from '@/utils/ams-metrics.js';
+import { db } from '@/db/index';
+import { amsCmTargets, campaign, target } from '@/db/schema';
+import { recordEntityChange } from '@/lib/entity-change-history';
+import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
-import { targetSchema } from '../schemas.js';
+import { targetSchema } from '@/worker/schemas';
 import { resolveAmsDeliveryStatus, resolveAmsState } from './ams-state';
 
 /**
  * Handle Campaign Management Target events
  */
-export async function handleTargets(payload: unknown): Promise<void> {
+export const handleTargets = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('target', async () => {
         // Validate payload with Zod (AMS uses snake_case)
         const validationResult = targetSchema.safeParse(payload);
@@ -56,7 +56,7 @@ export async function handleTargets(payload: unknown): Promise<void> {
 
         await updateTargetFromAms(data);
     });
-}
+};
 
 const updateTargetFromAms = async (data: { target_id: string; last_updated_date_time?: string; state?: unknown; status?: unknown; bid?: unknown }) => {
     const lastUpdated = data.last_updated_date_time ? new Date(data.last_updated_date_time) : null;

@@ -576,7 +576,7 @@ export const syncAdEntitiesForAccountJob = boss
                                     lastUpdatedDateTime: new Date(c.lastUpdatedDateTime),
                                 }));
 
-                                await batchInsert(tx, campaign, campaignRecords);
+                                await batchInsert(campaignRecords, batch => tx.insert(campaign).values(batch));
                             }
 
                             // Insert ad groups
@@ -594,7 +594,7 @@ export const syncAdEntitiesForAccountJob = boss
                                     lastUpdatedDateTime: new Date(ag.lastUpdatedDateTime),
                                 }));
 
-                                await batchInsert(tx, adGroup, adGroupRecords);
+                                await batchInsert(adGroupRecords, batch => tx.insert(adGroup).values(batch));
                             }
 
                             // Insert ads
@@ -617,7 +617,7 @@ export const syncAdEntitiesForAccountJob = boss
                                     };
                                 });
 
-                                await batchInsert(tx, ad, adRecords);
+                                await batchInsert(adRecords, batch => tx.insert(ad).values(batch));
                             }
 
                             // Insert targets
@@ -652,7 +652,7 @@ export const syncAdEntitiesForAccountJob = boss
                                     };
                                 });
 
-                                await batchInsert(tx, target, targetRecords);
+                                await batchInsert(targetRecords, batch => tx.insert(target).values(batch));
                             }
                         });
 
@@ -742,7 +742,7 @@ export const syncAdEntitiesForAccountJob = boss
 // Helper Functions
 // ============================================================================
 
-async function downloadAndParse<T>(url: string, schema: z.ZodType<T>): Promise<T> {
+const downloadAndParse = async <T>(url: string, schema: z.ZodType<T>): Promise<T> => {
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -754,16 +754,11 @@ async function downloadAndParse<T>(url: string, schema: z.ZodType<T>): Promise<T
     const rawJson = JSON.parse(decompressedData.toString());
 
     return schema.parse(rawJson);
-}
+};
 
-async function batchInsert<T extends Record<string, unknown>>(
-    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-    table: Parameters<typeof tx.insert>[0],
-    records: T[],
-    batchSize = 100
-): Promise<void> {
+const batchInsert = async <T>(records: T[], insert: (batch: T[]) => PromiseLike<unknown>, batchSize = 100): Promise<void> => {
     for (let i = 0; i < records.length; i += batchSize) {
         const batch = records.slice(i, i + batchSize);
-        await tx.insert(table).values(batch as any);
+        await insert(batch);
     }
-}
+};

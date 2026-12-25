@@ -120,7 +120,7 @@ const CUT_Y = 932.12;
 /** Dome top 5px below the header's top, cut at the hairline. */
 const CSS_PER_VIRTUAL_PX = 0.107_69;
 
-const CAMERA_POSITION = new Vector3(-1.4, 1.0, 3.6);
+const CAMERA_POSITION = new Vector3(-1.4, 1, 3.6);
 const CAMERA_TARGET = new Vector3(-0.1, 2.5, 0);
 const CAMERA_ROLL = 0.09;
 
@@ -143,7 +143,7 @@ type Tones = readonly [string, string, string];
 
 const buildTower = (scene: Scene) => {
     const part = (geometry: BufferGeometry, tones: Tones, y: number, outline = OUTLINE) => {
-        const mesh: Mesh<BufferGeometry, Material> = new Mesh(geometry, celMaterial(tones));
+        const mesh = new Mesh<BufferGeometry, Material>(geometry, celMaterial(tones));
         mesh.position.y = y;
         scene.add(mesh);
         // Ink hull: the same shape grown by a constant world offset, back faces only.
@@ -158,7 +158,7 @@ const buildTower = (scene: Scene) => {
     };
 
     const base = 0.32;
-    const towerHeight = 2.0;
+    const towerHeight = 2;
     const radiusAt = (h: number) => 0.82 + (0.56 - 0.82) * ((h - base) / towerHeight);
     let y = base;
     for (const tones of [WHITE, INDIGO, WHITE, INDIGO, WHITE]) {

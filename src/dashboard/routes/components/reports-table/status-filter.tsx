@@ -1,6 +1,6 @@
 import { useAtom, useSetAtom } from 'jotai';
 import { AlertCircleIcon, AlertTriangleIcon, CheckCircleIcon, FilterIcon, Loader2Icon } from 'lucide-react';
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../../../components/ui/select';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/dashboard/components/ui/select';
 import { offsetAtom, statusFilterAtom } from './atoms';
 
 const STATUS_OPTIONS = [

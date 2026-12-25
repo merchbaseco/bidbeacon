@@ -215,10 +215,10 @@ const EntityDetailsDialog = ({ open, onOpenChange, row, accountId }: { open: boo
                     { label: 'Ad product', value: data.adProduct },
                     { label: 'Delivery status', value: data.deliveryStatus },
                     { label: 'Targeting', value: data.targetingSettings },
-                    { label: 'Bid strategy', value: data.bidStrategy ?? '—' },
+                    { label: 'Bid strategy', value: data.bidStrategy ?? '-' },
                     { label: 'Budget', value: formatBudget(data.budgetAmount, data.budgetType, data.budgetPeriod) },
                     { label: 'Start date', value: data.startDate },
-                    { label: 'End date', value: data.endDate ?? '—' },
+                    { label: 'End date', value: data.endDate ?? '-' },
                     { label: 'Created', value: formatDateTime(data.creationDateTime) },
                     { label: 'Updated', value: formatDateTime(data.lastUpdatedDateTime) },
                 ],
@@ -251,7 +251,7 @@ const EntityDetailsDialog = ({ open, onOpenChange, row, accountId }: { open: boo
                     },
                     { label: 'Ad product', value: data.adProduct },
                     { label: 'Delivery status', value: data.deliveryStatus },
-                    { label: 'Default bid', value: data.bidAmount !== null ? formatCurrency(data.bidAmount) : '—' },
+                    { label: 'Default bid', value: data.bidAmount !== null ? formatCurrency(data.bidAmount) : '-' },
                     { label: 'Created', value: formatDateTime(data.creationDateTime) },
                     { label: 'Updated', value: formatDateTime(data.lastUpdatedDateTime) },
                 ],
@@ -263,7 +263,7 @@ const EntityDetailsDialog = ({ open, onOpenChange, row, accountId }: { open: boo
                 title: 'Ad details',
                 subtitle: data.adId,
                 rows: [
-                    { label: 'ASIN', value: data.productAsin ?? '—' },
+                    { label: 'ASIN', value: data.productAsin ?? '-' },
                     { label: 'State', value: <StatusBadge state={data.state} /> },
                     {
                         label: 'Campaign',
@@ -310,6 +310,7 @@ const EntityDetailsDialog = ({ open, onOpenChange, row, accountId }: { open: boo
         }
 
         if ('targetId' in data) {
+            const { adGroupId } = data;
             const previousBid = parseHistoryBidValue(latestTargetBidChange?.previousValue);
             const newBid = parseHistoryBidValue(latestTargetBidChange?.newValue);
             return {
@@ -337,33 +338,33 @@ const EntityDetailsDialog = ({ open, onOpenChange, row, accountId }: { open: boo
                     },
                     {
                         label: 'Ad group',
-                        value: data.adGroupId ? (
+                        value: adGroupId ? (
                             <InlineEntityLink
-                                label={data.adGroupId}
+                                label={adGroupId}
                                 onClick={() =>
                                     handleNavigate(
                                         {
                                             dimension: 'adGroup',
-                                            adGroupId: data.adGroupId,
+                                            adGroupId,
                                             campaignId: data.campaignId,
                                         },
-                                        data.adGroupId
+                                        adGroupId
                                     )
                                 }
                             />
                         ) : (
-                            '—'
+                            '-'
                         ),
                     },
                     { label: 'Ad product', value: data.adProduct },
                     { label: 'Target type', value: data.targetType },
-                    { label: 'Match type', value: data.targetMatchType ?? '—' },
+                    { label: 'Match type', value: data.targetMatchType ?? '-' },
                     { label: 'Negative', value: data.negative ? 'Yes' : 'No' },
-                    { label: 'Bid', value: data.bidAmount !== null ? formatCurrency(data.bidAmount) : '—' },
-                    { label: 'Last bid change', value: latestTargetBidChange?.changedAt ? formatDateTime(latestTargetBidChange.changedAt) : '—' },
+                    { label: 'Bid', value: data.bidAmount !== null ? formatCurrency(data.bidAmount) : '-' },
+                    { label: 'Last bid change', value: latestTargetBidChange?.changedAt ? formatDateTime(latestTargetBidChange.changedAt) : '-' },
                     {
                         label: 'Bid transition',
-                        value: previousBid !== null && newBid !== null ? `${formatCurrency(previousBid)} → ${formatCurrency(newBid)}` : '—',
+                        value: previousBid !== null && newBid !== null ? `${formatCurrency(previousBid)} → ${formatCurrency(newBid)}` : '-',
                     },
                     { label: 'Created', value: formatDateTime(data.creationDateTime) },
                     { label: 'Updated', value: formatDateTime(data.lastUpdatedDateTime) },
@@ -770,7 +771,7 @@ const formatCurrency = (value: number) => {
 
 const formatDateTime = (value: string) => {
     if (!value) {
-        return '—';
+        return '-';
     }
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) {
@@ -787,7 +788,7 @@ const formatDateTime = (value: string) => {
 
 const formatBudget = (amount: number | null, type: string | null, period: string | null) => {
     if (amount === null) {
-        return '—';
+        return '-';
     }
     const budget = formatCurrency(amount);
     const suffix = [type, period].filter(Boolean).join(' · ');

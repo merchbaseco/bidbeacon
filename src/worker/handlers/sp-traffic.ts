@@ -2,12 +2,12 @@ import { db } from '@/db/index';
 import { amsSpTraffic } from '@/db/schema';
 import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
-import { spTrafficSchema } from '../schemas';
+import { spTrafficSchema } from '@/worker/schemas';
 
 /**
  * Handle Sponsored Products Traffic events
  */
-export async function handleSpTraffic(payload: unknown): Promise<void> {
+export const handleSpTraffic = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('spTraffic', async () => {
         // Validate payload with Zod (AMS uses snake_case)
         const validationResult = spTrafficSchema.safeParse(payload);
@@ -48,4 +48,4 @@ export async function handleSpTraffic(payload: unknown): Promise<void> {
             set: record,
         });
     });
-}
+};

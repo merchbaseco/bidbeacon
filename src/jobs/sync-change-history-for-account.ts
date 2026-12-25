@@ -104,7 +104,7 @@ const syncChangeHistoryForAccount = async (accountId: string, countryCode: strin
     }
 
     const timezone = getTimezoneForCountry(countryCode);
-    const now = zonedNow(timezone);
+    const now = zonedNow();
     const todayStart = zonedStartOfDay(now, timezone);
 
     const todayLocalDate = formatInTimeZone(todayStart, timezone, 'yyyy-MM-dd');

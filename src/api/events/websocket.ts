@@ -3,12 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { BidBeaconAccess } from '@/services/access/bidbeacon-access';
 import { registerWebSocketConnection } from '@/utils/events';
+import { logger } from '@/utils/logger';
 import { type BidBeaconRealtimeTicketStore, REALTIME_PROTOCOL, REALTIME_ROUTE } from './realtime';
 
 export const registerWebSocketRoute = (fastify: FastifyInstance, options: { access: BidBeaconAccess; ticketStore: BidBeaconRealtimeTicketStore }) => {
     fastify.get(REALTIME_ROUTE, { websocket: true }, async (socket: WebSocket, request) => {
         socket.on('error', error => {
-            console.error('WebSocket connection error', error);
+            logger.error({ err: error }, 'WebSocket connection error');
         });
 
         if (socket.readyState !== 1) {
@@ -45,7 +46,7 @@ export const registerWebSocketRoute = (fastify: FastifyInstance, options: { acce
             socket.once('close', () => clearTimeout(expiry));
         } catch (error) {
             if (!(error instanceof ServiceAccessError)) {
-                console.error('WebSocket authorization failed', error);
+                logger.error({ err: error }, 'WebSocket authorization failed');
             }
             socket.close(4003, 'Authentication failed');
             return;
@@ -57,8 +58,8 @@ export const registerWebSocketRoute = (fastify: FastifyInstance, options: { acce
                 if (data.type === 'ping') {
                     socket.send(JSON.stringify({ type: 'pong' }));
                 }
-            } catch {
-                // Ignore malformed messages.
+            } catch (error) {
+                logger.warn({ err: error }, 'Ignored a WebSocket message that could not be handled');
             }
         });
     });

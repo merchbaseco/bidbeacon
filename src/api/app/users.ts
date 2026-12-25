@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { privateProcedure, router } from '@/api/trpc';
 import { db } from '@/db/index';
 import { userPreferences } from '@/db/schema';
-import { privateProcedure, router } from '../trpc';
 
 export const usersRouter = router({
     getSelectedAccount: privateProcedure.query(async ({ ctx }) => {

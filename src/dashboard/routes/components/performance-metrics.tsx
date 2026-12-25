@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai';
 import { useMemo } from 'react';
+import { Spinner } from '@/dashboard/components/ui/spinner';
 import { api } from '@/dashboard/lib/trpc';
 import { cn } from '@/dashboard/lib/utils';
+import { useSelectedAccountId } from '@/dashboard/routes/hooks/use-selected-accountid';
 import { customRangeAtom, entityFiltersAtom, performanceRangeAtom } from '@/dashboard/state/performance-metrics-state';
-import { Spinner } from '../../components/ui/spinner';
-import { useSelectedAccountId } from '../hooks/use-selected-accountid';
 import { selectedCountryCodeAtom } from './account-selector/atoms';
 import { PerformanceMetricsChart } from './performance-metrics-chart';
 import { PerformanceMetricsControls } from './performance-metrics-controls';

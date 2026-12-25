@@ -1,5 +1,5 @@
 import { useAtom, useSetAtom } from 'jotai';
-import { ToggleGroup, ToggleGroupItem } from '../../../components/ui/toggle-group';
+import { ToggleGroup, ToggleGroupItem } from '@/dashboard/components/ui/toggle-group';
 import { aggregationAtom, offsetAtom } from './atoms';
 
 export const EntityAggregationFilter = () => {

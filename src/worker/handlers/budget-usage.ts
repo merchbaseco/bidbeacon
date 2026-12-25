@@ -2,12 +2,12 @@ import { db } from '@/db/index';
 import { amsBudgetUsage } from '@/db/schema';
 import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
-import { budgetUsageSchema } from '../schemas';
+import { budgetUsageSchema } from '@/worker/schemas';
 
 /**
  * Handle Budget Usage events
  */
-export async function handleBudgetUsage(payload: unknown): Promise<void> {
+export const handleBudgetUsage = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('budgetUsage', async () => {
         // Validate payload with Zod (AMS uses snake_case)
         const validationResult = budgetUsageSchema.safeParse(payload);
@@ -48,4 +48,4 @@ export async function handleBudgetUsage(payload: unknown): Promise<void> {
                 },
             });
     });
-}
+};

@@ -1,4 +1,4 @@
-import { router } from '../trpc';
+import { router } from '@/api/trpc';
 import { adGroupsRouter } from './ads/ad-groups';
 import { adsEntitiesRouter } from './ads/ads-entities';
 import { campaignsRouter } from './ads/campaigns';

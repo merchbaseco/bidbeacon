@@ -23,6 +23,6 @@ export const COUNTRY_TIMEZONES: Record<string, string> = {
  * Get the timezone for a given country code.
  * Returns UTC as fallback if country code is not found.
  */
-export function getTimezoneForCountry(countryCode: string): string {
+export const getTimezoneForCountry = (countryCode: string): string => {
     return COUNTRY_TIMEZONES[countryCode] ?? 'UTC';
-}
+};

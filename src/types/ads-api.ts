@@ -7,16 +7,9 @@ const paginationSchema = z.object({
 
 const sortDirectionSchema = z.enum(['asc', 'desc']);
 
-const campaignSortFieldSchema = z.enum(['lastUpdatedDateTime', 'name', 'startDate', 'budgetAmount', 'state']);
 const adGroupSortFieldSchema = z.enum(['lastUpdatedDateTime', 'name', 'bidAmount', 'state']);
 const adSortFieldSchema = z.enum(['lastUpdatedDateTime', 'adId', 'state']);
 const targetSortFieldSchema = z.enum(['lastUpdatedDateTime', 'bidAmount', 'state', 'targetType']);
-
-const campaignFiltersSchema = z.object({
-    search: z.string().optional(),
-    state: z.string().optional(),
-    adProduct: z.string().optional(),
-});
 
 const adGroupFiltersSchema = z.object({
     search: z.string().optional(),

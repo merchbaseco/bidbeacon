@@ -8,15 +8,15 @@ import { db } from '@/db/index';
 import { withDatabaseRetry } from '@/db/retry';
 import { performanceDaily, reportDatasetMetadata } from '@/db/schema';
 import { lockDailyTargetDate } from '@/lib/daily-target-freshness/refresh-daily-target-performance';
+import { parseDailyTimestamp } from '@/lib/parse-report/utils/parse-period-start-timestamp';
+import { TargetCache } from '@/lib/parse-report/utils/target-cache';
 import { emitEvent } from '@/utils/events';
 import { getTimezoneForCountry } from '@/utils/timezones';
-import { parseDailyTimestamp } from '../utils/parse-period-start-timestamp';
-import { TargetCache } from '../utils/target-cache';
 import type { ParseReportInput, ParseReportOutput } from './input';
 
 const gunzipAsync = promisify(gunzip);
 
-export async function handleDailyTarget(input: ParseReportInput): Promise<ParseReportOutput> {
+export const handleDailyTarget = async (input: ParseReportInput): Promise<ParseReportOutput> => {
     const timezone = getTimezoneForCountry(input.countryCode);
 
     const response = await fetch(input.reportUrl, {
@@ -162,12 +162,12 @@ export async function handleDailyTarget(input: ParseReportInput): Promise<ParseR
         rowsProcessed: valuesToInsert.length + errors.length,
         errorSamples: [...new Set(errors.map(error => error.error))].slice(0, 5),
     };
-}
+};
 
-async function updateProgress(reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) {
+const updateProgress = async (reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ totalRecords, successRecords, errorRecords }).where(eq(reportDatasetMetadata.uid, reportUid)).returning();
     emitEvent({
         type: 'report:refreshed',
         row: updatedRow,
     });
-}
+};

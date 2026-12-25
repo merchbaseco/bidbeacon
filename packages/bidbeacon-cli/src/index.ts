@@ -457,7 +457,7 @@ const mergeUpdateInput = (json: Record<string, unknown>, topLevelFlags: Record<s
     if (Object.keys(changes).length === 0) {
         throw invalidInput('An update requires at least one change flag or a non-empty `changes` object in --json.', { resource });
     }
-    const input = { ...json, ...topLevelFlags, changes };
+    const input: Record<string, unknown> = { ...json, ...topLevelFlags, changes };
     if (!(typeof input[definition.idProperty] === 'string' && input[definition.idProperty])) {
         throw invalidInput(`Missing required ${definition.idProperty}.`, { resource, property: definition.idProperty });
     }
@@ -739,7 +739,7 @@ const resolveStorageDir = async () => {
             return settings.storageDir;
         }
     } catch {
-        // Missing or malformed local settings fall back to the default storage directory.
+        return DEFAULT_STORAGE_DIR;
     }
     return DEFAULT_STORAGE_DIR;
 };
@@ -788,7 +788,7 @@ const readPackageJson = async () => {
         try {
             return JSON.parse(await readFile(packageUrl, 'utf8')) as { version?: string };
         } catch {
-            // Bundled test artifacts may live deeper than the package dist directory.
+            continue;
         }
     }
     return { version: '0.0.0' };
@@ -836,7 +836,7 @@ const readChangelog = async () => {
             raw = await readFile(source, 'utf8');
             break;
         } catch {
-            // Installed packages and source checkouts place the changelog at different depths.
+            continue;
         }
     }
     if (!raw) {

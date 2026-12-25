@@ -3,10 +3,11 @@
 import { asc } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportDatasetMetadata } from '@/db/schema';
+import type { TestDatabase } from '@/operations/testing/create-test-database';
 import { buildReportDatasetMetadata } from '@/operations/testing/fixtures';
 import { parkExpiredSearchTermRows } from './park-expired-search-term-rows';
 
-const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | Awaited<ReturnType<typeof import('@/operations/testing/create-test-database').createTestDatabase>> }));
+const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | TestDatabase }));
 
 vi.mock('@/db/index', async () => {
     const { createTestDatabase } = await import('@/operations/testing/create-test-database');

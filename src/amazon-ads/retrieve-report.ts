@@ -4,10 +4,10 @@
  */
 
 import { z } from 'zod';
-import { withTracking } from '@/utils/api-tracker.js';
-import { type ApiRegion, getApiBaseUrl } from './config.js';
-import { refreshAccessToken } from './reauth.js';
-import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch.js';
+import { withTracking } from '@/utils/api-tracker';
+import { type ApiRegion, getApiBaseUrl } from './config';
+import { refreshAccessToken } from './reauth';
+import { AMAZON_ADS_API_RETRY, throttledFetch } from './throttled-fetch';
 
 // ============================================================================
 // Schemas
@@ -95,7 +95,7 @@ export interface RetrieveReportOptions {
  * @param region - API region (default: 'na' for North America)
  * @returns The retrieved report response
  */
-export async function retrieveReport(options: RetrieveReportOptions, region: ApiRegion = 'na'): Promise<RetrieveReportResponse> {
+export const retrieveReport = async (options: RetrieveReportOptions, region: ApiRegion = 'na'): Promise<RetrieveReportResponse> => {
     return withTracking({ apiName: 'retrieveReport', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
         const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
@@ -147,4 +147,4 @@ export async function retrieveReport(options: RetrieveReportOptions, region: Api
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });
-}
+};

@@ -20,6 +20,7 @@ import { utcNow } from '@/utils/date';
 import { formatError, serializeError } from '@/utils/errors';
 import { emitEvent } from '@/utils/events';
 import { withJobMetrics } from '@/utils/job-metrics';
+import { logger } from '@/utils/logger';
 import { getTimezoneForCountry } from '@/utils/timezones';
 import { boss } from './boss';
 import { summarizeDailyTargetStreamForAccountJob } from './summarize-daily-target-stream-for-account';
@@ -188,7 +189,7 @@ export const updateReportStatusJob = boss
                                     // Search-term reports never touch the target archive, so they skip this step.
                                     if (entityType === 'target') {
                                         await summarizeDailyTargetStreamForAccountJob.emit({ accountId, countryCode }).catch(error => {
-                                            console.error('Failed to enqueue daily target refresh after report processing', error);
+                                            logger.error({ err: error }, 'Failed to enqueue daily target refresh after report processing');
                                         });
                                     }
 
@@ -321,7 +322,7 @@ const releaseClaimedReport = async (input: { accountId: string; aggregation: (ty
 /**
  * Atomically claims a report row and emits an update event.
  */
-async function claimReport(row: InferSelectModel<typeof reportDatasetMetadata>): Promise<InferSelectModel<typeof reportDatasetMetadata> | null> {
+const claimReport = async (row: InferSelectModel<typeof reportDatasetMetadata>): Promise<InferSelectModel<typeof reportDatasetMetadata> | null> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
         .set({ refreshing: true })
@@ -337,12 +338,12 @@ async function claimReport(row: InferSelectModel<typeof reportDatasetMetadata>):
         row: updatedRow,
     });
     return updatedRow;
-}
+};
 
 /**
  * Sets refreshing=false and emits update event.
  */
-async function setRefreshing(row: InferSelectModel<typeof reportDatasetMetadata>, refreshing: boolean): Promise<void> {
+const setRefreshing = async (row: InferSelectModel<typeof reportDatasetMetadata>, refreshing: boolean): Promise<void> => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ refreshing }).where(eq(reportDatasetMetadata.uid, row.uid)).returning();
 
     if (updatedRow) {
@@ -351,12 +352,12 @@ async function setRefreshing(row: InferSelectModel<typeof reportDatasetMetadata>
             row: updatedRow,
         });
     }
-}
+};
 
 /**
  * Updates the status for a report datum and emits update event.
  */
-async function setStatus(row: InferSelectModel<typeof reportDatasetMetadata>, status: string): Promise<void> {
+const setStatus = async (row: InferSelectModel<typeof reportDatasetMetadata>, status: string): Promise<void> => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ status }).where(eq(reportDatasetMetadata.uid, row.uid)).returning();
 
     if (updatedRow) {
@@ -365,13 +366,13 @@ async function setStatus(row: InferSelectModel<typeof reportDatasetMetadata>, st
             row: updatedRow,
         });
     }
-}
+};
 
 /**
  * Marks a report as processed: clears reportId, sets lastProcessedReportId, and emits update event.
  * Returns the updated row.
  */
-async function markReportProcessed(row: InferSelectModel<typeof reportDatasetMetadata>, reportId: string | null): Promise<InferSelectModel<typeof reportDatasetMetadata>> {
+const markReportProcessed = async (row: InferSelectModel<typeof reportDatasetMetadata>, reportId: string | null): Promise<InferSelectModel<typeof reportDatasetMetadata>> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
         .set({
@@ -393,7 +394,7 @@ async function markReportProcessed(row: InferSelectModel<typeof reportDatasetMet
     });
 
     return updatedRow;
-}
+};
 
 const markReportFailed = async (row: InferSelectModel<typeof reportDatasetMetadata>, error: string): Promise<InferSelectModel<typeof reportDatasetMetadata>> => {
     const [updatedRow] = await db
@@ -414,7 +415,7 @@ const markReportFailed = async (row: InferSelectModel<typeof reportDatasetMetada
     return updatedRow;
 };
 
-async function setNextRefreshAt(row: InferSelectModel<typeof reportDatasetMetadata>, nextRefreshAt: Date | null): Promise<void> {
+const setNextRefreshAt = async (row: InferSelectModel<typeof reportDatasetMetadata>, nextRefreshAt: Date | null): Promise<void> => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ nextRefreshAt }).where(eq(reportDatasetMetadata.uid, row.uid)).returning();
 
     if (updatedRow) {
@@ -423,13 +424,13 @@ async function setNextRefreshAt(row: InferSelectModel<typeof reportDatasetMetada
             row: updatedRow,
         });
     }
-}
+};
 
 /**
  * Sets the reportId and lastReportCreatedAt after a report is created via the Amazon Ads API.
  * Returns the updated row.
  */
-async function setReport(row: InferSelectModel<typeof reportDatasetMetadata>, reportId: string): Promise<InferSelectModel<typeof reportDatasetMetadata>> {
+const setReport = async (row: InferSelectModel<typeof reportDatasetMetadata>, reportId: string): Promise<InferSelectModel<typeof reportDatasetMetadata>> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
         .set({
@@ -449,13 +450,13 @@ async function setReport(row: InferSelectModel<typeof reportDatasetMetadata>, re
     });
 
     return updatedRow;
-}
+};
 
 /**
  * Handles errors during report status update job execution.
  * Builds detailed error message, logs error, sets error state, schedules retry, and emits events.
  */
-async function setError(reportDatum: typeof reportDatasetMetadata.$inferSelect, error: unknown): Promise<void> {
+const setError = async (reportDatum: typeof reportDatasetMetadata.$inferSelect, error: unknown): Promise<void> => {
     const [updatedRow] = await db
         .update(reportDatasetMetadata)
         .set({ status: 'error', error: formatError(error), refreshing: false })
@@ -468,7 +469,7 @@ async function setError(reportDatum: typeof reportDatasetMetadata.$inferSelect, 
             row: updatedRow,
         });
     }
-}
+};
 
 const deferReport = async (row: InferSelectModel<typeof reportDatasetMetadata>, nextRefreshAt: Date): Promise<void> => {
     const [updatedRow] = await db
@@ -487,7 +488,7 @@ const deferReport = async (row: InferSelectModel<typeof reportDatasetMetadata>, 
     }
 };
 
-async function clearError(row: InferSelectModel<typeof reportDatasetMetadata>): Promise<void> {
+const clearError = async (row: InferSelectModel<typeof reportDatasetMetadata>): Promise<void> => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ error: null }).where(eq(reportDatasetMetadata.uid, row.uid));
 
     if (updatedRow) {
@@ -496,7 +497,7 @@ async function clearError(row: InferSelectModel<typeof reportDatasetMetadata>): 
             row: updatedRow,
         });
     }
-}
+};
 
 const getGovernorRetryAt = (error: unknown): number | null => {
     let current = error;

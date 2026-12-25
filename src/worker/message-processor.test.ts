@@ -31,7 +31,7 @@ describe('AMS message access boundary', () => {
         ['denied', { allowed: false, reason: 'access_denied' as const }],
         ['unavailable', { allowed: false, reason: 'access_unavailable' as const }],
         ['no current members', { allowed: false, reason: 'no_current_members' as const }],
-    ])('does not route or delete future work when access is %s', async (_label, access) => {
+    ])('does not route or delete future work when access is %s', async (label, access) => {
         const dependencies = createDependencies({ checkAccountAccess: vi.fn().mockResolvedValue(access) });
 
         await expect(processAmsMessage(message, dependencies)).resolves.toMatchObject({ status: 'skipped', reason: access.reason });

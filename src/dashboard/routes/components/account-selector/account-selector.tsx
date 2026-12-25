@@ -1,10 +1,10 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { CircleIcon } from '@hugeicons-pro/core-solid-rounded';
 import { CircleIcon as CircleIconStroke } from '@hugeicons-pro/core-stroke-rounded';
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../../../components/ui/select';
-import { useSelectedAccount } from '../../hooks/use-selected-account';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/dashboard/components/ui/select';
+import { useSelectedAccount } from '@/dashboard/routes/hooks/use-selected-account';
 
-export function AccountSelector() {
+export const AccountSelector = () => {
     const { selectOptions, selectedRow, selectedValue, isLoading, error, handleValueChange } = useSelectedAccount();
 
     return (
@@ -12,7 +12,7 @@ export function AccountSelector() {
             <Select disabled={isLoading || !!error || !selectOptions.length} onValueChange={handleValueChange} value={selectedValue}>
                 <SelectTrigger className="w-[240px]">
                     <SelectValue>
-                        {_v =>
+                        {() =>
                             selectedRow ? (
                                 <span className="flex items-center gap-1 font-mono text-sm">
                                     <span>{selectedRow.accountName}</span>
@@ -42,4 +42,4 @@ export function AccountSelector() {
             </Select>
         </div>
     );
-}
+};

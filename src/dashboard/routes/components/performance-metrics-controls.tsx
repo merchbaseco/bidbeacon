@@ -1,15 +1,15 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { ChevronsUpDown, XIcon } from 'lucide-react';
 import { useId, useMemo } from 'react';
+import { ConnectionStatusBadge } from '@/dashboard/components/connection-status-badge';
+import { Badge } from '@/dashboard/components/ui/badge';
+import { Button } from '@/dashboard/components/ui/button';
+import { Input } from '@/dashboard/components/ui/input';
+import { Menu, MenuGroup, MenuGroupLabel, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/dashboard/components/ui/menu';
 import { cn } from '@/dashboard/lib/utils';
+import { connectionStatusAtom } from '@/dashboard/routes/atoms';
 import type { PerformanceEntityFilter } from '@/dashboard/state/performance-metrics-state';
 import { customRangeAtom, customRangeDraftAtom, entityFiltersAtom, performanceRangeAtom } from '@/dashboard/state/performance-metrics-state';
-import { ConnectionStatusBadge } from '../../components/connection-status-badge';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Menu, MenuGroup, MenuGroupLabel, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '../../components/ui/menu';
-import { connectionStatusAtom } from '../atoms';
 import { ALL_RANGE_OPTIONS, METRICS, type MetricConfig, PERIOD_OPTIONS, type PerformanceRange, RANGE_OPTIONS } from './performance-metrics-config';
 
 type PerformanceMetricsControlsProps = {
@@ -47,7 +47,7 @@ const PerformanceMetricsControls = ({ totals, changes, range: dataRange, timezon
     const selectedRange = ALL_RANGE_OPTIONS.find(option => option.value === range);
     const triggerLabel = isCustomRangeActive ? 'Custom range' : (selectedRange?.label ?? 'Today');
     const canApplyCustomRange = Boolean(customRangeDraft.start && customRangeDraft.end);
-    const resolvedTimezone = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const resolvedTimezone = timezone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     const dateDisplay = useMemo(() => {
         const resolved = getResolvedRangeDates({

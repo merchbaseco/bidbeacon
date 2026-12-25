@@ -3,14 +3,14 @@ import { Moon02Icon, MoreVerticalIcon, Sun03Icon } from '@hugeicons-pro/core-sol
 import { DatabaseSync01Icon, Key01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { toast } from 'sonner';
-import { api } from '../lib/trpc';
-import { cn } from '../lib/utils';
-import { syncAccountsInProgressAtom } from '../routes/atoms';
-import { useTheme } from '../routes/hooks/use-theme';
+import { api } from '@/dashboard/lib/trpc';
+import { cn } from '@/dashboard/lib/utils';
+import { syncAccountsInProgressAtom } from '@/dashboard/routes/atoms';
+import { useTheme } from '@/dashboard/routes/hooks/use-theme';
 import { buttonVariants } from './ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from './ui/menu';
 
-export function MoreMenu() {
+export const MoreMenu = () => {
     const utils = api.useUtils();
     const isSyncing = useAtomValue(syncAccountsInProgressAtom);
     const setIsSyncing = useSetAtom(syncAccountsInProgressAtom);
@@ -72,4 +72,4 @@ export function MoreMenu() {
             </MenuPopup>
         </Menu>
     );
-}
+};

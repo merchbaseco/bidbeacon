@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import { api } from '../../lib/trpc';
+import { api } from '@/dashboard/lib/trpc';
 
 type UseEventsParams = {
     accountId: string;

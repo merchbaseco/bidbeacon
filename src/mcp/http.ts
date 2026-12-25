@@ -4,6 +4,7 @@ import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { OperationContext } from '@/operations/operation-context';
+import { logger } from '@/utils/logger';
 import { authenticateMcpRequest, type McpAuthDependencies, type McpAuthResult } from './auth';
 import { bidBeaconMcpOriginForHost, isAllowedMcpOrigin, isBidBeaconMcpPath } from './host-policy';
 import { createBidBeaconMcpServer } from './server';
@@ -101,14 +102,14 @@ const handleMcpRequest = async (request: FastifyRequest, reply: FastifyReply, op
             return;
         }
         closed = true;
-        server.close().catch(() => undefined);
+        server.close().catch(error => logger.warn({ err: error }, 'Failed to close the MCP server'));
     };
 
     try {
         await server.connect(transport);
         await transport.handleRequest(rawRequest, reply.raw, request.body);
     } catch (error) {
-        console.error('MCP request failed', error);
+        logger.error({ err: error }, 'MCP request failed');
         if (!reply.raw.headersSent) {
             reply.raw.writeHead(500, { 'content-type': 'application/json' });
             reply.raw.end(JSON.stringify({ error: 'MCP request failed' }));

@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MCP_TOOL_NAMES } from '@/mcp/operation-definitions';
 import { validateAccountManagementSkill } from '../scripts/account-management-skill-package';
-import { MCP_TOOL_NAMES } from '../src/mcp/operation-definitions';
 
 const sourceSkillDirectory = resolve('skills/bidbeacon-amazon-ads');
 const temporaryDirectories: string[] = [];

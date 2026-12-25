@@ -1,10 +1,10 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import { privateProcedure, router } from '@/api/trpc';
 import { db } from '@/db/index';
 import { advertiserAccount } from '@/db/schema';
 import { syncAdEntitiesForAccountJob } from '@/jobs/sync-ad-entities-for-account';
 import { expandAdvertiserAccountMemberships } from '@/services/access/advertiser-account-memberships';
-import { privateProcedure, router } from '../trpc';
 
 export const accountsRouter = router({
     list: privateProcedure.query(async ({ ctx }) => {

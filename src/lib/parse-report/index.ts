@@ -9,7 +9,7 @@ import { handleHourlyTarget } from './handlers/hourly-target';
 import type { ParseReportInput, ParseReportOutput } from './handlers/input';
 import { validateReportReady } from './validate-report-ready';
 
-export async function parseReport(reportUid: InferSelectModel<typeof reportDatasetMetadata>['uid']): Promise<ParseReportOutput> {
+export const parseReport = async (reportUid: InferSelectModel<typeof reportDatasetMetadata>['uid']): Promise<ParseReportOutput> => {
     const reportMetadata = await db.query.reportDatasetMetadata.findFirst({
         where: eq(reportDatasetMetadata.uid, reportUid),
     });
@@ -50,4 +50,4 @@ export async function parseReport(reportUid: InferSelectModel<typeof reportDatas
         default:
             throw new Error(`No handler found for aggregation: ${aggregation}, entityType: ${entityType}`);
     }
-}
+};

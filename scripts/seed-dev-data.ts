@@ -39,6 +39,30 @@ const args = new Map(
     })
 );
 
+/**
+ * A credential-free DSN. The bootstrap reads it only to prove the target is
+ * loopback, so the password is deliberately left out rather than trusted not to
+ * be logged.
+ */
+const toDatabaseUrl = (seedTarget: SeedDatabaseTarget) => {
+    const host = seedTarget.host.includes(':') ? `[${seedTarget.host}]` : seedTarget.host;
+    return `postgres://${host}:${seedTarget.port}/${seedTarget.database}`;
+};
+
+const readInt = (name: string, fallback: number) => {
+    const raw = args.get(name);
+    if (!raw) {
+        return fallback;
+    }
+
+    const parsed = Number.parseInt(raw, 10);
+    if (!(Number.isFinite(parsed) && parsed > 0)) {
+        throw new Error(`${name} must be a positive integer.`);
+    }
+
+    return parsed;
+};
+
 const databaseConfig = getDatabaseConfig();
 const target = assertLocalSeedTarget({
     database: databaseConfig.name,
@@ -115,36 +139,4 @@ try {
     console.log(JSON.stringify(receipt, null, 2));
 } finally {
     await client.end();
-}
-
-/**
- * A credential-free DSN. The bootstrap reads it only to prove the target is
- * loopback, so the password is deliberately left out rather than trusted not to
- * be logged.
- */
-function toDatabaseUrl(seedTarget: SeedDatabaseTarget) {
-    const host = seedTarget.host.includes(':') ? `[${seedTarget.host}]` : seedTarget.host;
-    return `postgres://${host}:${seedTarget.port}/${seedTarget.database}`;
-}
-
-function requireEnvironment(name: string) {
-    const value = process.env[name]?.trim();
-    if (!value) {
-        throw new Error(`${name} is required for Merchbase Access.`);
-    }
-    return value;
-}
-
-function readInt(name: string, fallback: number) {
-    const raw = args.get(name);
-    if (!raw) {
-        return fallback;
-    }
-
-    const parsed = Number.parseInt(raw, 10);
-    if (!(Number.isFinite(parsed) && parsed > 0)) {
-        throw new Error(`${name} must be a positive integer.`);
-    }
-
-    return parsed;
 }

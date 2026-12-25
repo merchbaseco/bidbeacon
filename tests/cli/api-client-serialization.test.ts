@@ -44,7 +44,8 @@ describe('canonical typed client HTTP serialization', () => {
         await client.update_target.mutate({ accountId, targetId: 'target-1', changes: { bid: 1 } });
 
         expect(requests).toHaveLength(2);
-        const searchUrl = new URL(requests[0]!.url);
+        const [searchRequest, updateRequest] = requests;
+        const searchUrl = new URL(searchRequest.url);
         expect(searchUrl.pathname).toBe('/api/search');
         expect(JSON.parse(searchUrl.searchParams.get('input') ?? '{}')).toEqual({
             accountId,
@@ -52,9 +53,9 @@ describe('canonical typed client HTTP serialization', () => {
             fields: ['campaign.id'],
             limit: 10,
         });
-        expect(requests[0]!.init?.headers).toMatchObject({ Authorization: 'Bearer oauth_fixture' });
+        expect(searchRequest.init?.headers).toMatchObject({ Authorization: 'Bearer oauth_fixture' });
 
-        expect(new URL(requests[1]!.url).pathname).toBe('/api/update_target');
-        expect(JSON.parse(String(requests[1]!.init?.body))).toEqual({ accountId, targetId: 'target-1', changes: { bid: 1 } });
+        expect(new URL(updateRequest.url).pathname).toBe('/api/update_target');
+        expect(JSON.parse(String(updateRequest.init?.body))).toEqual({ accountId, targetId: 'target-1', changes: { bid: 1 } });
     });
 });

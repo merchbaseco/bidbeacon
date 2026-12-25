@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { api } from '../../lib/trpc';
+import { api } from '@/dashboard/lib/trpc';
 import { useSelectedCountryCode } from './use-selected-country-code';
 import { useWebSocketEvents } from './use-websocket-events';
 
-export const useRefreshReportsTable = (accountId: string) => {
+export const useRefreshReportsTable = (accountId: string | null) => {
     const countryCode = useSelectedCountryCode();
     const [isWaitingForCompletion, setIsWaitingForCompletion] = useState(false);
     const mutation = api.reports.triggerUpdate.useMutation({
@@ -29,6 +29,9 @@ export const useRefreshReportsTable = (accountId: string) => {
 
     return {
         refresh: () => {
+            if (!accountId) {
+                return;
+            }
             mutation.mutate({ accountId, countryCode });
         },
         pending: mutation.isPending || isWaitingForCompletion,

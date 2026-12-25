@@ -1,0 +1,58 @@
+{
+  "name": "@zknicker/lint",
+  "version": "0.1.0",
+  "description": "Shared Oxlint preset and rules for Zach's TypeScript repos. Ultracite 8 on Oxlint, plus a few fleet rules.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zknicker/agents.git",
+    "directory": "packages/lint"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && npm run typecheck && node --experimental-strip-types --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.86.0",
+    "ultracite": "^8.0.0"
+  },
+  "dependencies": {
+    "@interfere/landmines": "0.4.0",
+    "@oxlint/plugins": "^1.89.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "oxlint": "1.89.0",
+    "typescript": "^5.9.3",
+    "ultracite": "8.0.1"
+  }
+}

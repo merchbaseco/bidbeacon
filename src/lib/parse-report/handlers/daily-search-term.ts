@@ -7,11 +7,11 @@ import { dailySearchTermReportRowSchema } from '@/config/reports/daily-search-te
 import { db } from '@/db/index';
 import { withDatabaseRetry } from '@/db/retry';
 import { ad, reportDatasetMetadata, searchTermDaily } from '@/db/schema';
+import { parseDailyTimestamp } from '@/lib/parse-report/utils/parse-period-start-timestamp';
+import { TargetCache } from '@/lib/parse-report/utils/target-cache';
 import { UNKNOWN_SEARCH_TERM } from '@/lib/search-terms/search-term-values';
 import { emitEvent } from '@/utils/events';
 import { getTimezoneForCountry } from '@/utils/timezones';
-import { parseDailyTimestamp } from '../utils/parse-period-start-timestamp';
-import { TargetCache } from '../utils/target-cache';
 import type { ParseReportInput, ParseReportOutput } from './input';
 
 const gunzipAsync = promisify(gunzip);
@@ -24,7 +24,7 @@ type SearchTermInsert = typeof searchTermDaily.$inferInsert;
  * transaction. Mirrors the daily target parser: target IDs resolve through TargetCache, rows
  * that fail lookup are counted as errors, and stored rows for those ads are kept.
  */
-export async function handleDailySearchTerm(input: ParseReportInput): Promise<ParseReportOutput> {
+export const handleDailySearchTerm = async (input: ParseReportInput): Promise<ParseReportOutput> => {
     const timezone = getTimezoneForCountry(input.countryCode);
 
     const response = await fetch(input.reportUrl, {
@@ -193,7 +193,7 @@ export async function handleDailySearchTerm(input: ParseReportInput): Promise<Pa
         rowsProcessed: valuesToInsert.length + errors.length,
         errorSamples: [...new Set(errors)].slice(0, 5),
     };
-}
+};
 
 const loadAdAsins = async (adIds: string[]): Promise<Map<string, string>> => {
     const asins = new Map<string, string>();
@@ -214,10 +214,10 @@ const loadAdAsins = async (adIds: string[]): Promise<Map<string, string>> => {
 // Sum currency in integer cents so repeated additions never drift.
 const addMoney = (current: string, amount: number): string => ((Math.round(Number(current) * 100) + Math.round(amount * 100)) / 100).toFixed(2);
 
-async function updateProgress(reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) {
+const updateProgress = async (reportUid: string, totalRecords: number, successRecords: number, errorRecords: number) => {
     const [updatedRow] = await db.update(reportDatasetMetadata).set({ totalRecords, successRecords, errorRecords }).where(eq(reportDatasetMetadata.uid, reportUid)).returning();
     emitEvent({
         type: 'report:refreshed',
         row: updatedRow,
     });
-}
+};

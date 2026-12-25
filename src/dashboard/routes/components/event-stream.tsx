@@ -4,18 +4,18 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { useAtomValue } from 'jotai';
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Badge } from '@/dashboard/components/ui/badge';
+import { Button } from '@/dashboard/components/ui/button';
+import { Card } from '@/dashboard/components/ui/card';
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from '@/dashboard/components/ui/dialog';
+import { ScrollArea } from '@/dashboard/components/ui/scroll-area';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/dashboard/components/ui/select';
+import { Spinner } from '@/dashboard/components/ui/spinner';
+import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from '@/dashboard/components/ui/tooltip';
 import type { RouterOutputs } from '@/dashboard/lib/trpc';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card } from '../../components/ui/card';
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from '../../components/ui/dialog';
-import { ScrollArea } from '../../components/ui/scroll-area';
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { Spinner } from '../../components/ui/spinner';
-import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from '../../components/ui/tooltip';
-import { cn } from '../../lib/utils';
-import { useEvents } from '../hooks/use-events';
-import { useWebSocketEvents } from '../hooks/use-websocket-events';
+import { cn } from '@/dashboard/lib/utils';
+import { useEvents } from '@/dashboard/routes/hooks/use-events';
+import { useWebSocketEvents } from '@/dashboard/routes/hooks/use-websocket-events';
 import { selectedAccountIdAtom, selectedCountryCodeAtom } from './account-selector/atoms';
 
 type EventRow = RouterOutputs['metrics']['events']['events'][number];
@@ -29,6 +29,8 @@ type EventRowWithMeta = {
     event: EventRow;
     formattedTime: string;
 };
+
+const EMPTY_HISTOGRAM: EventBucket[] = [];
 
 const OUTCOME_COPY: Record<string, { label: string; variant: 'success' | 'error' }> = {
     ok: { label: 'ok', variant: 'success' },
@@ -84,17 +86,18 @@ export const EventStream = () => {
     });
 
     const timezone = data?.timezone ?? 'UTC';
-    const histogram = (data?.histogram ?? []) as EventBucket[];
+    const histogram: EventBucket[] = data?.histogram ?? EMPTY_HISTOGRAM;
+    const eventRows = data?.events;
 
     const events = useMemo<EventRowWithMeta[]>(() => {
-        if (!data?.events) {
+        if (!eventRows) {
             return [];
         }
-        return data.events.map(event => ({
+        return eventRows.map(event => ({
             event,
             formattedTime: formatInTimeZone(new Date(event.createdAt), timezone, 'MMM dd HH:mm:ss'),
         }));
-    }, [data?.events, timezone]);
+    }, [eventRows, timezone]);
 
     const filteredEvents = useMemo(() => {
         if (showEmptyMessages) {

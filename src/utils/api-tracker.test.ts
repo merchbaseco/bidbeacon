@@ -33,7 +33,7 @@ describe('API tracker request metrics', () => {
                     ]),
                 };
             }),
-        } as ReturnType<typeof db.insert>);
+        } as never);
     });
 
     it('records zero attempts when a failure happens before the HTTP request', async () => {

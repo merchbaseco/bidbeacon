@@ -157,7 +157,7 @@ const parseScalar = (rawValue: string, label: string, requireQuotedValue: boolea
             throw new Error(`${label} contains an invalid quoted string.`);
         }
         if (typeof value !== 'string') {
-            throw new Error(`${label} contains an invalid quoted string.`);
+            throw new TypeError(`${label} contains an invalid quoted string.`);
         }
         if (value.length === 0) {
             throw new Error(`${label} values must be non-empty quoted strings.`);

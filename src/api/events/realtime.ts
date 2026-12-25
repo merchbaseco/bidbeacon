@@ -1,11 +1,11 @@
 import { createRealtimeTicketStore, ServiceAccessError } from '@merchbaseco/access';
 import type { FastifyInstance } from 'fastify';
-import { BIDBEACON_REALTIME_PROTOCOL } from '@/realtime-protocol';
 import type { BidBeaconAccess } from '@/services/access/bidbeacon-access';
+
+export { BIDBEACON_REALTIME_PROTOCOL as REALTIME_PROTOCOL } from '@/realtime-protocol';
 
 export const REALTIME_TICKET_PATH = '/api/events/ticket';
 export const REALTIME_ROUTE = '/api/events';
-export const REALTIME_PROTOCOL = BIDBEACON_REALTIME_PROTOCOL;
 
 export const createBidBeaconRealtimeTicketStore = () => createRealtimeTicketStore({ lifetimeMs: 30_000 });
 

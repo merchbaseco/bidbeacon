@@ -67,7 +67,7 @@ type HourlyRow = {
     purchases: number;
 };
 
-async function summarizeHourlyForAccount(accountId: string, countryCode: string, recorder: JobMetricsRecorder) {
+const summarizeHourlyForAccount = async (accountId: string, countryCode: string, recorder: JobMetricsRecorder) => {
     const accountRecord = await db
         .select({ entityId: advertiserAccount.entityId })
         .from(advertiserAccount)
@@ -247,4 +247,4 @@ async function summarizeHourlyForAccount(accountId: string, countryCode: string,
             rowsInserted: insertValues.length,
         },
     });
-}
+};

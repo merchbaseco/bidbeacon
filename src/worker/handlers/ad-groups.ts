@@ -4,13 +4,13 @@ import { adGroup, amsCmAdgroups, campaign } from '@/db/schema';
 import { recordEntityChange } from '@/lib/entity-change-history';
 import { trackAmsEvent } from '@/utils/ams-metrics';
 import { createContextLogger } from '@/utils/logger';
-import { adGroupSchema } from '../schemas';
+import { adGroupSchema } from '@/worker/schemas';
 import { resolveAmsDeliveryStatus, resolveAmsState } from './ams-state';
 
 /**
  * Handle Campaign Management AdGroup events
  */
-export async function handleAdGroups(payload: unknown): Promise<void> {
+export const handleAdGroups = async (payload: unknown): Promise<void> => {
     return trackAmsEvent('adGroup', async () => {
         // Validate payload with Zod (AMS uses snake_case)
         const validationResult = adGroupSchema.safeParse(payload);
@@ -64,7 +64,7 @@ export async function handleAdGroups(payload: unknown): Promise<void> {
 
         await updateAdGroupFromAms(data);
     });
-}
+};
 
 const updateAdGroupFromAms = async (data: { ad_group_id: string; last_updated_date_time?: string; state?: unknown; status?: unknown; bid?: unknown }) => {
     const lastUpdated = data.last_updated_date_time ? new Date(data.last_updated_date_time) : null;

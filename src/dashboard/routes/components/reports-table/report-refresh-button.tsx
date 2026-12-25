@@ -1,16 +1,16 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowReloadHorizontalIcon } from '@hugeicons-pro/core-solid-rounded';
-import { Button } from '@/dashboard/components/ui/button.js';
+import { Button } from '@/dashboard/components/ui/button';
+import { api } from '@/dashboard/lib/trpc';
+import type { ReportDatasetMetadata } from '@/dashboard/routes/hooks/use-reports';
 import type { EntityType } from '@/types/reports';
-import { api } from '../../../lib/trpc.js';
-import type { ReportDatasetMetadata } from '../../hooks/use-reports';
 
 interface ReportRefreshButtonProps {
     row: ReportDatasetMetadata;
-    accountId: string;
+    accountId: string | null;
 }
 
-export function ReportRefreshButton({ row, accountId }: ReportRefreshButtonProps) {
+export const ReportRefreshButton = ({ row, accountId }: ReportRefreshButtonProps) => {
     const apiUtils = api.useUtils();
     const mutation = api.reports.refresh.useMutation({});
 
@@ -41,4 +41,4 @@ export function ReportRefreshButton({ row, accountId }: ReportRefreshButtonProps
             <HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={20} />
         </Button>
     );
-}
+};

@@ -3,10 +3,10 @@
  * Maps aggregation -> entityType -> ReportConfig
  */
 
-import type { AggregationType, EntityType, ReportConfig, ReportConfigMap } from '@/types/reports.js';
-import { dailySearchTermReportConfig } from './daily-search-term.js';
-import { dailyTargetReportConfig } from './daily-target.js';
-import { hourlyTargetReportConfig } from './hourly-target.js';
+import type { AggregationType, EntityType, ReportConfig, ReportConfigMap } from '@/types/reports';
+import { dailySearchTermReportConfig } from './daily-search-term';
+import { dailyTargetReportConfig } from './daily-target';
+import { hourlyTargetReportConfig } from './hourly-target';
 
 const reportConfigs: ReportConfigMap = {
     hourly: {

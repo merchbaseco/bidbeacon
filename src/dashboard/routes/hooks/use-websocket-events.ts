@@ -1,9 +1,9 @@
 import type { InferSelectModel } from 'drizzle-orm';
 import { useRef } from 'react';
 import useWebSocketLib from 'react-use-websocket';
+import { apiBaseUrl } from '@/dashboard/lib/api-base-url';
 import type { reportDatasetMetadata } from '@/db/schema';
 import { BIDBEACON_REALTIME_PROTOCOL } from '@/realtime-protocol';
-import { apiBaseUrl } from '../../router';
 import { useRealtimeTicket } from './use-realtime-ticket';
 
 const API_PROTOCOL_REGEX = /^https?/;
@@ -78,12 +78,12 @@ export const useWebSocketEvents = <T extends Event['type']>(eventType: T, handle
                 if (data.type === eventType) {
                     handlerRef.current(data as Extract<Event, { type: T }>);
                 }
-            } catch {
-                // Ignore malformed messages
+            } catch (error) {
+                reportError(error);
             }
         },
         onClose: () => {
-            refresh().catch(() => undefined);
+            refresh();
         },
         protocols: ticket ? [BIDBEACON_REALTIME_PROTOCOL, ticket] : undefined,
         shouldReconnect: () => false,

@@ -5,6 +5,7 @@ RUN apk add --no-cache libc6-compat
 
 FROM base AS deps
 COPY package.json bun.lock bunfig.toml .npmrc ./
+COPY tooling ./tooling
 RUN --mount=type=secret,id=hugeicons_license_key,env=MERCHBASE_HUGEICONS_LICENSE_KEY,required=true \
     --mount=type=secret,id=merchbase_npm_token,env=MERCHBASE_GITHUB_NPM_TOKEN,required=true \
     bun install --frozen-lockfile

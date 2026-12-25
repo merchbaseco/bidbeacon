@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpLink, loggerLink } from '@trpc/client';
 import { useState } from 'react';
-import { apiBaseUrl } from '../router';
+import { apiBaseUrl } from '@/dashboard/lib/api-base-url';
 import { api } from './trpc';
 
 export const TRPCProvider = ({ children }: { children: React.ReactNode }) => {

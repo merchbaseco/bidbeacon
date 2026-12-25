@@ -1,11 +1,11 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowReloadHorizontalIcon } from '@hugeicons-pro/core-solid-rounded';
 import { useAtom } from 'jotai';
-import { Button } from '../../components/ui/button';
-import { Card } from '../../components/ui/card';
-import { Spinner } from '../../components/ui/spinner';
-import { useAccountDatasetMetadata } from '../hooks/use-account-dataset-metadata';
-import { formatDate } from '../utils';
+import { Button } from '@/dashboard/components/ui/button';
+import { Card } from '@/dashboard/components/ui/card';
+import { Spinner } from '@/dashboard/components/ui/spinner';
+import { useAccountDatasetMetadata } from '@/dashboard/routes/hooks/use-account-dataset-metadata';
+import { formatDate } from '@/dashboard/routes/utils';
 import { selectedAccountIdAtom, selectedCountryCodeAtom } from './account-selector/atoms';
 
 export const AccountDataCard = () => {
@@ -63,7 +63,7 @@ const EntityRow = ({ label, count, isFetching }: { label: string; count: number 
                 {isFetching ? <Spinner className="-mr-0.5 -ml-0.5 size-3" /> : <span className="size-2 rounded-full bg-emerald-500" />}
                 <span className="text-sm">{label}</span>
             </div>
-            <span className="text-muted-foreground text-sm tabular-nums">{count !== null ? count.toLocaleString() : '—'}</span>
+            <span className="text-muted-foreground text-sm tabular-nums">{count !== null ? count.toLocaleString() : '-'}</span>
         </div>
     );
 };

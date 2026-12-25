@@ -90,7 +90,7 @@ const resolveCandidates = async (load: () => Promise<Array<string | null>>): Pro
 };
 
 const resolveCandidateValues = (candidates: Array<string | null>): string => {
-    if (candidates.length === 0 || candidates.some(candidate => typeof candidate !== 'string' || candidate.length === 0)) {
+    if (candidates.length === 0 || !candidates.every(isAccountId)) {
         throw new AmsAccountResolutionError('unknown_account');
     }
 
@@ -101,6 +101,8 @@ const resolveCandidateValues = (candidates: Array<string | null>): string => {
 
     return candidates[0];
 };
+
+const isAccountId = (candidate: string | null): candidate is string => typeof candidate === 'string' && candidate.length > 0;
 
 const getString = (value: unknown) => (typeof value === 'string' && value.length > 0 ? value : null);
 

@@ -11,7 +11,7 @@ import { handleTargets } from './handlers/targets';
  * Route AMS payload to the appropriate handler based on datasetId
  * @param payload - Parsed AMS payload (can be single object or array)
  */
-export async function routePayload(payload: unknown): Promise<void> {
+export const routePayload = async (payload: unknown): Promise<void> => {
     // Handle array of records
     if (Array.isArray(payload)) {
         for (const record of payload) {
@@ -22,12 +22,12 @@ export async function routePayload(payload: unknown): Promise<void> {
 
     // Handle single record
     await routeSinglePayload(payload);
-}
+};
 
 /**
  * Route a single AMS payload record
  */
-async function routeSinglePayload(payload: unknown): Promise<void> {
+const routeSinglePayload = async (payload: unknown): Promise<void> => {
     if (typeof payload !== 'object' || payload === null) {
         throw new Error('Payload must be an object');
     }
@@ -36,7 +36,7 @@ async function routeSinglePayload(payload: unknown): Promise<void> {
     const datasetId = payloadObj.dataset_id;
 
     if (typeof datasetId !== 'string') {
-        throw new Error('Payload must contain a string dataset_id field');
+        throw new TypeError('Payload must contain a string dataset_id field');
     }
 
     const routerLogger = createContextLogger({ component: 'router', datasetId });
@@ -62,4 +62,4 @@ async function routeSinglePayload(payload: unknown): Promise<void> {
         // Throw error so unknown datasets go through SQS retry → DLQ for triage
         throw new Error(`Unknown datasetId: ${datasetId}. Message will be retried and eventually routed to DLQ.`);
     }
-}
+};

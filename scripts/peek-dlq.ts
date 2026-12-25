@@ -27,7 +27,7 @@ const sqsClient = new SQSClient(awsClientConfig());
 /**
  * Get DLQ URL from main queue's RedrivePolicy attribute
  */
-async function getDlqUrlFromMainQueue(mainQueueUrl: string): Promise<string | null> {
+const getDlqUrlFromMainQueue = async (mainQueueUrl: string): Promise<string | null> => {
     try {
         const command = new GetQueueAttributesCommand({
             QueueUrl: mainQueueUrl,
@@ -68,12 +68,12 @@ async function getDlqUrlFromMainQueue(mainQueueUrl: string): Promise<string | nu
         console.error('[SQS] Error getting DLQ URL from RedrivePolicy:', errorMessage);
         return null;
     }
-}
+};
 
 /**
  * Parse AMS payload (handles both SNS envelope and raw payload)
  */
-function parseAmsPayload(body: string | undefined): unknown {
+const parseAmsPayload = (body: string | undefined): unknown => {
     if (!body) {
         throw new Error('Message body is empty');
     }
@@ -92,16 +92,18 @@ function parseAmsPayload(body: string | undefined): unknown {
     } catch (error) {
         throw new Error(`Failed to parse message body: ${error instanceof Error ? error.message : String(error)}`);
     }
-}
+};
 
 /**
  * Extract error information from message
  */
-function extractErrorInfo(payload: unknown): {
+const extractErrorInfo = (
+    payload: unknown
+): {
     datasetId: string;
     errorType: string;
     errorDetails: string;
-} {
+} => {
     const datasetId = typeof payload === 'object' && payload !== null && 'dataset_id' in payload ? String(payload.dataset_id) : 'unknown';
 
     // Try to extract error information from the payload
@@ -123,12 +125,12 @@ function extractErrorInfo(payload: unknown): {
     }
 
     return { datasetId, errorType, errorDetails };
-}
+};
 
 /**
  * Peek at DLQ messages
  */
-async function peekDlqMessages(dlqUrl: string, limit: number, filterDataset?: string): Promise<void> {
+const peekDlqMessages = async (dlqUrl: string, limit: number, filterDataset?: string): Promise<void> => {
     console.log(`\n🔍 Peeking at DLQ messages (limit: ${limit}${filterDataset ? `, dataset: ${filterDataset}` : ''})...\n`);
 
     const messages: Array<{
@@ -148,7 +150,7 @@ async function peekDlqMessages(dlqUrl: string, limit: number, filterDataset?: st
             MaxNumberOfMessages: Math.min(10, limit - receivedCount),
             WaitTimeSeconds: 0, // Don't wait, just peek
             VisibilityTimeout: 30, // Hide messages for 30 seconds (they'll reappear)
-            AttributeNames: ['ApproximateReceiveCount', 'SentTimestamp'],
+            MessageSystemAttributeNames: ['ApproximateReceiveCount', 'SentTimestamp'],
         });
 
         const response = await sqsClient.send(command);
@@ -246,7 +248,7 @@ async function peekDlqMessages(dlqUrl: string, limit: number, filterDataset?: st
             }
 
             console.log('Payload preview:');
-            console.log(JSON.stringify(msg.payload, null, 2).substring(0, 2000));
+            console.log(JSON.stringify(msg.payload, null, 2).slice(0, 2000));
             if (JSON.stringify(msg.payload).length > 2000) {
                 console.log('... (truncated)');
             }
@@ -259,9 +261,9 @@ async function peekDlqMessages(dlqUrl: string, limit: number, filterDataset?: st
     }
 
     console.log('\n💡 Note: Messages were peeked but NOT deleted. They will become visible again after 30 seconds.\n');
-}
+};
 
-async function main() {
+const main = async () => {
     const args = process.argv.slice(2);
     let limit = 10;
     let filterDataset: string | undefined;
@@ -346,6 +348,6 @@ Examples:
         }
         process.exit(1);
     }
-}
+};
 
 main();

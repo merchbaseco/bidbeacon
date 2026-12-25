@@ -2,7 +2,7 @@
 
 | Command | What it runs | When |
 | --- | --- | --- |
-| `bun run check:fast` | Environment contract, lint, `*.test.ts` | CI, on every push and pull request |
+| `bun run check:fast` | Environment contract, format, lint, types, `*.test.ts` | CI, on every push and pull request |
 | `bun run test:integration` | `*.integration-check.ts`: real SQL on an in-memory Postgres (PGlite) | By hand |
 | `bun run check` | Both, plus the build | By hand, before pushing server code |
 

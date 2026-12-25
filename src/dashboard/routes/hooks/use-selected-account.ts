@@ -1,7 +1,7 @@
 import { useAtom } from 'jotai';
 import { useEffect, useMemo, useRef } from 'react';
-import { api } from '../../lib/trpc';
-import { selectedAccountIdAtom, selectedCountryCodeAtom, selectedProfileIdAtom } from '../components/account-selector/atoms';
+import { api } from '@/dashboard/lib/trpc';
+import { selectedAccountIdAtom, selectedCountryCodeAtom, selectedProfileIdAtom } from '@/dashboard/routes/components/account-selector/atoms';
 import { useAdvertisingAccounts } from './use-advertising-accounts';
 
 export const useSelectedAccount = () => {

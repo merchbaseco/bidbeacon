@@ -4,10 +4,10 @@
  */
 
 import { z } from 'zod';
-import { withTracking } from '@/utils/api-tracker.js';
-import { type ApiRegion, getApiBaseUrl } from './config.js';
-import { refreshAccessToken } from './reauth.js';
-import { AMAZON_ADS_REPORT_CREATE_RETRY, type ThrottledResponse, throttledFetch } from './throttled-fetch.js';
+import { withTracking } from '@/utils/api-tracker';
+import { type ApiRegion, getApiBaseUrl } from './config';
+import { refreshAccessToken } from './reauth';
+import { AMAZON_ADS_REPORT_CREATE_RETRY, type ThrottledResponse, throttledFetch } from './throttled-fetch';
 
 // ============================================================================
 // Schemas
@@ -115,7 +115,7 @@ export interface CreateReportOptions {
  * @param region - API region (default: 'na' for North America)
  * @returns The created report response
  */
-export async function createReport(options: CreateReportOptions, region: ApiRegion = 'na', priority = 5): Promise<CreateReportResponse> {
+export const createReport = async (options: CreateReportOptions, region: ApiRegion = 'na', priority = 5): Promise<CreateReportResponse> => {
     return withTracking({ apiName: 'createReport', region }, async recordRequestMetrics => {
         const accessToken = await refreshAccessToken();
         const clientId = process.env.BIDBEACON_ADS_API_CLIENT_ID;
@@ -174,4 +174,4 @@ export async function createReport(options: CreateReportOptions, region: ApiRegi
         (result as typeof result & { statusCode?: number }).statusCode = statusCode;
         return result;
     });
-}
+};

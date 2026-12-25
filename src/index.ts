@@ -4,23 +4,24 @@ import websocket from '@fastify/websocket';
 import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify';
 import { eq, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { createContext } from '@/api/context.js';
+import { createContext } from '@/api/context';
 import { createBidBeaconRealtimeTicketStore, registerRealtimeTicketRoute, sendAccessError } from '@/api/events/realtime';
 import { registerWebSocketRoute } from '@/api/events/websocket';
-import { appRouter } from '@/api/router.js';
-import { db, testConnection } from '@/db/index.js';
-import { runMigrations } from '@/db/migrate.js';
-import { accountDatasetMetadata, reportDatasetMetadata } from '@/db/schema.js';
+import { appRouter } from '@/api/router';
+import { db, testConnection } from '@/db/index';
+import { runMigrations } from '@/db/migrate';
+import { accountDatasetMetadata, reportDatasetMetadata } from '@/db/schema';
 import { pingDatabase, readHealthSignals } from '@/health/read-health-signals';
 import { registerHealthRoute } from '@/health/register-health-route';
-import { startJobs, stopJobs } from '@/jobs/index.js';
+import { startJobs, stopJobs } from '@/jobs/index';
 import { createBidBeaconMcpAuth } from '@/mcp/auth';
 import { registerBidBeaconMcpRoutes } from '@/mcp/http';
 import { createProductionOperationContext } from '@/operations/production-operation-context';
-import { createServer, getMcpResourceUrl } from '@/server-config.js';
+import { createServer, getMcpResourceUrl } from '@/server-config';
 import { getServerRuntimeFlags } from '@/server-runtime';
 import { getBidBeaconAccess } from '@/services/access/bidbeacon-access';
-import { emitEvent } from '@/utils/events.js';
+import { emitEvent } from '@/utils/events';
+import { logger } from '@/utils/logger';
 
 const PORT = Number(process.env.BIDBEACON_PORT) || 8080;
 const healthProcessStartedAt = new Date();
@@ -29,12 +30,12 @@ const healthProcessStartedAt = new Date();
 // BidBeacon Server Startup
 // ============================================================================
 
-async function main() {
-    console.log('Starting BidBeacon Server');
+const main = async () => {
+    logger.info('Starting BidBeacon Server');
     const access = getBidBeaconAccess();
 
     const runtimeFlags = getServerRuntimeFlags();
-    console.log('Server runtime flags', runtimeFlags);
+    logger.info(runtimeFlags, 'Server runtime flags');
 
     const fastify = createServer();
 
@@ -56,26 +57,21 @@ async function main() {
     if (runtimeFlags.runServerJobRunner) {
         await startJobs();
     } else {
-        console.log('Server job runner disabled via BIDBEACON_DISABLE_SERVER_JOB_RUNNER');
+        logger.info('Server job runner disabled via BIDBEACON_DISABLE_SERVER_JOB_RUNNER');
     }
 
     // Start server
     await fastify.listen({ port: PORT, host: '0.0.0.0' });
 
-    console.log(`BidBeacon Server ready on port ${PORT}`);
-}
-
-main().catch(err => {
-    console.error('Failed to start server', err);
-    process.exit(1);
-});
+    logger.info(`BidBeacon Server ready on port ${PORT}`);
+};
 
 // ============================================================================
 // Cleanup Tasks
 // ============================================================================
 
-async function performStartupCleanup() {
-    console.log('Performing startup cleanup tasks');
+const performStartupCleanup = async () => {
+    logger.info('Performing startup cleanup tasks');
 
     try {
         // Reset any stuck refreshing flags in report_dataset_metadata
@@ -104,18 +100,18 @@ async function performStartupCleanup() {
                 )
             );
 
-        console.log('Startup cleanup complete: reset stuck refreshing and fetching flags');
+        logger.info('Startup cleanup complete: reset stuck refreshing and fetching flags');
     } catch (error) {
-        console.error('Error during startup cleanup', error);
+        logger.error({ err: error }, 'Error during startup cleanup');
         throw error;
     }
-}
+};
 
 // ============================================================================
 // Helpers
 // ============================================================================
 
-async function registerPlugins(fastify: FastifyInstance) {
+const registerPlugins = async (fastify: FastifyInstance) => {
     await fastify.register(helmet);
     await fastify.register(websocket);
     await fastify.register(cors, {
@@ -139,16 +135,16 @@ async function registerPlugins(fastify: FastifyInstance) {
                     return callback(null, true);
                 }
             } catch {
-                // Invalid URL, reject
+                return callback(new Error('Not allowed by CORS'), false);
             }
 
             return callback(new Error('Not allowed by CORS'), false);
         },
         credentials: true,
     });
-}
+};
 
-async function registerRoutes(fastify: FastifyInstance) {
+const registerRoutes = async (fastify: FastifyInstance) => {
     const access = getBidBeaconAccess();
     const ticketStore = createBidBeaconRealtimeTicketStore();
 
@@ -213,7 +209,7 @@ async function registerRoutes(fastify: FastifyInstance) {
             createContext,
         },
     });
-}
+};
 
 const requireEnvironment = (name: string) => {
     const value = process.env[name]?.trim();
@@ -223,17 +219,17 @@ const requireEnvironment = (name: string) => {
     return value;
 };
 
-function registerErrorHandlers(fastify: FastifyInstance) {
-    fastify.setNotFoundHandler(async (_request, reply) => {
+const registerErrorHandlers = (fastify: FastifyInstance) => {
+    fastify.setNotFoundHandler(async (request, reply) => {
         reply.status(404);
         return { success: false, error: 'Route not found' };
     });
 
-    fastify.setErrorHandler(async (error: unknown, _request, reply) => {
+    fastify.setErrorHandler(async (error: unknown, request, reply) => {
         const errorMessage = error instanceof Error ? error.message : 'Internal server error';
         const errorStack = error instanceof Error ? error.stack : undefined;
 
-        console.error('Unhandled error', error);
+        logger.error({ err: error }, 'Unhandled error');
 
         emitEvent({
             type: 'error',
@@ -244,23 +240,28 @@ function registerErrorHandlers(fastify: FastifyInstance) {
         reply.status(500);
         return { success: false, error: 'Internal server error' };
     });
-}
+};
 
-function registerShutdownHandlers(fastify: FastifyInstance) {
+const registerShutdownHandlers = (fastify: FastifyInstance) => {
     const shutdown = async (signal: string) => {
-        console.log(`Received shutdown signal (${signal}), shutting down gracefully`);
+        logger.info(`Received shutdown signal (${signal}), shutting down gracefully`);
 
         try {
             await stopJobs();
             await fastify.close();
-            console.log('Shutdown complete');
+            logger.info('Shutdown complete');
             process.exit(0);
         } catch (error) {
-            console.error('Error during shutdown', error);
+            logger.error({ err: error }, 'Error during shutdown');
             process.exit(1);
         }
     };
 
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
-}
+};
+
+main().catch(err => {
+    logger.error({ err }, 'Failed to start server');
+    process.exit(1);
+});

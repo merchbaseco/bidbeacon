@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ChartBarLineIcon } from '@hugeicons-pro/core-stroke-rounded';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/dashboard/components/ui/empty';
 import { AccountDataCard } from './components/account-data-card';
 import { AmsMetricsCard } from './components/ams-metrics-card';
 import { DashboardLayout } from './components/dashboard-layout';
@@ -11,7 +11,7 @@ import { PerformanceTable } from './components/performance-table';
 import { ReportsTable } from './components/reports-table/reports-table';
 import { useAccountSelectionState } from './hooks/use-account-selection-state';
 
-export function IndexRoute() {
+export const IndexRoute = () => {
     const { accountId, isSelectionPending } = useAccountSelectionState();
 
     if (isSelectionPending) {
@@ -45,4 +45,4 @@ export function IndexRoute() {
             reportsTable={<ReportsTable />}
         />
     );
-}
+};

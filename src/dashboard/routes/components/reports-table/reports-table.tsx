@@ -1,19 +1,19 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { useMemo } from 'react';
-import { cn } from '@/dashboard/lib/utils.js';
-import { Frame, FrameFooter } from '../../../components/ui/frame.js';
-import { Spinner } from '../../../components/ui/spinner.js';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table.js';
-import { useReports } from '../../hooks/use-reports.js';
-import { limitAtom, offsetAtom, sourceAtom } from './atoms.js';
-import { EntityAggregationFilter } from './entity-aggregation-filter.js';
-import { RefreshButton } from './refresh-button.js';
-import { ReportRow } from './report-row.js';
-import { ReportSourceFilter } from './report-source-filter.js';
-import { SearchTermSourceSwitch } from './search-term-source-switch.js';
-import { StatusFilter } from './status-filter.js';
-import { TablePagination } from './table-pagination.js';
-import { TableResultsRange } from './table-results-range.js';
+import { Frame, FrameFooter } from '@/dashboard/components/ui/frame';
+import { Spinner } from '@/dashboard/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/dashboard/components/ui/table';
+import { cn } from '@/dashboard/lib/utils';
+import { useReports } from '@/dashboard/routes/hooks/use-reports';
+import { limitAtom, offsetAtom, sourceAtom } from './atoms';
+import { EntityAggregationFilter } from './entity-aggregation-filter';
+import { RefreshButton } from './refresh-button';
+import { ReportRow } from './report-row';
+import { ReportSourceFilter } from './report-source-filter';
+import { SearchTermSourceSwitch } from './search-term-source-switch';
+import { StatusFilter } from './status-filter';
+import { TablePagination } from './table-pagination';
+import { TableResultsRange } from './table-results-range';
 
 export const ReportsTable = ({ className }: { className?: string }) => {
     const limit = useAtomValue(limitAtom);

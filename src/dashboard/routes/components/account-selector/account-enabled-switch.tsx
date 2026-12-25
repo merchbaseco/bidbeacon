@@ -1,6 +1,6 @@
 import { useAtom } from 'jotai';
-import { Switch } from '../../../components/ui/switch';
-import { useAdvertisingAccounts } from '../../hooks/use-advertising-accounts';
+import { Switch } from '@/dashboard/components/ui/switch';
+import { useAdvertisingAccounts } from '@/dashboard/routes/hooks/use-advertising-accounts';
 import { selectedAccountIdAtom, selectedProfileIdAtom } from './atoms';
 
 export const AccountEnabledSwitch = () => {

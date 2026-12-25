@@ -1,8 +1,8 @@
-import { cn } from '../lib/utils';
-import type { ConnectionStatus } from '../routes/atoms';
+import { cn } from '@/dashboard/lib/utils';
+import type { ConnectionStatus } from '@/dashboard/routes/atoms';
 import { Badge } from './ui/badge';
 
-export function ConnectionStatusBadge({ status, className }: { status: ConnectionStatus; className?: string }) {
+export const ConnectionStatusBadge = ({ status, className }: { status: ConnectionStatus; className?: string }) => {
     const statusConfig = {
         connected: { label: 'Connected', variant: 'success' as const },
         connecting: { label: 'Connecting...', variant: 'info' as const },
@@ -17,4 +17,4 @@ export function ConnectionStatusBadge({ status, className }: { status: Connectio
             {config.label}
         </Badge>
     );
-}
+};

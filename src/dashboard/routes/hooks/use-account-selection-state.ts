@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai';
-import { api } from '../../lib/trpc';
-import { selectedAccountIdAtom } from '../components/account-selector/atoms';
+import { api } from '@/dashboard/lib/trpc';
+import { selectedAccountIdAtom } from '@/dashboard/routes/components/account-selector/atoms';
 import { useAdvertisingAccounts } from './use-advertising-accounts';
 
 export const useAccountSelectionState = () => {

@@ -1,7 +1,7 @@
 /**
  * Central job bootstrapper - starts PgBoss and registers all jobs.
  */
-import { boss } from './boss.js';
+import { boss } from './boss';
 
 // Import all job definitions (this registers them with the boss singleton)
 import './update-report-status';
@@ -18,15 +18,15 @@ import './cleanup-ams-metrics';
 import './sync-change-history';
 import './sync-change-history-for-account';
 
-export async function startJobs(): Promise<void> {
+export const startJobs = async (): Promise<void> => {
     if (boss.isStarted) {
         return;
     }
 
     await boss.start();
     await boss.registerAll();
-}
+};
 
-export async function stopJobs(): Promise<void> {
+export const stopJobs = async (): Promise<void> => {
     await boss.stop();
-}
+};

@@ -5,10 +5,10 @@ import { ComposedChart } from '@/dashboard/components/charts/composed-chart';
 import { SeriesBar } from '@/dashboard/components/charts/series-bar';
 import { ChartTooltip } from '@/dashboard/components/charts/tooltip';
 import { XAxis } from '@/dashboard/components/charts/x-axis';
+import { Spinner } from '@/dashboard/components/ui/spinner';
 import type { RouterOutputs } from '@/dashboard/lib/trpc';
 import { cn } from '@/dashboard/lib/utils';
 import { customRangeAtom, performanceRangeAtom } from '@/dashboard/state/performance-metrics-state';
-import { Spinner } from '../../components/ui/spinner';
 import { METRICS } from './performance-metrics-config';
 
 type HourlyPerformanceData = RouterOutputs['metrics']['hourlyPerformance'];
@@ -49,11 +49,6 @@ const PerformanceMetricsChart = ({ data, isLoading, error, className }: Performa
             end.setDate(end.getDate() - 1);
         }
 
-        if (range === 'this_week') {
-            start = new Date(todayStart);
-            start.setDate(start.getDate() - start.getDay());
-        }
-
         if (range === 'this_month') {
             start = new Date(todayStart);
             start.setDate(1);
@@ -84,7 +79,7 @@ const PerformanceMetricsChart = ({ data, isLoading, error, className }: Performa
 
     const resolvedRange = data?.range ?? fallbackRange;
     const resolvedGranularity = data?.granularity ?? 'hour';
-    const resolvedTimezone = data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const resolvedTimezone = data?.timezone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const legacyHourlyData = (data as { hourlyData?: Array<{ hour: number; hourLabel: string; impressions: number; clicks: number; purchases: number; spend: number; acos: number }> })?.hourlyData;
 
     const resolvedPoints = useMemo(() => {
@@ -132,9 +127,11 @@ const PerformanceMetricsChart = ({ data, isLoading, error, className }: Performa
         });
     }, [data, resolvedGranularity, resolvedPoints, resolvedTimezone]);
 
+    const resolvedStart = resolvedRange?.start;
+    const resolvedEnd = resolvedRange?.end;
     const formatXLabel = useMemo(() => {
-        const rangeStart = resolvedRange?.start ? new Date(resolvedRange.start) : null;
-        const rangeEnd = resolvedRange?.end ? new Date(resolvedRange.end) : null;
+        const rangeStart = resolvedStart ? new Date(resolvedStart) : null;
+        const rangeEnd = resolvedEnd ? new Date(resolvedEnd) : null;
         const spansYears = !!rangeStart && !!rangeEnd && rangeStart.getFullYear() !== rangeEnd.getFullYear();
         if (resolvedGranularity === 'hour') {
             return new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: resolvedTimezone }).format;
@@ -143,7 +140,7 @@ const PerformanceMetricsChart = ({ data, isLoading, error, className }: Performa
             return new Intl.DateTimeFormat('en-US', { month: 'short', year: spansYears ? '2-digit' : undefined, timeZone: resolvedTimezone }).format;
         }
         return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: resolvedTimezone }).format;
-    }, [resolvedGranularity, resolvedRange?.end, resolvedRange?.start, resolvedTimezone]);
+    }, [resolvedGranularity, resolvedEnd, resolvedStart, resolvedTimezone]);
 
     const renderTooltip = useCallback(({ point }: { point: Record<string, unknown> }) => <PerformanceTooltip point={point} />, []);
 

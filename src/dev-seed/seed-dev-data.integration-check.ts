@@ -46,7 +46,7 @@ vi.mock('@/db/index', () => ({
     db: new Proxy(
         {},
         {
-            get: (_unused, property: string) => {
+            get: (proxied, property: string) => {
                 const value = live.database?.[property];
                 return typeof value === 'function' ? value.bind(live.database) : value;
             },

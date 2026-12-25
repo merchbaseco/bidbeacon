@@ -1,6 +1,7 @@
 import { asc } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advertiserAccount, amsSpConversion, amsSpTraffic, performanceHourly } from '@/db/schema';
+import type { TestDatabase } from '@/operations/testing/create-test-database';
 import { runJob } from '@/operations/testing/fake-boss';
 import { buildAdvertiserAccount } from '@/operations/testing/fixtures';
 import { buildConversionMessage, buildTrafficMessage } from '@/operations/testing/stream-fixtures';
@@ -8,7 +9,7 @@ import { handleSpConversion } from '@/worker/handlers/sp-conversion';
 import { handleSpTraffic } from '@/worker/handlers/sp-traffic';
 import './summarize-hourly-target-stream-for-account';
 
-const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | Awaited<ReturnType<typeof import('@/operations/testing/create-test-database').createTestDatabase>> }));
+const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | TestDatabase }));
 
 vi.mock('@/db/index', async () => {
     const { createTestDatabase } = await import('@/operations/testing/create-test-database');

@@ -6,6 +6,7 @@
  */
 
 import Bottleneck from 'bottleneck';
+import { logger } from '@/utils/logger';
 import { loadRateLimitState, saveRateLimitState } from './rate-limit-store';
 
 type RetryOptions = {
@@ -99,7 +100,7 @@ const limiterStates = new Map<string, LimiterState>();
  * @param options - Fetch options (same as native fetch)
  * @returns Promise resolving to Response
  */
-export async function throttledFetch(url: string | URL | Request, options?: ThrottledFetchOptions): Promise<ThrottledResponse> {
+export const throttledFetch = async (url: string | URL | Request, options?: ThrottledFetchOptions): Promise<ThrottledResponse> => {
     const { retry, timeoutMs, throttle, onMetrics, ...fetchOptions } = options ?? {};
     const throttleGroup = throttle?.group ?? 'default';
     const resolvedRetry = retry ? normalizeRetryOptions(retry) : null;
@@ -125,13 +126,14 @@ export async function throttledFetch(url: string | URL | Request, options?: Thro
 
     try {
         while (attempt <= (resolvedRetry?.attempts ?? 1)) {
+            const currentAttempt = attempt;
             try {
                 const queuedAt = performance.now();
                 const response = await limiterState.limiter.schedule({ priority }, async () => {
                     await limiterState.hydration;
-                    await waitForStartSlot(limiterState, attempt === 1);
+                    await waitForStartSlot(limiterState, currentAttempt === 1);
                     metrics.queueWaitMs += Math.round(performance.now() - queuedAt);
-                    metrics.attemptCount = attempt;
+                    metrics.attemptCount = currentAttempt;
                     const { options: attemptFetchOptions, cleanup } = createAttemptFetchOptions(fetchOptions, resolvedTimeoutMs);
                     try {
                         return await fetch(url, attemptFetchOptions);
@@ -198,9 +200,9 @@ export async function throttledFetch(url: string | URL | Request, options?: Thro
     } finally {
         onMetrics?.(metrics);
     }
-}
+};
 
-function getLimiterState(group: 'default' | 'report-create', key: string): LimiterState {
+const getLimiterState = (group: 'default' | 'report-create', key: string): LimiterState => {
     const stateKey = `${group}:${key}`;
     const existingState = limiterStates.get(stateKey);
     if (existingState) {
@@ -222,9 +224,9 @@ function getLimiterState(group: 'default' | 'report-create', key: string): Limit
     state.hydration = hydrateLimiterState(state);
     limiterStates.set(stateKey, state);
     return state;
-}
+};
 
-async function hydrateLimiterState(state: LimiterState): Promise<void> {
+const hydrateLimiterState = async (state: LimiterState): Promise<void> => {
     const stored = await loadRateLimitState(state.key);
     if (!stored) {
         return;
@@ -232,27 +234,27 @@ async function hydrateLimiterState(state: LimiterState): Promise<void> {
     state.cooldownUntil = Math.max(state.cooldownUntil, stored.cooldownUntil);
     state.lastRateLimitAt = Math.max(state.lastRateLimitAt, stored.lastRateLimitAt);
     state.lastGovernorCooldownMs = stored.lastGovernorCooldownMs;
-}
+};
 
-function normalizePriority(priority?: number): number {
+const normalizePriority = (priority?: number): number => {
     if (priority === undefined || !Number.isFinite(priority)) {
         return 5;
     }
     return Math.min(9, Math.max(0, Math.trunc(priority)));
-}
+};
 
-function getFallbackRetryAfterMs(state: LimiterState): number {
+const getFallbackRetryAfterMs = (state: LimiterState): number => {
     if (state.lastGovernorCooldownMs === null || Date.now() - state.lastRateLimitAt > 5 * 60 * 1000) {
         return 5000;
     }
     return Math.min(state.lastGovernorCooldownMs * 2, MAX_FALLBACK_RETRY_AFTER_MS);
-}
+};
 
-function withJitter(delayMs: number): number {
+const withJitter = (delayMs: number): number => {
     return Math.max(1, Math.round(delayMs * (0.8 + Math.random() * 0.4)));
-}
+};
 
-async function waitForStartSlot(state: LimiterState, applyReportPacing: boolean): Promise<void> {
+const waitForStartSlot = async (state: LimiterState, applyReportPacing: boolean): Promise<void> => {
     if (state.group === 'report-create' && !applyReportPacing) {
         return;
     }
@@ -274,9 +276,9 @@ async function waitForStartSlot(state: LimiterState, applyReportPacing: boolean)
             return;
         }
     }
-}
+};
 
-function normalizeRetryOptions(options: RetryOptions): RetryOptions {
+const normalizeRetryOptions = (options: RetryOptions): RetryOptions => {
     return {
         attempts: Math.max(1, options.attempts),
         baseDelayMs: Math.max(0, options.baseDelayMs),
@@ -285,9 +287,9 @@ function normalizeRetryOptions(options: RetryOptions): RetryOptions {
         retryableStatusCodes: options.retryableStatusCodes ?? DEFAULT_RETRYABLE_STATUS_CODES,
         retryOnNetworkError: options.retryOnNetworkError ?? true,
     };
-}
+};
 
-function normalizeTimeoutMs(timeoutMs?: number): number | null {
+const normalizeTimeoutMs = (timeoutMs?: number): number | null => {
     if (timeoutMs === undefined || !Number.isFinite(timeoutMs)) {
         return null;
     }
@@ -298,9 +300,9 @@ function normalizeTimeoutMs(timeoutMs?: number): number | null {
     }
 
     return normalizedTimeoutMs;
-}
+};
 
-function createAttemptFetchOptions(fetchOptions: RequestInit, timeoutMs: number | null): { options: RequestInit; cleanup: () => void } {
+const createAttemptFetchOptions = (fetchOptions: RequestInit, timeoutMs: number | null): { options: RequestInit; cleanup: () => void } => {
     if (timeoutMs === null) {
         return { options: fetchOptions, cleanup: noop };
     }
@@ -338,25 +340,25 @@ function createAttemptFetchOptions(fetchOptions: RequestInit, timeoutMs: number 
             removeParentAbortListener = null;
         },
     };
-}
+};
 
-function shouldRetryResponse(status: number, options: RetryOptions, attempt: number): boolean {
+const shouldRetryResponse = (status: number, options: RetryOptions, attempt: number): boolean => {
     if (attempt >= options.attempts) {
         return false;
     }
 
     return (options.retryableStatusCodes ?? DEFAULT_RETRYABLE_STATUS_CODES).includes(status);
-}
+};
 
-function shouldRetryNetworkError(options: RetryOptions, attempt: number): boolean {
+const shouldRetryNetworkError = (options: RetryOptions, attempt: number): boolean => {
     if (attempt >= options.attempts) {
         return false;
     }
 
     return options.retryOnNetworkError ?? true;
-}
+};
 
-function getRetryDelayMs(headers: Headers | null, options: RetryOptions, attempt: number): number {
+const getRetryDelayMs = (headers: Headers | null, options: RetryOptions, attempt: number): number => {
     const retryAfterMs = parseRetryAfter(headers?.get('Retry-After') ?? null);
     const exponentialDelay = computeBackoffMs(options.baseDelayMs, options.backoffMultiplier ?? DEFAULT_BACKOFF_MULTIPLIER, attempt, options.maxDelayMs);
 
@@ -365,17 +367,17 @@ function getRetryDelayMs(headers: Headers | null, options: RetryOptions, attempt
     }
 
     return exponentialDelay;
-}
+};
 
-function computeBackoffMs(baseDelayMs: number, multiplier: number, attempt: number, maxDelayMs?: number): number {
+const computeBackoffMs = (baseDelayMs: number, multiplier: number, attempt: number, maxDelayMs?: number): number => {
     const delay = baseDelayMs * multiplier ** Math.max(0, attempt - 1);
     if (maxDelayMs === undefined) {
         return delay;
     }
     return Math.min(delay, maxDelayMs);
-}
+};
 
-function wrapNetworkError(error: unknown, method: string, urlString: string): Error {
+const wrapNetworkError = (error: unknown, method: string, urlString: string): Error => {
     if (error instanceof Error) {
         const enhancedError = new Error(`Network error during ${method} ${urlString}: ${error.message}`);
         (enhancedError as Error & { cause?: Error }).cause = error;
@@ -383,19 +385,19 @@ function wrapNetworkError(error: unknown, method: string, urlString: string): Er
     }
 
     return new Error(`Network error during ${method} ${urlString}: ${String(error)}`);
-}
+};
 
-async function drainResponseBody(response: Response): Promise<void> {
+const drainResponseBody = async (response: Response): Promise<void> => {
     try {
         await response.arrayBuffer();
-    } catch {
-        // Ignore body read errors when retrying.
+    } catch (error) {
+        logger.warn({ err: error }, 'Failed to read a response body before retrying');
     }
-}
+};
 
-function sleep(ms: number): Promise<void> {
+const sleep = (ms: number): Promise<void> => {
     return new Promise(resolve => setTimeout(resolve, ms));
-}
+};
 
 /**
  * Parse Retry-After header value.
@@ -403,7 +405,7 @@ function sleep(ms: number): Promise<void> {
  * @param retryAfter - The Retry-After header value
  * @returns Number of milliseconds to wait, or null if invalid
  */
-function parseRetryAfter(retryAfter: string | null): number | null {
+const parseRetryAfter = (retryAfter: string | null): number | null => {
     if (!retryAfter) {
         return null;
     }
@@ -422,14 +424,14 @@ function parseRetryAfter(retryAfter: string | null): number | null {
     }
 
     return null;
-}
+};
 
 /**
  * Move the request start gate forward based on Retry-After.
  * The latest deadline wins, so overlapping 429s cannot shorten a cooldown.
  * @param retryAfterMs - Milliseconds to wait from Retry-After header
  */
-async function applyCooldown(state: LimiterState, retryAfterMs: number): Promise<void> {
+const applyCooldown = async (state: LimiterState, retryAfterMs: number): Promise<void> => {
     const observedAt = Date.now();
     state.lastRateLimitAt = observedAt;
     const cooldownUntil = observedAt + retryAfterMs + DEFAULT_RETRY_AFTER_BUFFER_MS;
@@ -441,7 +443,7 @@ async function applyCooldown(state: LimiterState, retryAfterMs: number): Promise
     state.lastGovernorCooldownMs = retryAfterMs;
     state.cooldownUntil = cooldownUntil;
     await persistLimiterState(state);
-}
+};
 
 const persistReportCreatePacing = async (state: LimiterState): Promise<void> => {
     state.cooldownUntil = Math.max(state.cooldownUntil, state.nextStartAt);

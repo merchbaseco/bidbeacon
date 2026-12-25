@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
-import { operationSchema } from '../operation-schema';
+import { operationSchema } from '@/operations/operation-schema';
 
 export type TestDatabase = {
     client: PGlite;

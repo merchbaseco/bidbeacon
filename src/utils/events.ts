@@ -1,6 +1,7 @@
 import type { InferSelectModel } from 'drizzle-orm';
 import type { WebSocket } from 'ws';
 import type { reportDatasetMetadata } from '@/db/schema';
+import { logger } from '@/utils/logger';
 
 interface AuthenticatedConnection {
     socket: WebSocket;
@@ -127,8 +128,8 @@ const getEventAccountId = (event: Event): string | null => {
 /**
  * Singleton event emitter for WebSocket connections
  */
-class EventEmitter {
-    private readonly connections: Map<WebSocket, AuthenticatedConnection> = new Map();
+class EventBroadcaster {
+    private readonly connections = new Map<WebSocket, AuthenticatedConnection>();
 
     constructor() {
         // Clean up dead connections every 30 seconds
@@ -150,7 +151,7 @@ class EventEmitter {
         });
 
         socket.on('error', error => {
-            console.error('WebSocket error', error);
+            logger.error({ err: error }, 'WebSocket error');
             this.connections.delete(socket);
         });
 
@@ -188,7 +189,7 @@ class EventEmitter {
 
                 socket.send(message);
             } catch (error) {
-                console.error(`Failed to send websocket message for event ${event.type}`, error);
+                logger.error({ err: error }, `Failed to send websocket message for event ${event.type}`);
                 this.connections.delete(socket);
             }
         }
@@ -196,7 +197,7 @@ class EventEmitter {
 }
 
 // Singleton instance
-const eventEmitter = new EventEmitter();
+const eventEmitter = new EventBroadcaster();
 
 /**
  * Utility function to emit events easily from anywhere in the codebase
@@ -213,20 +214,20 @@ type EventWithoutTimestamp =
     | Omit<ReportRefreshedEvent, 'timestamp'>
     | Omit<ReportsRefreshedEvent, 'timestamp'>;
 
-export function emitEvent(event: EventWithoutTimestamp): void {
+export const emitEvent = (event: EventWithoutTimestamp): void => {
     const eventWithTimestamp: Event = {
         ...event,
         timestamp: new Date().toISOString(),
     } as Event;
 
     eventEmitter.emitEvent(eventWithTimestamp);
-}
+};
 
 /**
  * Register an authenticated WebSocket connection with the event emitter
  */
-export function registerWebSocketConnection(socket: WebSocket, accessibleAccountIds: string[], merchbaseUserId: string) {
+export const registerWebSocketConnection = (socket: WebSocket, accessibleAccountIds: string[], merchbaseUserId: string) => {
     eventEmitter.addConnection(socket, accessibleAccountIds, merchbaseUserId);
-}
+};
 
 export const disconnectUserConnections = (merchbaseUserId?: string) => eventEmitter.disconnectUser(merchbaseUserId);

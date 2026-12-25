@@ -51,7 +51,7 @@ export const updateReportDatasetForAccountJob = boss
                         }
 
                         const timezone = getTimezoneForCountry(countryCode);
-                        const now = zonedNow(timezone);
+                        const now = zonedNow();
 
                         const dailyCleanup = await cleanupOutOfBoundsMetadataRecords(accountId, countryCode, now, 'daily', 'target', timezone);
                         const hourlyCleanup = await cleanupOutOfBoundsMetadataRecords(accountId, countryCode, now, 'hourly', 'target', timezone);
@@ -130,14 +130,14 @@ export const updateReportDatasetForAccountJob = boss
  * Creates missing rows starting from the most recent period and working backwards
  * until the retention limit is reached. Existing records are ignored via onConflictDoNothing.
  */
-async function insertMissingMetadataRecords(
+const insertMissingMetadataRecords = async (
     accountId: string,
     countryCode: string,
     now: Date,
     aggregation: AggregationType,
     entityType: EntityType,
     timezone: string
-): Promise<{ insertedCount: number; totalPeriods: number; earliestPeriodStart: Date; latestPeriodStart: Date }> {
+): Promise<{ insertedCount: number; totalPeriods: number; earliestPeriodStart: Date; latestPeriodStart: Date }> => {
     const { earliestPeriodStart, latestPeriodStart } = getReportCreationWindow(now, aggregation, entityType, timezone);
     let insertedCount = 0;
     let totalPeriods = 0;
@@ -171,16 +171,16 @@ async function insertMissingMetadataRecords(
         earliestPeriodStart,
         latestPeriodStart,
     };
-}
+};
 
-async function cleanupOutOfBoundsMetadataRecords(
+const cleanupOutOfBoundsMetadataRecords = async (
     accountId: string,
     countryCode: string,
     now: Date,
     aggregation: AggregationType,
     entityType: EntityType,
     timezone: string
-): Promise<{ deletedCount: number; cutoff: Date }> {
+): Promise<{ deletedCount: number; cutoff: Date }> => {
     const cutoff = getReportRetentionWindow(now, aggregation, entityType, timezone).earliestPeriodStart;
 
     const deletedRows = await db
@@ -199,9 +199,9 @@ async function cleanupOutOfBoundsMetadataRecords(
         deletedCount: deletedRows.length,
         cutoff,
     };
-}
+};
 
-async function insertMetadata(args: {
+const insertMetadata = async (args: {
     accountId: string;
     countryCode: string;
     periodStart: Date;
@@ -209,7 +209,7 @@ async function insertMetadata(args: {
     entityType: EntityType;
     status: 'missing' | 'fetching' | 'parsing' | 'completed' | 'error';
     error?: string | null;
-}): Promise<boolean> {
+}): Promise<boolean> => {
     const { accountId, countryCode, periodStart, aggregation, entityType, status, error } = args;
 
     const inserted = await db
@@ -229,7 +229,7 @@ async function insertMetadata(args: {
         .returning({ uid: reportDatasetMetadata.uid });
 
     return inserted.length > 0;
-}
+};
 
 /** Dates that get a metadata row: the history Amazon can still serve for this source. */
 const getReportCreationWindow = (now: Date, aggregation: AggregationType, entityType: EntityType, timezone: string) => {

@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { logger } from '@/utils/logger';
 import { getDatabaseConfig } from './database-config';
 import * as schema from './schema';
 
@@ -15,7 +16,7 @@ const queryClient = postgres({
     max: 5,
     idle_timeout: 10_000,
     max_lifetime: 30_000,
-    onnotice: process.env.NODE_ENV === 'development' ? console.log : undefined,
+    onnotice: process.env.NODE_ENV === 'development' ? notice => logger.info(notice, 'Postgres notice') : undefined,
 });
 
 // Create Drizzle database instance
@@ -33,7 +34,7 @@ export const testConnection = async () => {
         await db.execute('SELECT 1');
         return true;
     } catch (error) {
-        console.error('Unable to connect to database', error);
+        logger.error({ err: error }, 'Unable to connect to database');
         throw error;
     }
 };

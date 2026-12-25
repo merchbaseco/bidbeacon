@@ -46,10 +46,17 @@ const processMessage = async (message: AmsMessage): Promise<void> => {
     }
 };
 
+const startMessage = (message: AmsMessage, limiter: Bottleneck | null): Promise<void> => {
+    if (shuttingDown) {
+        return Promise.resolve();
+    }
+    return limiter ? limiter.schedule(() => processMessage(message)) : processMessage(message);
+};
+
 /**
  * Get worker configuration from the database
  */
-async function getWorkerConfig(): Promise<{ enabled: boolean; messagesPerSecond: number }> {
+const getWorkerConfig = async (): Promise<{ enabled: boolean; messagesPerSecond: number }> => {
     try {
         const control = await db.select().from(workerControl).where(eq(workerControl.id, 'main')).limit(1);
 
@@ -58,8 +65,8 @@ async function getWorkerConfig(): Promise<{ enabled: boolean; messagesPerSecond:
             // Initialize the row with enabled = true and messagesPerSecond = 0 (unlimited)
             try {
                 await db.insert(workerControl).values({ id: 'main', enabled: true, messagesPerSecond: 0 });
-            } catch {
-                // Row might have been created by another process, ignore
+            } catch (error) {
+                logger.warn({ err: error }, 'Could not create the worker control row; another process may have created it');
             }
             return { enabled: true, messagesPerSecond: 0 };
         }
@@ -73,14 +80,12 @@ async function getWorkerConfig(): Promise<{ enabled: boolean; messagesPerSecond:
         logger.error({ err: error }, 'Error checking worker control state');
         return { enabled: true, messagesPerSecond: 0 };
     }
-}
+};
 
 /**
  * Main worker loop
  */
-async function runWorker(): Promise<void> {
-    let limiter: Bottleneck | null = null;
-
+const runWorker = async (): Promise<void> => {
     while (!shuttingDown) {
         try {
             // Get worker configuration
@@ -91,18 +96,13 @@ async function runWorker(): Promise<void> {
                 continue;
             }
 
-            // Update rate limiter if config changed
-            if (config.messagesPerSecond > 0) {
-                // Create bottleneck limiter: minTime = milliseconds between messages
-                // messagesPerSecond = 10 means minTime = 100ms (1000ms / 10)
-                const minTime = 1000 / config.messagesPerSecond;
-                limiter = new Bottleneck({
-                    minTime, // Minimum time between jobs in milliseconds
-                    maxConcurrent: 1, // Process one message at a time
-                });
-            } else {
-                limiter = null; // Unlimited
-            }
+            const limiter =
+                config.messagesPerSecond > 0
+                    ? new Bottleneck({
+                          minTime: 1000 / config.messagesPerSecond,
+                          maxConcurrent: 1,
+                      })
+                    : null;
 
             // Always use 10 second long polling
             const waitTimeSeconds = 10;
@@ -125,28 +125,7 @@ async function runWorker(): Promise<void> {
                 continue;
             }
 
-            // Process all messages in the batch with rate limiting
-            const processPromises = messages.map(message => {
-                if (shuttingDown) {
-                    return Promise.resolve();
-                }
-
-                // Use bottleneck to schedule the job if rate limiting is enabled
-                if (limiter) {
-                    return limiter
-                        .schedule(() => processMessage(message))
-                        .catch(() => {
-                            // Error already logged in processMessage
-                        });
-                }
-                // No rate limiting - process immediately
-                return processMessage(message).catch(() => {
-                    // Error already logged in processMessage
-                });
-            });
-
-            // Wait for all messages in the batch to be processed
-            await Promise.all(processPromises);
+            await Promise.allSettled(messages.map(message => startMessage(message, limiter)));
             logger.info({ messageCount: messages.length }, 'Completed processing batch');
         } catch (error) {
             // If shutting down, exit on error
@@ -162,7 +141,7 @@ async function runWorker(): Promise<void> {
     }
 
     logger.info('Worker loop exited');
-}
+};
 
 /**
  * Graceful shutdown handler
@@ -175,14 +154,14 @@ async function runWorker(): Promise<void> {
  * The visibility timeout (30s) ensures messages we don't finish processing
  * will become visible again and be redelivered to another worker instance.
  */
-function shutdown(signal: string): void {
+const shutdown = (signal: string): void => {
     logger.info({ signal }, 'Received shutdown signal, shutting down gracefully');
     logger.info('Stopping message polling. Current batch will finish processing.');
     shuttingDown = true;
 
     // Don't call process.exit() here - let the worker loop exit naturally
     // The main async function will handle cleanup and exit
-}
+};
 
 // Register shutdown handlers
 process.on('SIGTERM', () => shutdown('SIGTERM'));
@@ -212,7 +191,6 @@ process.on('uncaughtException', error => {
             logger.info('AWS credentials verified');
             awsReady = true;
         } catch (error) {
-            const _errorMessage = error instanceof Error ? error.message : String(error);
             logger.error(
                 {
                     err: error,

@@ -98,7 +98,7 @@ describe('HTTP authentication', () => {
     it.each([
         ['api key', 'ak_suite-key', 'api_key'],
         ['OAuth token', 'oat_oauth-token', 'oauth'],
-    ])('accepts a suite %s through the generic bearer header', async (_label, credential, credentialKind) => {
+    ])('accepts a suite %s through the generic bearer header', async (label, credential, credentialKind) => {
         const response = await app.inject({
             method: 'GET',
             url: '/api/apiViewer',

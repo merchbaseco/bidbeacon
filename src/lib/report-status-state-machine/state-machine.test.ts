@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { retrieveReport } from '@/amazon-ads/retrieve-report.js';
+import { retrieveReport } from '@/amazon-ads/retrieve-report';
 import { getNextAction } from './state-machine';
 
-vi.mock('@/amazon-ads/retrieve-report.js', () => ({
+vi.mock('@/amazon-ads/retrieve-report', () => ({
     retrieveReport: vi.fn(),
 }));
 

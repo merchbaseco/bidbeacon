@@ -25,7 +25,7 @@ export interface ReportConfig {
     fields: string[];
 
     /** Zod schema for parsing the report response */
-    rowSchema: z.ZodSchema<any>;
+    rowSchema: z.ZodTypeAny;
 
     /** Report format (currently only GZIP_JSON is supported) */
     format: 'GZIP_JSON';

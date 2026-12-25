@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiBaseUrl } from '../../router';
+import { apiBaseUrl } from '@/dashboard/lib/api-base-url';
 
 type TicketResponse = {
     ticket?: unknown;
@@ -38,7 +38,7 @@ export const useRealtimeTicket = () => {
     }, []);
 
     useEffect(() => {
-        refresh().catch(() => undefined);
+        refresh();
     }, [refresh]);
 
     return { refresh, ticket };

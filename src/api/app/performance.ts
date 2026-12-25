@@ -1,4 +1,4 @@
+import { buildPerformanceRouter } from '@/api/shared/performance-router';
 import { privateProcedure } from '@/api/trpc';
-import { buildPerformanceRouter } from '../shared/performance-router';
 
 export const performanceRouter = buildPerformanceRouter(privateProcedure);

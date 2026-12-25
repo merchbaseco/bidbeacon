@@ -190,7 +190,7 @@ const authorizeOperationPrincipal = async (database: TestDatabase, credentialKin
         credential,
         principal: {
             ...authorized.principal,
-            credentialKind: authorized.credentialKind === 'person' ? 'session' : authorized.credentialKind,
+            credentialKind: authorized.credentialKind === 'person' ? ('session' as const) : authorized.credentialKind,
         },
     };
 };

@@ -108,7 +108,7 @@ describe('worker_control primary key', () => {
     });
 });
 
-const controlRows = async (db: ReturnType<typeof drizzle>) => {
+const controlRows = async (db: Pick<TestDatabase['db'], 'select'>) => {
     const rows = await db
         .select({
             enabled: workerControl.enabled,

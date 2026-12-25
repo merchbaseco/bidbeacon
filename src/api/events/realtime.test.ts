@@ -37,7 +37,7 @@ describe('realtime authentication tickets', () => {
         ['denied', new ServiceAccessError('access_denied'), 403],
         ['unavailable', new ServiceAccessError('access_unavailable'), 503],
         ['invalid', new ServiceAccessError('unauthenticated'), 401],
-    ])('maps %s access outcomes without issuing a ticket', async (_label, error, statusCode) => {
+    ])('maps %s access outcomes without issuing a ticket', async (label, error, statusCode) => {
         const app = Fastify();
         registerRealtimeTicketRoute(app, {
             access: { authorizeRequest: vi.fn().mockRejectedValue(error) } as never,

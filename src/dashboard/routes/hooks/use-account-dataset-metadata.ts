@@ -1,4 +1,4 @@
-import { api } from '../../lib/trpc';
+import { api } from '@/dashboard/lib/trpc';
 
 export const useAccountDatasetMetadata = (accountId: string, countryCode: string) => {
     const utils = api.useUtils();

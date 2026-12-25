@@ -1,6 +1,5 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": ["ultracite/core", "ultracite/react", "ultracite/remix"],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -8,7 +7,29 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**/*.js", "**/*.ts", "**/*.tsx", "**/*.json"]
+    "includes": [
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.json",
+      "!!tooling",
+      "!!drizzle",
+      "!!src/dashboard/components/charts",
+      "!!packages/bidbeacon-api-client/src/app-router.d.ts",
+      "!!packages/bidbeacon-api-client/dist"
+    ]
+  },
+  "linter": {
+    "enabled": false
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on",
+        "useSortedAttributes": "on"
+      }
+    }
   },
   "formatter": {
     "enabled": true,
@@ -17,36 +38,7 @@
     "lineWidth": 200,
     "lineEnding": "lf"
   },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true,
-      "style": {
-        "useConsistentArrayType": "error",
-        "useImportType": "error",
-        "useConsistentTypeDefinitions": "off",
-        "noNestedTernary": "off"
-      },
-      "suspicious": {
-        "noExplicitAny": "off",
-        "useAwait": "off"
-      },
-      "correctness": {
-        "noUnusedVariables": "off",
-        "noUnusedFunctionParameters": "off",
-        "noUnusedImports": "error"
-      },
-      "complexity": {
-        "noExcessiveCognitiveComplexity": "off"
-      },
-      "a11y": {
-        "useKeyWithClickEvents": "off",
-        "noStaticElementInteractions": "off"
-      }
-    }
-  },
   "javascript": {
-    "globals": ["Bun"],
     "formatter": {
       "semicolons": "always",
       "trailingCommas": "es5",
@@ -60,65 +52,5 @@
     "formatter": {
       "indentWidth": 2
     }
-  },
-  "overrides": [
-    {
-      "includes": ["drizzle/**"],
-      "formatter": {
-        "enabled": false
-      },
-      "linter": {
-        "enabled": false
-      }
-    },
-    {
-      "includes": ["src/dashboard/components/charts/**"],
-      "formatter": {
-        "enabled": false
-      },
-      "linter": {
-        "enabled": false
-      },
-      "assist": {
-        "enabled": false
-      }
-    },
-    {
-      "includes": [
-        "packages/bidbeacon-api-client/src/app-router.d.ts",
-        "packages/bidbeacon-api-client/dist/**"
-      ],
-      "formatter": {
-        "enabled": false
-      },
-      "linter": {
-        "enabled": false
-      }
-    },
-    {
-      "includes": [
-        "**/*.test.{ts,tsx}",
-        "**/*.integration-check.{ts,tsx}",
-        "**/__tests__/**/*",
-        "tests/**"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noNonNullAssertion": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/db/index.ts", "design/brand/icon/scene.html"],
-      "linter": {
-        "rules": {
-          "performance": {
-            "noNamespaceImport": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

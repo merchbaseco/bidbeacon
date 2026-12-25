@@ -1,6 +1,6 @@
-import { Switch } from '../../../components/ui/switch';
-import { useSearchTermSource } from '../../hooks/use-search-term-source';
-import { useSelectedAccountId } from '../../hooks/use-selected-accountid';
+import { Switch } from '@/dashboard/components/ui/switch';
+import { useSearchTermSource } from '@/dashboard/routes/hooks/use-search-term-source';
+import { useSelectedAccountId } from '@/dashboard/routes/hooks/use-selected-accountid';
 
 /**
  * Off switch for the selected account's search-term reports. Off stops new search-term

@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { target } from '@/db/schema';
+import type { TestDatabase } from '@/operations/testing/create-test-database';
 import { buildTarget } from '@/operations/testing/fixtures';
 import { TargetCache } from './target-cache';
 
-const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | Awaited<ReturnType<typeof import('@/operations/testing/create-test-database').createTestDatabase>> }));
+const testDatabase = vi.hoisted(() => ({ current: undefined as undefined | TestDatabase }));
 
 vi.mock('@/db/index', async () => {
     const { createTestDatabase } = await import('@/operations/testing/create-test-database');
@@ -59,7 +60,7 @@ describe('matching report rows to targets', () => {
         ['a keyword of another ad group', 'surfing santa', 'EXACT'],
         ['an unknown product', 'asin="B0TEST0009"', 'TARGETING_EXPRESSION'],
         ['an unknown automatic group', 'some-new-match', 'TARGETING_EXPRESSION_PREDEFINED'],
-    ])('throws on %s', (_label, value, matchType) => {
+    ])('throws on %s', (label, value, matchType) => {
         expect(() => cache.getTargetId(AD_GROUP_ID, value, matchType)).toThrow();
     });
 });

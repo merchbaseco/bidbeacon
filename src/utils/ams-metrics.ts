@@ -1,11 +1,12 @@
 import { db } from '@/db/index';
 import { amsMetrics } from '@/db/schema';
+import { logger } from '@/utils/logger';
 
 /**
  * Track AMS event processing metrics
  * Wraps handler execution and records success/failure with timing
  */
-export async function trackAmsEvent<T>(entityType: string, handler: () => Promise<T>): Promise<T> {
+export const trackAmsEvent = async <T>(entityType: string, handler: () => Promise<T>): Promise<T> => {
     const startTime = performance.now();
     try {
         const result = await handler();
@@ -18,7 +19,7 @@ export async function trackAmsEvent<T>(entityType: string, handler: () => Promis
                 success: true,
                 durationMs,
             })
-            .catch(() => undefined); // Silently fail - don't break handler
+            .catch(recordFailure);
         return result;
     } catch (error) {
         const durationMs = Math.round(performance.now() - startTime);
@@ -31,7 +32,9 @@ export async function trackAmsEvent<T>(entityType: string, handler: () => Promis
                 durationMs,
                 error: error instanceof Error ? error.message : String(error),
             })
-            .catch(() => undefined);
+            .catch(recordFailure);
         throw error; // Re-throw to let SQS handle retries
     }
-}
+};
+
+const recordFailure = (error: unknown) => logger.warn({ err: error }, 'Failed to record an AMS metric');

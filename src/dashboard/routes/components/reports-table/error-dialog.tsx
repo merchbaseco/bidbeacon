@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Button } from '../../../components/ui/button';
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '../../../components/ui/dialog';
-import type { ReportDatasetMetadata } from '../../hooks/use-reports';
+import { Button } from '@/dashboard/components/ui/button';
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '@/dashboard/components/ui/dialog';
+import type { ReportDatasetMetadata } from '@/dashboard/routes/hooks/use-reports';
 
-export function ErrorDialog({ row, children }: { row: ReportDatasetMetadata; children: React.ReactNode }) {
+export const ErrorDialog = ({ row, children }: { row: ReportDatasetMetadata; children: React.ReactNode }) => {
     const [open, setOpen] = useState(false);
     const [copied, setCopied] = useState(false);
 
@@ -41,4 +41,4 @@ export function ErrorDialog({ row, children }: { row: ReportDatasetMetadata; chi
             </DialogPopup>
         </Dialog>
     );
-}
+};
