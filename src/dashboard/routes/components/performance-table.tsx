@@ -8,6 +8,7 @@ import { ScrollArea } from '@/dashboard/components/ui/scroll-area';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/dashboard/components/ui/select';
 import { Skeleton } from '@/dashboard/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/dashboard/components/ui/table';
+import { formatOrDash } from '@/dashboard/lib/format-or-dash';
 import { EntityDetailsDialog } from '@/dashboard/routes/components/entity-details-dialog';
 import { getTableRange } from '@/dashboard/routes/components/performance-table-range';
 import { usePerformanceTable } from '@/dashboard/routes/hooks/use-performance-table';
@@ -235,7 +236,7 @@ const PerformanceTableContent = ({ accountId, className, countryCode }: { accoun
                                                 <TableCell className="text-right">{formatCurrency(row.metrics.spend)}</TableCell>
                                                 <TableCell className="text-right">{formatCurrency(row.metrics.sales)}</TableCell>
                                                 <TableCell className="text-right">{formatNumber(row.metrics.purchases)}</TableCell>
-                                                <TableCell className="text-right">{formatPercent(row.metrics.acos)}</TableCell>
+                                                <TableCell className="text-right">{formatOrDash(row.metrics.acos, formatPercent)}</TableCell>
                                                 <TableCell className="text-right">{formatRatio(row.metrics.roas)}</TableCell>
                                                 <TableCell className="text-right">
                                                     <Button className="ink-raised--quiet border-border" onClick={() => setDetailsRow(row)} size="xs" variant="outline">

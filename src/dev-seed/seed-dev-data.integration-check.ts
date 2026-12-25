@@ -104,7 +104,7 @@ describe('the seeded database answers the dashboard', () => {
         expect(points).toHaveLength(30);
         expect(points.filter(point => point.impressions > 0).length).toBeGreaterThan(7);
         expect(points.at(-1)?.impressions).toBeGreaterThan(0);
-        expect(points.some(point => point.acos > 0)).toBe(true);
+        expect(points.some(point => point.acos !== null && point.acos > 0)).toBe(true);
     });
 
     it('returns today at hourly granularity with a comparison', async () => {

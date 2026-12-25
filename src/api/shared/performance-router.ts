@@ -4,6 +4,7 @@ import type { apiProcedure } from '@/api/trpc';
 import { router } from '@/api/trpc';
 import { db } from '@/db/index';
 import { ad, adGroup, campaign, performanceDaily, target } from '@/db/schema';
+import { calculateAcos } from '@/lib/acos';
 import { performanceTableInputSchema, performanceTableOutputSchema } from '@/types/performance-api';
 
 export const buildPerformanceRouter = (procedure: typeof apiProcedure) =>
@@ -38,7 +39,7 @@ export const buildPerformanceRouter = (procedure: typeof apiProcedure) =>
 
                 const metricsExpressions = buildMetricExpressions();
                 const orderExpression = buildSortExpression(sortField, metricsExpressions);
-                const orderDirection = sortDirection === 'asc' ? asc(orderExpression) : desc(orderExpression);
+                const orderDirection = sql`${sortDirection === 'asc' ? asc(orderExpression) : desc(orderExpression)} nulls last`;
 
                 switch (input.dimension) {
                     case 'campaign': {
@@ -281,7 +282,7 @@ const buildSortExpression = (sortField: 'impressions' | 'clicks' | 'purchases' |
         case 'roas':
             return sql<number>`coalesce(${metrics.sales}::float / nullif(${metrics.spend}::float, 0), 0)`;
         case 'acos':
-            return sql<number>`coalesce(${metrics.spend}::float / nullif(${metrics.sales}::float, 0), 0)`;
+            return sql<number | null>`${metrics.spend}::float / nullif(${metrics.sales}::float, 0)`;
         default:
             return metrics.spend;
     }
@@ -428,7 +429,7 @@ const formatResponse = (rows: Record<string, unknown>[], offset: number, limit: 
             ctr: impressions === 0 ? 0 : clicks / impressions,
             cpc: clicks === 0 ? 0 : spend / clicks,
             roas: spend === 0 ? 0 : sales / spend,
-            acos: sales === 0 ? 0 : spend / sales,
+            acos: calculateAcos({ spend, sales }),
         };
 
         if (dimension === 'campaign') {

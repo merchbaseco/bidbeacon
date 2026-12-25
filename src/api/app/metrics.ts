@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { privateProcedure, router } from '@/api/trpc';
 import { db } from '@/db/index';
 import { amsMetrics, events, performanceDaily, performanceHourly } from '@/db/schema';
+import { calculateAcosPercent } from '@/lib/acos';
 import { getPerformanceRange } from '@/lib/performance-range';
 import { getTimezoneForCountry } from '@/utils/timezones';
 
@@ -334,7 +335,7 @@ export const metricsRouter = router({
                 clicks: number;
                 purchases: number;
                 spend: number;
-                acos: number;
+                acos: number | null;
             }> = [];
 
             const totals = {
@@ -351,7 +352,7 @@ export const metricsRouter = router({
                 clicks: number;
                 purchases: number;
                 spend: number;
-                acos: number;
+                acos: number | null;
             } | null = null;
 
             if (granularity === 'hour') {
@@ -403,7 +404,7 @@ export const metricsRouter = router({
                     totals.spend += hourData.spend;
                     totals.sales += hourData.sales;
 
-                    const acos = hourData.sales > 0 ? (hourData.spend / hourData.sales) * 100 : 0;
+                    const acos = calculateAcosPercent(hourData);
                     const hourStartZoned = addHours(dayStartZoned, hour);
                     const intervalStartUtc = fromZonedTime(hourStartZoned, accountTimezone);
 
@@ -447,7 +448,7 @@ export const metricsRouter = router({
                     sales: Number(previousHourRow?.sales ?? 0),
                 };
 
-                const previousHourAcos = previousHourData.sales > 0 ? (previousHourData.spend / previousHourData.sales) * 100 : 0;
+                const previousHourAcos = calculateAcosPercent(previousHourData);
 
                 leadingPoint = {
                     intervalStart: previousHourStartUtc.toISOString(),
@@ -512,7 +513,7 @@ export const metricsRouter = router({
                         totals.spend += dayData.spend;
                         totals.sales += dayData.sales;
 
-                        const acos = dayData.sales > 0 ? (dayData.spend / dayData.sales) * 100 : 0;
+                        const acos = calculateAcosPercent(dayData);
                         const intervalStartUtc = fromZonedTime(cursor, accountTimezone);
 
                         points.push({
@@ -540,7 +541,7 @@ export const metricsRouter = router({
                         totals.spend += monthData.spend;
                         totals.sales += monthData.sales;
 
-                        const acos = monthData.sales > 0 ? (monthData.spend / monthData.sales) * 100 : 0;
+                        const acos = calculateAcosPercent(monthData);
                         const intervalStartUtc = fromZonedTime(cursor, accountTimezone);
 
                         points.push({
@@ -579,7 +580,7 @@ export const metricsRouter = router({
                         sales: Number(leadingDayRow?.sales ?? 0),
                     };
 
-                    const leadingDayAcos = leadingDayData.sales > 0 ? (leadingDayData.spend / leadingDayData.sales) * 100 : 0;
+                    const leadingDayAcos = calculateAcosPercent(leadingDayData);
 
                     leadingPoint = {
                         intervalStart: fromZonedTime(leadingDayStartZoned, accountTimezone).toISOString(),
@@ -623,7 +624,7 @@ export const metricsRouter = router({
                         sales: Number(leadingMonthRow?.sales ?? 0),
                     };
 
-                    const leadingMonthAcos = leadingMonthData.sales > 0 ? (leadingMonthData.spend / leadingMonthData.sales) * 100 : 0;
+                    const leadingMonthAcos = calculateAcosPercent(leadingMonthData);
 
                     leadingPoint = {
                         intervalStart: fromZonedTime(leadingMonthStartZoned, accountTimezone).toISOString(),
@@ -636,11 +637,11 @@ export const metricsRouter = router({
                 }
             }
 
-            const totalAcos = totals.sales > 0 ? (totals.spend / totals.sales) * 100 : 0;
-            const previousAcos = previousTotals && previousTotals.sales > 0 ? (previousTotals.spend / previousTotals.sales) * 100 : 0;
+            const totalAcos = calculateAcosPercent(totals);
+            const previousAcos = previousTotals ? calculateAcosPercent(previousTotals) : null;
 
-            const calculateChange = (current: number, previous: number) => {
-                if (!shouldCompare) {
+            const calculateChange = (current: number | null, previous: number | null) => {
+                if (!shouldCompare || current === null || previous === null) {
                     return 0;
                 }
                 if (previous === 0) {

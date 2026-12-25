@@ -6,6 +6,7 @@ import { Badge } from '@/dashboard/components/ui/badge';
 import { Button } from '@/dashboard/components/ui/button';
 import { Input } from '@/dashboard/components/ui/input';
 import { Menu, MenuGroup, MenuGroupLabel, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/dashboard/components/ui/menu';
+import { formatOrDash } from '@/dashboard/lib/format-or-dash';
 import { cn } from '@/dashboard/lib/utils';
 import { connectionStatusAtom } from '@/dashboard/routes/atoms';
 import type { PerformanceEntityFilter } from '@/dashboard/state/performance-metrics-state';
@@ -18,7 +19,7 @@ type PerformanceMetricsControlsProps = {
         clicks: number;
         purchases: number;
         spend: number;
-        acos: number;
+        acos: number | null;
     } | null;
     changes?: {
         impressions: number;
@@ -33,6 +34,8 @@ type PerformanceMetricsControlsProps = {
     } | null;
     timezone?: string;
 };
+
+const EMPTY_TOTALS = { impressions: 0, clicks: 0, purchases: 0, spend: 0, acos: null };
 
 const PerformanceMetricsControls = ({ totals, changes, range: dataRange, timezone }: PerformanceMetricsControlsProps) => {
     const connectionStatus = useAtomValue(connectionStatusAtom);
@@ -184,7 +187,7 @@ const PerformanceMetricsControls = ({ totals, changes, range: dataRange, timezon
                 </div>
                 <div className="mt-4 flex flex-wrap items-start gap-8 md:gap-12">
                     {METRICS.map(metric => (
-                        <MetricLabel change={changes?.[metric.key] ?? 0} key={metric.key} metric={metric} value={totals?.[metric.key] ?? 0} />
+                        <MetricLabel change={changes?.[metric.key] ?? 0} key={metric.key} metric={metric} value={(totals ?? EMPTY_TOTALS)[metric.key]} />
                     ))}
                 </div>
             </div>
@@ -194,7 +197,7 @@ const PerformanceMetricsControls = ({ totals, changes, range: dataRange, timezon
 
 export { PerformanceMetricsControls };
 
-const MetricLabel = ({ metric, value, change }: { metric: MetricConfig; value: number; change: number }) => {
+const MetricLabel = ({ metric, value, change }: { metric: MetricConfig; value: number | null; change: number }) => {
     const isPositiveChange = change > 0;
     const isGoodChange = metric.isGood === 'up' ? isPositiveChange : !isPositiveChange;
     const showDot = metric.color !== undefined;
@@ -206,7 +209,7 @@ const MetricLabel = ({ metric, value, change }: { metric: MetricConfig; value: n
                 {showDot && <span className="ink-dot" style={{ backgroundColor: metric.color }} />}
             </div>
             <div className="flex items-baseline gap-1 md:gap-2">
-                <span className="font-semibold text-lg tracking-tight md:text-2xl">{metric.formatter(value)}</span>
+                <span className="font-semibold text-lg tracking-tight md:text-2xl">{formatOrDash(value, metric.formatter)}</span>
                 {change !== 0 && (
                     <span className={cn('font-medium text-xs md:text-sm', isGoodChange ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400')}>
                         {isPositiveChange ? '+' : ''}

@@ -58,7 +58,7 @@ export const metricsSchema = z.object({
     ctr: z.number(),
     cpc: z.number(),
     roas: z.number(),
-    acos: z.number(),
+    acos: z.number().nullable(),
 });
 
 export const campaignRowSchema = z.object({
