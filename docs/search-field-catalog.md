@@ -48,6 +48,6 @@ The fields, their operators and each resource's defaults are in `src/operations/
 
 - Values use the public names and types, for example `dailyBudget` and not Amazon's name. Placement adjustments are objects, and filters compare their content, not their key order.
 - `changeEvent.source` is `BIDBEACON` (a change made through us), `AMAZON_MARKETING_STREAM` or `AMAZON_CHANGE_HISTORY`.
-- **Today's events are provisional.** Once the account's day is over, we replace all of that day's rows with Amazon's own history. Event ids change, and bid-strategy and placement changes disappear because we get neither from that feed.
+- A change can appear twice, from us and from the Stream. After the account's day is over we add Amazon's own history once; when it confirms the change, only the first of the three sources above that has it stays. Nothing else is ever removed. A Stream event that arrives later stays as well.
 - History starts about 89 days before an account's first sync and includes changes made outside BidBeacon.
 - Without a range you get the last seven dates. There are no metrics or coverage.

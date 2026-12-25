@@ -31,6 +31,11 @@ Deliberate choices the code can't explain. Change them on purpose, not by accide
 - **Reports are shown as best effort.** We don't label days as settled or estimated (Zach, 2026-12-20).
 - **Search-term reports yield to target reports,** because all accounts in a region share one report-creation slot.
 
+## Change history
+
+- **Amazon's change history adds to our records and never replaces them.** Until 2026-12 it replaced each finished day, because Amazon was seen as the authority and our own rows as provisional. But its answers can be empty or partial, and it never says who made a change.
+- **One change gets one record.** Amazon's event is a change we already have when the resource, field and new value match, the times are at most five minutes apart, and no other value was recorded in between. Each record matches one event, the closest. We keep our own record, then the Stream's, then Amazon's, and remove a duplicate only when Amazon's event confirms it. In doubt both stay: a duplicate does less harm than a lost change.
+
 ## Database
 
 - **Never point a foreign key at `advertiser_account.ads_account_id`.** It is not unique.

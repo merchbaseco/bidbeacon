@@ -1,6 +1,6 @@
 import { addDays, subDays } from 'date-fns';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
-import { and, eq, gte, type InferInsertModel, lte } from 'drizzle-orm';
+import { and, eq, gte, type InferInsertModel, inArray, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import type { ApiRegion } from '@/amazon-ads/config';
 import { type ChangeHistoryEvent, DEFAULT_CHANGE_HISTORY_EVENT_TYPES, getChangeHistory } from '@/amazon-ads/get-change-history';
@@ -8,6 +8,7 @@ import { db } from '@/db/index';
 import { advertiserAccount, changeHistorySyncState, entityChangeHistory } from '@/db/schema';
 import { gateAccountWork } from '@/jobs/account-access-gate';
 import { boss } from '@/jobs/boss';
+import { mergeChangeHistory } from '@/lib/merge-change-history';
 import { zonedNow, zonedStartOfDay, zonedSubtractDays } from '@/utils/date';
 import { type JobMetricsRecorder, withJobMetrics } from '@/utils/job-metrics';
 import { getTimezoneForCountry } from '@/utils/timezones';
@@ -15,6 +16,7 @@ import { getTimezoneForCountry } from '@/utils/timezones';
 // WARNING: Amazon rejects a window that starts 90 days back (2026-02-13).
 const CHANGE_HISTORY_LOOKBACK_DAYS = 89;
 const CHANGE_HISTORY_PAGE_SIZE = 200;
+const INSERT_BATCH_SIZE = 1000;
 const TIMESTAMP_SECONDS_THRESHOLD = 1_000_000_000_000;
 const jobInputSchema = z.object({
     accountId: z.string(),
@@ -23,10 +25,8 @@ const jobInputSchema = z.object({
 
 type ChangeHistoryEntityType = InferInsertModel<typeof entityChangeHistory>['entityType'];
 type ChangeHistoryEventType = InferInsertModel<typeof entityChangeHistory>['eventType'];
-type DayReconcileResult = {
-    deletedCount: number;
-    insertedCount: number;
-};
+
+type SyncPlan = { mode: 'backfill' | 'daily-refresh'; fromLocalDate: string; toLocalDateExclusive: string };
 
 type NormalizedHistoryChange = {
     localDate: string;
@@ -173,7 +173,7 @@ const syncChangeHistoryForAccount = async (accountId: string, countryCode: strin
 
     const reconcileDates = enumerateLocalDates(syncPlan.fromLocalDate, previousLocalDate(syncPlan.toLocalDateExclusive));
     const reconcileDateSet = new Set(reconcileDates);
-    const rowsByLocalDate = new Map<string, InferInsertModel<typeof entityChangeHistory>[]>();
+    const amazonRows: InferInsertModel<typeof entityChangeHistory>[] = [];
 
     let ignoredEvents = 0;
     for (const event of rawEvents) {
@@ -189,31 +189,13 @@ const syncChangeHistoryForAccount = async (accountId: string, countryCode: strin
             continue;
         }
 
-        const existing = rowsByLocalDate.get(normalized.localDate);
-        if (existing) {
-            existing.push(normalized.row);
-            continue;
-        }
-
-        rowsByLocalDate.set(normalized.localDate, [normalized.row]);
+        amazonRows.push(normalized.row);
     }
 
-    let totalDeletedCount = 0;
-    let totalInsertedCount = 0;
-    for (const localDate of reconcileDates) {
-        const rows = rowsByLocalDate.get(localDate) ?? [];
-        const result = await reconcileLocalDate({
-            accountId,
-            countryCode,
-            localDate,
-            rows,
-        });
-        totalDeletedCount += result.deletedCount;
-        totalInsertedCount += result.insertedCount;
-    }
+    const { insertedCount, duplicateCount } = await saveChangeHistory({ accountId, countryCode, syncPlan, localDates: reconcileDates, amazonRows });
 
     recorder.addEvent({
-        message: 'Reconciled change-history rows from Amazon.',
+        message: 'Merged change history from Amazon.',
         payload: {
             accountId,
             countryCode,
@@ -223,18 +205,13 @@ const syncChangeHistoryForAccount = async (accountId: string, countryCode: strin
             daysReconciled: reconcileDates.length,
             fetchedEvents: rawEvents.length,
             ignoredEvents,
-            deletedRows: totalDeletedCount,
-            insertedRows: totalInsertedCount,
+            insertedRows: insertedCount,
+            duplicateRowsRemoved: duplicateCount,
         },
     });
 };
 
-const resolveSyncPlan = (args: {
-    earliestMissingLocalDate: string | undefined;
-    shouldRefreshYesterday: boolean;
-    todayLocalDate: string;
-    yesterdayLocalDate: string;
-}): { mode: 'backfill' | 'daily-refresh'; fromLocalDate: string; toLocalDateExclusive: string } | null => {
+const resolveSyncPlan = (args: { earliestMissingLocalDate: string | undefined; shouldRefreshYesterday: boolean; todayLocalDate: string; yesterdayLocalDate: string }): SyncPlan | null => {
     if (args.earliestMissingLocalDate) {
         return {
             mode: 'backfill',
@@ -362,51 +339,53 @@ const mapEventType = (entityType: string, changeType: string): { eventType: Chan
     return null;
 };
 
-const reconcileLocalDate = async (args: { accountId: string; countryCode: string; localDate: string; rows: InferInsertModel<typeof entityChangeHistory>[] }): Promise<DayReconcileResult> => {
+const saveChangeHistory = async (args: { accountId: string; countryCode: string; syncPlan: SyncPlan; localDates: string[]; amazonRows: InferInsertModel<typeof entityChangeHistory>[] }) => {
     return db.transaction(async tx => {
-        const deletedRows = await tx
-            .delete(entityChangeHistory)
-            .where(and(eq(entityChangeHistory.accountId, args.accountId), eq(entityChangeHistory.countryCode, args.countryCode), eq(entityChangeHistory.localDate, args.localDate)))
-            .returning({ id: entityChangeHistory.id });
+        const stored = await tx
+            .select({
+                id: entityChangeHistory.id,
+                entityType: entityChangeHistory.entityType,
+                entityId: entityChangeHistory.entityId,
+                fieldName: entityChangeHistory.fieldName,
+                newValue: entityChangeHistory.newValue,
+                changedAt: entityChangeHistory.changedAt,
+                source: entityChangeHistory.source,
+            })
+            .from(entityChangeHistory)
+            .where(
+                and(
+                    eq(entityChangeHistory.accountId, args.accountId),
+                    eq(entityChangeHistory.countryCode, args.countryCode),
+                    gte(entityChangeHistory.localDate, previousLocalDate(args.syncPlan.fromLocalDate)),
+                    lte(entityChangeHistory.localDate, args.syncPlan.toLocalDateExclusive)
+                )
+            );
+        const { rowsToInsert, duplicateIds } = mergeChangeHistory(stored, args.amazonRows);
 
-        if (args.rows.length > 0) {
-            await tx
+        let insertedCount = 0;
+        for (let start = 0; start < rowsToInsert.length; start += INSERT_BATCH_SIZE) {
+            const inserted = await tx
                 .insert(entityChangeHistory)
-                .values(args.rows)
-                .onConflictDoNothing({
-                    target: [
-                        entityChangeHistory.accountId,
-                        entityChangeHistory.countryCode,
-                        entityChangeHistory.entityType,
-                        entityChangeHistory.entityId,
-                        entityChangeHistory.eventType,
-                        entityChangeHistory.fieldName,
-                        entityChangeHistory.changedAt,
-                        entityChangeHistory.newValue,
-                        entityChangeHistory.source,
-                    ],
-                });
+                .values(rowsToInsert.slice(start, start + INSERT_BATCH_SIZE))
+                .onConflictDoNothing()
+                .returning({ id: entityChangeHistory.id });
+            insertedCount += inserted.length;
         }
 
+        if (duplicateIds.length > 0) {
+            await tx.delete(entityChangeHistory).where(inArray(entityChangeHistory.id, duplicateIds));
+        }
+
+        const reconciledAt = new Date();
         await tx
             .insert(changeHistorySyncState)
-            .values({
-                accountId: args.accountId,
-                countryCode: args.countryCode,
-                localDate: args.localDate,
-                reconciledAt: new Date(),
-            })
+            .values(args.localDates.map(localDate => ({ accountId: args.accountId, countryCode: args.countryCode, localDate, reconciledAt })))
             .onConflictDoUpdate({
                 target: [changeHistorySyncState.accountId, changeHistorySyncState.countryCode, changeHistorySyncState.localDate],
-                set: {
-                    reconciledAt: new Date(),
-                },
+                set: { reconciledAt },
             });
 
-        return {
-            deletedCount: deletedRows.length,
-            insertedCount: args.rows.length,
-        };
+        return { insertedCount, duplicateCount: duplicateIds.length };
     });
 };
 

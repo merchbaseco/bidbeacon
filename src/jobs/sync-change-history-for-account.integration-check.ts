@@ -34,15 +34,6 @@ describe('change history sync', () => {
         await db.delete(changeHistorySyncState);
         await db.delete(advertiserAccount);
         await db.insert(advertiserAccount).values(buildAdvertiserAccount({ adsAccountId: ACCOUNT_ID, profileId: '1000000001' }));
-        await db
-            .insert(entityChangeHistory)
-            .values([
-                stored({ entityId: 'own-budget-change', eventType: 'budget_change', fieldName: 'budgetAmount', source: 'bidbeacon', changedAt: new Date('2026-08-19T15:00:01.500Z') }),
-                stored({ entityId: 'stream-state-change', source: 'ams' }),
-                stored({ entityId: 'older-amazon-answer', source: 'change_history' }),
-                stored({ entityId: 'changed-today', source: 'bidbeacon', localDate: TODAY, changedAt: new Date('2026-08-20T15:00:00.000Z') }),
-                stored({ entityId: 'other-account', accountId: 'amzn1.ads-account.g.other', source: 'bidbeacon' }),
-            ]);
     });
 
     afterEach(() => {
@@ -53,48 +44,172 @@ describe('change history sync', () => {
         await testDatabase.current?.close();
     });
 
-    it("replaces a finished day with Amazon's answer and leaves today and other accounts alone", async () => {
+    it('keeps every change we recorded when Amazon returns nothing', async () => {
+        await store(ourBudgetChange, streamStateChange, strategyChange, placementChange);
+        const before = await storedRows();
+        getChangeHistory.mockResolvedValueOnce({ events: [] });
+
+        await sync();
+
+        expect(await storedRows()).toEqual(before);
+        expect(await reconciledDays()).toContain(YESTERDAY);
+    });
+
+    it('adds what only Amazon knows and keeps what Amazon leaves out', async () => {
+        await store(ourBudgetChange, streamStateChange, strategyChange, placementChange);
+        const before = await storedRows();
         getChangeHistory.mockResolvedValueOnce({ events: [budgetEvent], nextToken: 'page-2' }).mockResolvedValueOnce({ events: [bidEvent] });
 
         await sync();
 
         expect(getChangeHistory.mock.calls.map(([options]) => options.nextToken)).toEqual([undefined, 'page-2']);
-        expect(await storedRows()).toEqual([
-            [YESTERDAY, 'other-account', 'state_change', 'PAUSED', 'ENABLED', 'bidbeacon'],
-            [YESTERDAY, '100000000000001', 'budget_change', '10', '12.5', 'change_history'],
-            [YESTERDAY, '400000000000001', 'bid_change', '0.45', '0.6', 'change_history'],
-            [TODAY, 'changed-today', 'state_change', 'PAUSED', 'ENABLED', 'bidbeacon'],
+        const after = await storedRows();
+        expect(after).toEqual(expect.arrayContaining(before));
+        expect(after.filter(row => row.source === 'change_history')).toMatchObject([{ entityId: TARGET_ID, eventType: 'bid_change', previousValue: '0.45', newValue: '0.6', localDate: YESTERDAY }]);
+        expect(after).toHaveLength(before.length + 1);
+    });
+
+    it('keeps one record of a change that we, the Stream and Amazon all reported', async () => {
+        await store(ourBidChange, stored({ ...ourBidChange, id: undefined, source: 'ams', newValue: '0.60', changedAt: new Date(bidEvent.timestamp) }));
+        getChangeHistory.mockResolvedValueOnce({ events: [bidEvent] });
+
+        await sync();
+
+        expect(await storedRows()).toMatchObject([{ entityId: TARGET_ID, newValue: '0.6', source: 'bidbeacon' }]);
+    });
+
+    it('keeps the settings we recorded at creation, which Amazon reports only as CREATED', async () => {
+        await store({ ...ourBidChange, previousValue: null }, stored({ ...ourBidChange, id: undefined, eventType: 'state_change', fieldName: 'state', previousValue: null, newValue: 'ENABLED' }));
+        const before = await storedRows();
+        getChangeHistory.mockResolvedValueOnce({ events: [{ ...bidEvent, changeType: 'CREATED', previousValue: null, newValue: 'CREATED' }] });
+
+        await sync();
+
+        expect(await storedRows()).toEqual(before);
+    });
+
+    it('keeps two changes to one entity on the same day, even back to the same value', async () => {
+        await store(ourBidChange);
+        getChangeHistory.mockResolvedValueOnce({
+            events: [
+                bidEvent,
+                { ...bidEvent, previousValue: '0.6', newValue: '0.7', timestamp: bidEvent.timestamp + MINUTE },
+                { ...bidEvent, previousValue: '0.7', timestamp: bidEvent.timestamp + 2 * MINUTE },
+            ],
+        });
+
+        await sync();
+
+        expect((await storedRows()).map(row => [row.newValue, row.source])).toEqual([
+            ['0.6', 'bidbeacon'],
+            ['0.7', 'change_history'],
+            ['0.6', 'change_history'],
         ]);
     });
 
-    it('leaves stored rows alone when Amazon fails, and rebuilds the day on the next run', async () => {
+    it('matches a change that Amazon dates just before midnight and we date just after', async () => {
+        const midnight = Date.parse('2026-08-20T07:00:00.000Z');
+        await store({ ...ourBidChange, localDate: TODAY, changedAt: new Date(midnight + 2000) });
+        getChangeHistory.mockResolvedValueOnce({ events: [{ ...bidEvent, timestamp: midnight - 1000 }] });
+
+        await sync();
+
+        expect((await storedRows()).map(row => [row.localDate, row.source])).toEqual([[TODAY, 'bidbeacon']]);
+    });
+
+    it('refreshes yesterday alone once older days are done, and still sees our record from just before midnight', async () => {
+        const midnight = Date.parse('2026-08-19T07:00:00.000Z');
+        const lastNight = new Date('2026-08-19T08:20:00.000Z');
+        const days = Array.from({ length: 89 }, (...[, index]) => new Date(Date.parse(YESTERDAY) - index * DAY).toISOString().slice(0, 10));
+        await getDb()
+            .insert(changeHistorySyncState)
+            .values(days.map(localDate => ({ accountId: ACCOUNT_ID, countryCode: 'US', localDate, reconciledAt: lastNight })));
+        await store({ ...ourBidChange, localDate: '2026-08-18', changedAt: new Date(midnight - 500) });
+        getChangeHistory.mockResolvedValueOnce({ events: [{ ...bidEvent, timestamp: midnight + 500 }] });
+
+        await sync();
+
+        expect(getChangeHistory.mock.calls[0]?.[0]).toMatchObject({ fromDate: midnight, toDate: midnight + DAY });
+        expect((await storedRows()).map(row => [row.localDate, row.source])).toEqual([['2026-08-18', 'bidbeacon']]);
+        const refreshed = (await getDb().select().from(changeHistorySyncState)).filter(row => row.reconciledAt > lastNight);
+        expect(refreshed.map(row => row.localDate)).toEqual([YESTERDAY]);
+    });
+
+    it('stores more changes than one insert holds', async () => {
+        getChangeHistory.mockResolvedValueOnce({ events: Array.from({ length: 1001 }, (...[, index]) => ({ ...bidEvent, entityId: String(index) })) });
+
+        await sync();
+
+        expect(await storedRows()).toHaveLength(1001);
+    });
+
+    it('leaves stored rows alone when a later page fails, and finishes on the next run', async () => {
+        await store(ourBudgetChange, streamStateChange);
         const before = await storedRows();
-        getChangeHistory.mockResolvedValueOnce({ events: [budgetEvent], nextToken: 'page-2' }).mockRejectedValueOnce(new Error('Failed to fetch change history: 500'));
+        getChangeHistory.mockResolvedValueOnce({ events: [bidEvent], nextToken: 'page-2' }).mockRejectedValueOnce(new Error('Failed to fetch change history: 500'));
 
         await expect(sync()).rejects.toThrow('500');
         expect(await storedRows()).toEqual(before);
+        expect(await reconciledDays()).toEqual([]);
 
-        getChangeHistory.mockResolvedValueOnce({ events: [budgetEvent] });
+        getChangeHistory.mockResolvedValueOnce({ events: [bidEvent] });
         await sync();
-        expect((await storedRows()).map(row => row[1])).toEqual(['other-account', '100000000000001', 'changed-today']);
+        expect((await storedRows()).map(row => row.source)).toEqual(['ams', 'bidbeacon', 'change_history']);
+    });
+
+    it('gives the same rows when a day is synced again', async () => {
+        await store(ourBudgetChange, ourBidChange, streamStateChange, strategyChange);
+        const events = [budgetEvent, bidEvent, { ...bidEvent, previousValue: '0.6', newValue: '0.7', timestamp: bidEvent.timestamp + MINUTE }];
+        getChangeHistory.mockResolvedValue({ events });
+        await sync();
+        const first = await storedRows();
+
+        await getDb().delete(changeHistorySyncState);
+        await sync();
+
+        expect(first).toHaveLength(5);
+        expect(await storedRows()).toEqual(first);
+    });
+
+    it('leaves today, other accounts and other countries alone', async () => {
+        await store(
+            stored({ ...ourBidChange, id: undefined, localDate: TODAY, changedAt: new Date('2026-08-20T15:00:00.000Z') }),
+            stored({ ...ourBidChange, id: undefined, accountId: 'amzn1.ads-account.g.other' }),
+            stored({ ...ourBidChange, id: undefined, countryCode: 'CA' }),
+            stored({ ...ourBidChange, id: undefined, countryCode: 'CA', source: 'ams' })
+        );
+        const before = await storedRows();
+        getChangeHistory.mockResolvedValueOnce({ events: [bidEvent, { ...bidEvent, newValue: '0.9', timestamp: NOW.getTime() - MINUTE }] });
+
+        await sync();
+
+        const after = await storedRows();
+        expect(after).toEqual(expect.arrayContaining(before));
+        expect(after).toHaveLength(before.length + 1);
+        expect(after.filter(row => row.source === 'change_history')).toMatchObject([{ accountId: ACCOUNT_ID, countryCode: 'US', localDate: YESTERDAY }]);
     });
 });
 
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const CAMPAIGN_ID = '100000000000001';
+const TARGET_ID = '400000000000001';
+
 const budgetEvent: ChangeHistoryEvent = {
     changeType: 'BUDGET_AMOUNT',
-    entityId: '100000000000001',
+    entityId: CAMPAIGN_ID,
     entityType: 'CAMPAIGN',
     metadata: { campaignBudgetType: 'DAILY_BUDGET' },
-    previousValue: '10',
-    newValue: '12.5',
+    previousValue: '10.0',
+    newValue: '12.50',
     timestamp: Date.parse('2026-08-19T16:00:00.000Z'),
 };
 
 const bidEvent: ChangeHistoryEvent = {
     changeType: 'BID_AMOUNT',
-    entityId: '400000000000001',
+    entityId: TARGET_ID,
     entityType: 'KEYWORD',
-    metadata: { campaignId: '100000000000001', adGroupId: '200000000000001', keyword: 'deck the palms', keywordType: 'EXACT' },
+    metadata: { campaignId: '100000000000001', adGroupId: '200000000000001', keyword: 'deck the palms', keywordType: 'KEYWORD_EXACT' },
     previousValue: '0.45',
     newValue: '0.6',
     timestamp: Date.parse('2026-08-20T06:30:00.000Z'),
@@ -110,14 +225,52 @@ const getDb = () => {
 const stored = (overrides: Parameters<typeof buildEntityChangeHistory>[0]) =>
     buildEntityChangeHistory({ accountId: ACCOUNT_ID, localDate: YESTERDAY, changedAt: new Date('2026-08-19T15:00:00.000Z'), ...overrides });
 
+const ourBudgetChange = stored({
+    entityId: CAMPAIGN_ID,
+    entityType: 'campaign',
+    eventType: 'budget_change',
+    fieldName: 'budgetAmount',
+    previousValue: '10',
+    newValue: '12.5',
+    source: 'bidbeacon',
+    changedAt: new Date(budgetEvent.timestamp + 1500),
+});
+const ourBidChange = stored({
+    entityId: TARGET_ID,
+    entityType: 'target',
+    eventType: 'bid_change',
+    fieldName: 'bidAmount',
+    previousValue: '0.45',
+    newValue: '0.6',
+    source: 'bidbeacon',
+    changedAt: new Date(bidEvent.timestamp + 1500),
+});
+const streamStateChange = stored({ entityId: '200000000000001', source: 'ams' });
+const strategyChange = stored({
+    entityId: CAMPAIGN_ID,
+    entityType: 'campaign',
+    eventType: 'bid_change',
+    fieldName: 'bidStrategy',
+    previousValue: 'FIXED',
+    newValue: 'DYNAMIC_DOWN_ONLY',
+    source: 'bidbeacon',
+});
+const placementChange = stored({
+    entityId: CAMPAIGN_ID,
+    entityType: 'campaign',
+    eventType: 'bid_change',
+    fieldName: 'placementBidAdjustments',
+    previousValue: '{}',
+    newValue: '{"TOP_OF_SEARCH":20}',
+    source: 'bidbeacon',
+});
+
+const store = async (...rows: Array<typeof entityChangeHistory.$inferInsert>) => {
+    await getDb().insert(entityChangeHistory).values(rows);
+};
+
 const sync = () => runJob('sync-change-history-for-account', { accountId: ACCOUNT_ID, countryCode: 'US' });
 
-const storedRows = async () =>
-    (await getDb().select().from(entityChangeHistory).orderBy(asc(entityChangeHistory.changedAt), asc(entityChangeHistory.entityId))).map(row => [
-        row.localDate,
-        row.entityId,
-        row.eventType,
-        row.previousValue,
-        row.newValue,
-        row.source,
-    ]);
+const storedRows = async () => getDb().select().from(entityChangeHistory).orderBy(asc(entityChangeHistory.changedAt), asc(entityChangeHistory.id));
+
+const reconciledDays = async () => (await getDb().select().from(changeHistorySyncState)).map(row => row.localDate);

@@ -73,7 +73,8 @@ Amazon's docs pages need JavaScript. The same pages are plain markdown at `https
 
 - Call `POST /history` on the regional host. The host in Amazon's docs answers 403 (measured 2026-02-12).
 - Start the window at local midnight 89 days back. 90 is rejected.
-- A day's rows are rebuilt from Amazon's answer, which replaces the ones we wrote ourselves. Amazon's feed covers state, budget and bid only, so our bid-strategy and placement events disappear after the rebuild.
+- **An empty answer does not mean nothing changed.** Never delete what we recorded because Amazon left it out. From at least 2026-11-25 to 12-24 every answer was empty, and the sync, which then replaced each finished day with it, deleted 820 of our own rows.
+- We ask for state, budget and bid only. Bid-strategy and placement changes exist only in what we recorded ourselves.
 
 ## Marketing Stream and AWS
 
