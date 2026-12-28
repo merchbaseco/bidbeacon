@@ -1,34 +1,16 @@
-# Lighthouse icon
+# BidBeacon Lantern
 
-Source for BidBeacon's app icon: a cel-shaded three.js lighthouse on a rounded indigo-night tile.
-`scene.html` builds the scene; `render-icon.ts` renders it in headless Chromium and writes the raster
-outputs. `icon-master-512.png` is the committed 512px master, kept as a reference.
+The dashboard keeps the light and dark marks and the adaptive SVG favicon in
+`src/dashboard/public`. This folder contains the matching wordmarks, monochrome
+marks, app tile and simplified small-size artwork. The animated desktop header
+is a separate illustration.
 
-Palette: tile `#16133a`; tower bands white (`#ffffff` / `#e9e9f0` / `#b4b4c8`) and indigo
-(`#818cf8` / `#6366f1` / `#4338ca`); cap and railing deeper indigo (`#6366f1` / `#4f46e5` / `#312e81`);
-lamp `#fcd34d`; beam amber `#f59e0b` outer with `#fcd34d` core; ink outline `#0a0a14`. Each part
-gets three hard cel steps (highlight / lit / shade) plus an inverted-hull ink outline.
+Run `bun run brand:icon` with librsvg and ImageMagick installed to rebuild the
+committed raster assets. Use `bun run brand:icon -- --out /tmp/icon` to compare
+a fresh render without replacing them.
 
-## Regenerate
-
-```sh
-bun run brand:icon                         # writes src/dashboard/public/{icon.png,favicon.ico}
-bun run brand:icon -- --out /tmp/icon      # writes all outputs elsewhere for diffing
-```
-
-The script installs this folder's own render tooling (`playwright-core`, `sharp`, pinned in this
-folder's `package.json`, not the root dependencies) and resolves `three` from the repo's dependency.
-It needs a Playwright Chromium build (`bunx playwright-core install chromium` if none is cached).
-Rendering uses SwiftShader, so output is deterministic: the committed script reproduces the shipped
-files byte-for-byte.
-
-## Outputs and size rules
-
-- `src/dashboard/public/icon.png`: 128x128 PNG. MCP `serverInfo.icons` points at `/icon.png`
-  (see `docs/mcp.md`); keep it at or under 64 KiB. The script fails above that budget.
-- `src/dashboard/public/favicon.ico`: 16/32/48 PNG-encoded entries.
-- PNG and ICO only. MCP clients refuse SVG icons.
-
-The live dashboard header renders a related animated scene in
-`src/dashboard/components/header-lighthouse-scene.ts`; changes to the palette or silhouette should
-stay consistent between the two.
+- `mark-small.svg` supplies the 16 and 32 px favicons. Keep the SVG favicon in
+  sync with it, including the dark palette.
+- The full mark supplies the 48 px ICO image and the 128 px MCP icon at
+  `/icon.png`, which must stay below 64 KiB.
+- `app-icon.svg` supplies the 180 px Apple touch icon.

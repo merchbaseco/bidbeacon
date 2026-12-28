@@ -4,8 +4,6 @@ import '@fontsource/geist-mono/500.css';
 import '@fontsource/geist-mono/600.css';
 import '@fontsource/geist-mono/700.css';
 import './global.css';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { LighthouseIcon } from '@hugeicons-pro/core-solid-rounded';
 import { Outlet } from 'react-router';
 import { HeaderLighthouse } from './components/header-lighthouse';
 import { MoreMenu } from './components/more-menu';
@@ -29,7 +27,8 @@ export const RootRoute = () => {
                                 <AccountSelector />
                             </div>
                             <div className="flex items-center gap-2 text-neutral-950 md:justify-center dark:text-neutral-50">
-                                <HugeiconsIcon className="md:hidden" icon={LighthouseIcon} size={28} />
+                                <img alt="" className="md:hidden dark:hidden" height={28} src="/mark.svg" width={28} />
+                                <img alt="" className="hidden dark:max-md:block" height={28} src="/mark-dark.svg" width={28} />
                                 <p className="font-bold font-mono text-xl md:sr-only">BidBeacon</p>
                             </div>
                             <div className="flex items-center justify-end gap-2">
