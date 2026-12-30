@@ -15,6 +15,14 @@ Amazon Ads data and controls for people and agents: a Fastify and tRPC API, a wo
 | name something in the product | [CONTEXT.md](CONTEXT.md) |
 | bump the version | [docs/release-process.md](docs/release-process.md) |
 
+## Choosing a repo skill
+
+- Before a product or architecture tradeoff, read [design-principles](.agents/skills/design-principles/SKILL.md).
+- Before planning work or deciding whether a change is ready, read [project-goals](.agents/skills/project-goals/SKILL.md).
+- Before testing an assumption or diagnosing a regression, read [empirical-research](.agents/skills/empirical-research/SKILL.md).
+
+Read all three for a substantial new feature. Skip them for mechanical edits.
+
 ## Checks
 
 - `bun run check:fast` is what CI runs. `bun run check` adds the integration tests and the build. Run it before pushing server code: **CI doesn't run most of the tests that check what we send to Amazon.**

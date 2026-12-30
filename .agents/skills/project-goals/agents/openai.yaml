@@ -1,0 +1,4 @@
+interface:
+  display_name: "BidBeacon Project Goals"
+  short_description: "Set measurable BidBeacon acceptance criteria"
+  default_prompt: "Use $project-goals to plan a BidBeacon change with a baseline and a regression that would block shipping."

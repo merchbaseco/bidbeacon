@@ -1,0 +1,4 @@
+interface:
+  display_name: "BidBeacon Empirical Research"
+  short_description: "Reproduce BidBeacon regressions with offline fixtures"
+  default_prompt: "Use $empirical-research to distinguish two explanations with a safe offline BidBeacon experiment."

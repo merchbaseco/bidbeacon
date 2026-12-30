@@ -1,0 +1,4 @@
+interface:
+  display_name: "BidBeacon Design Principles"
+  short_description: "Weigh advertiser safety, data meaning and usability"
+  default_prompt: "Use $design-principles to choose a BidBeacon design and explain which advertiser mistake it prevents."
