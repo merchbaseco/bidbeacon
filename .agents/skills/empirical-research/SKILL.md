@@ -1,11 +1,13 @@
 ---
 name: empirical-research
-description: "Use to test a BidBeacon assumption or diagnose a regression in advertiser scope, spend, account dates, coverage, history sync or campaign writes with offline evidence."
+description: "Use to decide whether a BidBeacon idea would help an advertiser, agent or operator, test an assumption or diagnose a regression with offline evidence."
 ---
 
 # Find the smallest test that separates two explanations
 
-Write down what you saw, a rival cause and the observation that would change your mind. Freeze the clock, account, resource and input. Change one variable. Keep a control that should stay unchanged. Capture both results before changing behavior.
+For a new idea, name whose decision would improve, which [design principle](../design-principles/SKILL.md) it serves and how to measure the benefit against a specific [project goal](../project-goals/SKILL.md). Consider why today's workflow might already suffice. Before building, compare it with a sketch on the same task and synthetic data. Decide up front what gain would justify proceeding and what result would make you drop the idea. Fixtures can expose mistakes. User preference needs evidence from users.
+
+For a regression, write down what you saw, a rival cause and the observation that would change your mind. In either case, freeze the clock, account, resource and input. Change one variable. Keep a control that should stay unchanged. Capture both results before changing behavior.
 
 Start with a pure helper. For SQL or writes, use [PGlite fixtures](../../../src/operations/testing/) via `createTestDatabase` and [createFakeAmazonAdsGateway](../../../src/operations/amazon-ads-gateway.ts). Follow [testing](../../../docs/testing.md). Run the nearest suite with `bun run test:integration <path>` for SQL or `bun run test --run <path>` for unit tests. Use synthetic data only. Never run the real worker or live smoke test.
 

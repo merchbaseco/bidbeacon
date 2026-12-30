@@ -19,7 +19,7 @@ Amazon Ads data and controls for people and agents: a Fastify and tRPC API, a wo
 
 - Before a product or architecture tradeoff, read [design-principles](.agents/skills/design-principles/SKILL.md).
 - Before planning work or deciding whether a change is ready, read [project-goals](.agents/skills/project-goals/SKILL.md).
-- Before testing an assumption or diagnosing a regression, read [empirical-research](.agents/skills/empirical-research/SKILL.md).
+- Before deciding whether an idea is worth pursuing, testing an assumption or diagnosing a regression, read [empirical-research](.agents/skills/empirical-research/SKILL.md).
 
 Read all three for a substantial new feature. Skip them for mechanical edits.
 
